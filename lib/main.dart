@@ -110,7 +110,11 @@ Future<void> _bootstrap() async {
     debugPrint("InAppMessaging init error: $e");
   }
 
-  runApp(const ProviderScope(child: MyApp()));
+  runApp(SafeArea(
+      top: false,
+      child: const ProviderScope(
+        child: MyApp(),
+      )));
 }
 
 class MyApp extends StatefulWidget {
