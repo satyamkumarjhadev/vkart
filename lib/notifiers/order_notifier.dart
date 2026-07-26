@@ -26,9 +26,7 @@ final showSubscriptionOrdersProvider = StateProvider<bool>((ref) => false);
 final _ordersBaseProvider = Provider<List<OrderModel>>((ref) {
   final orders = ref.watch(orderProvider).value ?? [];
   final showSub = ref.watch(showSubscriptionOrdersProvider);
-  return showSub
-      ? orders.where((o) => o.isSubscriptionOrder).toList()
-      : orders.where((o) => !o.isSubscriptionOrder).toList();
+  return showSub ? orders.where((o) => o.isSubscriptionOrder).toList() : orders.where((o) => !o.isSubscriptionOrder).toList();
 });
 
 /// Only regular (non-subscription) orders — used by the Orders tab.
@@ -73,8 +71,7 @@ final activeOrdersProvider = Provider<List<OrderModel>>((ref) {
 });
 
 /// Real-time stream of orders created by the Cloud Function for a specific subscription.
-final ordersForSubscriptionProvider =
-    StreamProvider.family<List<OrderModel>, String>((ref, subscriptionId) {
+final ordersForSubscriptionProvider = StreamProvider.family<List<OrderModel>, String>((ref, subscriptionId) {
   final uid = FirebaseAuth.instance.currentUser?.uid;
   if (uid == null) return const Stream.empty();
 
@@ -84,12 +81,10 @@ final ordersForSubscriptionProvider =
       .where('userId', isEqualTo: uid)
       .snapshots()
       .map((snap) {
-        final list = snap.docs
-            .map((d) => OrderModel.fromMap(d.data(), d.id))
-            .toList();
-        list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-        return list;
-      });
+    final list = snap.docs.map((d) => OrderModel.fromMap(d.data(), d.id)).toList();
+    list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return list;
+  });
 });
 
 final orderByIdProvider = Provider.family<OrderModel?, String>((ref, orderId) {
@@ -100,8 +95,7 @@ final orderByIdProvider = Provider.family<OrderModel?, String>((ref, orderId) {
       );
 });
 
-final orderByIdStreamProvider =
-    StreamProvider.family<OrderModel?, String>((ref, orderId) {
+final orderByIdStreamProvider = StreamProvider.family<OrderModel?, String>((ref, orderId) {
   final repository = ref.read(orderRepositoryProvider);
   return repository.watchOrderById(orderId);
 });
@@ -112,8 +106,7 @@ final orderStatusFilterProvider = StateProvider<String?>((ref) => null);
 
 enum OrderDeliveryFilter { all, quick, scheduled }
 
-final orderDeliveryFilterProvider =
-    StateProvider<OrderDeliveryFilter>((ref) => OrderDeliveryFilter.all);
+final orderDeliveryFilterProvider = StateProvider<OrderDeliveryFilter>((ref) => OrderDeliveryFilter.all);
 
 final filteredOrdersProvider = Provider<List<OrderModel>>((ref) {
   final orders = ref.watch(orderProvider).value ?? [];
@@ -127,7 +120,7 @@ final filteredOrdersProvider = Provider<List<OrderModel>>((ref) {
 });
 
 class OrderNotifier extends AsyncNotifier<List<OrderModel>> {
-  late final OrderRepository _repository;
+  late OrderRepository _repository;
 
   @override
   Future<List<OrderModel>> build() async {
@@ -188,14 +181,9 @@ class OrderNotifier extends AsyncNotifier<List<OrderModel>> {
 
   Future<List<OrderModel>> getOrdersByStatus(String status) async {
     return await _repository.getOrdersByStatus(status).first;
-   }
+  }
 
   Future<String> generateOrderNumber() async {
     return await _repository.generateOrderNumber();
   }
 }
-
-
-
-
-

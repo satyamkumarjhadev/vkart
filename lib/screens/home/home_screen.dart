@@ -777,27 +777,8 @@ class _AppBarContent extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final location = ref.watch(loc.currentLocationProvider).asData?.value;
+    final locationAsync = ref.watch(loc.currentLocationProvider);
     final warehouse = ref.watch(nearestWarehouseProvider).asData?.value;
-    final address = location != null && location.fullAddress.isNotEmpty
-        ? location.fullAddress
-        : 'Detecting location...';
-
-    String? etaText;
-    if (location != null && warehouse != null) {
-      final roadDistance = ref
-          .watch(loc.roadDistanceBetweenCoordinatesProvider(
-            Tuple2(LatLng(location.latitude, location.longitude),
-                LatLng(warehouse.latitude, warehouse.longitude)),
-          ))
-          .asData
-          ?.value;
-
-      if (roadDistance != null) {
-        final km = roadDistance / 1000;
-        etaText = '${(km * 5).toStringAsFixed(0)} min';
-      }
-    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -813,40 +794,86 @@ class _AppBarContent extends ConsumerWidget {
                       fontWeight: FontWeight.bold,
                       color: AppColors.onBrand)),
             ),
-            if (etaText != null) ...[
-              SizedBox(width: 8.w),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
-                decoration: BoxDecoration(
-                  color: AppColors.onBrand.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(20.r),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.electric_bolt_rounded,
-                        color: Colors.orange, size: 10.sp),
-                    SizedBox(width: 2.w),
-                    Text(etaText,
-                        style: TextStyle(
-                            fontSize: 10.sp,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.onBrand)),
-                  ],
-                ),
-              ),
-            ],
+            locationAsync.when(
+              data: (location) {
+                if (location == null || warehouse == null) return const SizedBox.shrink();
+                
+                final roadDistance = ref.watch(loc.roadDistanceBetweenCoordinatesProvider(
+                  Tuple2(LatLng(location.latitude, location.longitude),
+                      LatLng(warehouse.latitude, warehouse.longitude)),
+                )).asData?.value;
+
+                if (roadDistance == null) return const SizedBox.shrink();
+                
+                final km = roadDistance / 1000;
+                final etaText = '${(km * 5).toStringAsFixed(0)} min';
+
+                return Container(
+                  margin: EdgeInsets.only(left: 8.w),
+                  padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
+                  decoration: BoxDecoration(
+                    color: AppColors.onBrand.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(20.r),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.electric_bolt_rounded,
+                          color: Colors.orange, size: 10.sp),
+                      SizedBox(width: 2.w),
+                      Text(etaText,
+                          style: TextStyle(
+                              fontSize: 10.sp,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.onBrand)),
+                    ],
+                  ),
+                );
+              },
+              loading: () => const SizedBox.shrink(),
+              error: (_, __) => const SizedBox.shrink(),
+            ),
           ],
         ),
-        Text(address,
+        locationAsync.when(
+          data: (location) {
+            final address = location?.fullAddress ?? 'Location not available';
+            return Row(
+              children: [
+                Icon(Icons.location_on_rounded, color: Colors.redAccent, size: 12.sp),
+                SizedBox(width: 4.w),
+                Expanded(
+                  child: Text(
+                    address,
+                    style: TextStyle(
+                        fontSize: 11.sp,
+                        color: AppColors.onBrand.withValues(alpha: 0.8),
+                        fontWeight: FontWeight.w500),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            );
+          },
+          loading: () => Text(
+            'Detecting location...',
             style: TextStyle(
                 fontSize: 11.sp,
-                color: AppColors.onBrand.withValues(alpha: 0.8)),
-            overflow: TextOverflow.ellipsis),
+                color: AppColors.onBrand.withValues(alpha: 0.6),
+                fontStyle: FontStyle.italic),
+          ),
+          error: (err, _) => Text(
+            'Permission required for location',
+            style: TextStyle(
+                fontSize: 11.sp,
+                color: Colors.red.shade200),
+          ),
+        ),
       ],
     );
   }
 }
+
 
 class QuickActionsSliver extends StatelessWidget {
   const QuickActionsSliver({super.key});

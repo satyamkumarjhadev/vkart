@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:sure_wholesaler/core/constants/app_constants.dart';
 import 'package:sure_wholesaler/core/routing/app_router.dart';
 import 'package:sure_wholesaler/core/services/inapp_messaging_service.dart';
@@ -45,8 +46,7 @@ Future<void> _bootstrap() async {
 
   // Catch all Flutter framework errors (widget build, layout, etc.)
   FlutterError.onError = (details) {
-    debugPrint(
-        '═══ FlutterError ═══\n${details.exceptionAsString()}\n${details.stack}');
+    debugPrint('═══ FlutterError ═══\n${details.exceptionAsString()}\n${details.stack}');
   };
 
   // Firebase
@@ -138,11 +138,77 @@ class _MyAppState extends State<MyApp> {
     // Listen for background-to-foreground notification taps via FCM
     NotificationService.setupBackgroundTapListener();
 
-    // Check if app was opened from a terminated-state notification
-    // Delay to ensure the router is fully initialized
-    Future.delayed(const Duration(seconds: 1), () {
+    // 1. Initial check after startup
+    Future.delayed(const Duration(seconds: 2), () {
       NotificationService.handleTerminatedState();
+      _checkLocationAndPermissions();
     });
+
+    // 2. Real-time location service listener
+    Geolocator.getServiceStatusStream().listen((ServiceStatus status) {
+      if (status == ServiceStatus.disabled) {
+        _showLocationServiceDialog();
+      } else if (status == ServiceStatus.enabled) {
+        if (_isDialogShowing && mounted) {
+          Navigator.of(rootNavigatorKey.currentContext!).pop();
+          _isDialogShowing = false;
+        }
+      }
+    });
+  }
+
+  bool _isDialogShowing = false;
+
+  Future<void> _checkLocationAndPermissions() async {
+    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      _showLocationServiceDialog();
+      return;
+    }
+
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+  }
+
+  void _showLocationServiceDialog() {
+    if (_isDialogShowing) return;
+
+    final context = rootNavigatorKey.currentContext;
+    if (context == null) return;
+
+    _isDialogShowing = true;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+        title: Row(
+          children: [
+            Icon(Icons.location_off_rounded, color: Colors.redAccent, size: 28.sp),
+            SizedBox(width: 10.w),
+            const Text('Location is Off'),
+          ],
+        ),
+        content: const Text(
+          'Your location is off. Please enable it for better service and accurate delivery tracking.',
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () async {
+              await Geolocator.openLocationSettings();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.brandSeed,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+            ),
+            child: const Text('ENABLE NOW'),
+          ),
+        ],
+      ),
+    ).then((_) => _isDialogShowing = false);
   }
 
   @override
