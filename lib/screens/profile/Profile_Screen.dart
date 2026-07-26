@@ -107,8 +107,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ),
                               child: CircleAvatar(
                                 radius: 42.r,
-                                backgroundColor:
-                                    scheme.primary.withOpacity(0.12),
+                                backgroundColor: scheme.primary.withOpacity(0.12),
                                 child: Icon(
                                   Icons.person_rounded,
                                   size: 42.sp,
@@ -284,12 +283,7 @@ class MenuSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: EdgeInsets.fromLTRB(
-                  18.w,
-                  12.h,
-                  18.w,
-                  10.h,
-                ),
+                padding: EdgeInsets.fromLTRB(18.w, 12.h, 18.w, 10.h),
                 child: Text(
                   title.toUpperCase(),
                   style: TextStyle(
@@ -484,11 +478,9 @@ class _ErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline,
-                size: 64.sp, color: theme.colorScheme.error),
+            Icon(Icons.error_outline, size: 64.sp, color: theme.colorScheme.error),
             SizedBox(height: 16.h),
-            Text(message,
-                style: theme.textTheme.bodyLarge, textAlign: TextAlign.center),
+            Text(message, style: theme.textTheme.bodyLarge, textAlign: TextAlign.center),
             SizedBox(height: 16.h),
           ],
         ),
