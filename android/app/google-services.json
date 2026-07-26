@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1048356042116",
+    "project_id": "vkart-grocery",
+    "storage_bucket": "vkart-grocery.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1048356042116:android:ab95b84f2ad6117c0099d1",
+        "android_client_info": {
+          "package_name": "com.vkart.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAzJ5PyIE4NjgCKzWTH6Az9i7b3s-GV8Zw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
