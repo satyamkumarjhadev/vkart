@@ -8,8 +8,7 @@ import '../models/campaign_model.dart';
 final campaignRepositoryProvider = Provider<FirestoreRepository<CampaignModel>>(
   (ref) => FirestoreRepository<CampaignModel>(
     collectionPath: AppCollections.productCampaign,
-    fromFirestore: (doc) =>
-        CampaignModel.fromMap(doc.data() as Map<String, dynamic>, doc.id),
+    fromFirestore: (doc) => CampaignModel.fromMap(doc.data() as Map<String, dynamic>, doc.id),
   ),
 );
 
@@ -47,10 +46,11 @@ List<CampaignModel> _getMockCampaigns() {
       title: "Summer Collection 2025",
       subtitle: "Breezy styles for the heat",
       style: _defaultStyle(
-        gradient: [const Color(0xffFF8F00), const Color(0xffFFC107)],
-        backgroundImage:
-            "https://images.unsplash.com/photo-1523381235312-3a16838b8640?w=800",
+        gradient: [const Color(0xffFF8F00).withValues(alpha: 0.2), const Color(0xffFFC107).withValues(alpha: 0.1)],
+        backgroundImage: "https://images.unsplash.com/photo-1542838132-92c53300491e?w=800",
         buttonColor: Colors.black,
+        titleColor: Colors.black,
+        subtitleColor: Colors.black87,
       ),
       productsIds: ["prod_chair", "prod_headphone", "prod_facewash"],
       action: const ActionConfig(
@@ -69,7 +69,9 @@ List<CampaignModel> _getMockCampaigns() {
       title: "Get 50% OFF",
       subtitle: "On your first order! Use code WELCOME50",
       style: _defaultStyle(
-        gradient: [Colors.purple, Colors.deepPurple],
+        gradient: [Colors.purple.shade50, Colors.purple.shade100],
+        titleColor: Colors.black,
+        subtitleColor: Colors.black87,
         buttonColor: Colors.amber,
       ),
       productsIds: [],
@@ -95,12 +97,7 @@ List<CampaignModel> _getMockCampaigns() {
         buttonColor: Colors.indigo,
         productCardColor: Colors.white,
       ),
-      productsIds: [
-        "prod_headphone",
-        "prod_chair",
-        "prod_facewash",
-        "prod_chair"
-      ],
+      productsIds: ["prod_headphone", "prod_chair", "prod_facewash", "prod_chair"],
       action: const ActionConfig(
         type: ActionType.category,
         id: "electronics",
@@ -117,11 +114,12 @@ List<CampaignModel> _getMockCampaigns() {
       title: "Nike Originals",
       subtitle: "Unmatched performance",
       style: _defaultStyle(
-        gradient: [Colors.black, Colors.black],
-        backgroundImage:
-            "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400",
+        gradient: [Colors.grey.shade100, Colors.grey.shade200],
+        backgroundImage: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400",
         buttonColor: Colors.orange,
         productCardColor: Colors.grey.shade50,
+        titleColor: Colors.black,
+        subtitleColor: Colors.black,
       ),
       productsIds: ["prod_chair", "prod_headphone"],
       action: const ActionConfig(
@@ -139,7 +137,8 @@ List<CampaignModel> _getMockCampaigns() {
       layout: CampaignLayout.carousel,
       title: "Featured Items",
       style: _defaultStyle(
-        gradient: [Colors.indigo.shade900, Colors.indigo.shade600],
+        gradient: [Colors.indigo.shade50, Colors.indigo.shade100],
+        titleColor: Colors.black,
       ),
       productsIds: ["prod_chair", "prod_headphone", "prod_facewash"],
       action: const ActionConfig(
@@ -156,7 +155,11 @@ List<CampaignModel> _getMockCampaigns() {
       targetId: "flash",
       layout: CampaignLayout.countdown,
       title: "FLASH SALE ENDING SOON",
-      style: _defaultStyle(gradient: [Colors.red, Colors.redAccent]),
+      style: _defaultStyle(
+        gradient: [Colors.red.shade50, Colors.redAccent.shade100.withValues(alpha: 0.2)],
+        titleColor: Colors.black,
+        subtitleColor: Colors.black,
+      ),
       productsIds: ["prod_chair", "prod_headphone"],
       action: const ActionConfig(type: ActionType.offer, id: "flash"),
     ),
@@ -169,7 +172,10 @@ List<CampaignModel> _getMockCampaigns() {
       targetId: "new",
       layout: CampaignLayout.bento,
       title: "New Arrivals",
-      style: _defaultStyle(gradient: [Colors.teal, Colors.tealAccent]),
+      style: _defaultStyle(
+        gradient: [Colors.teal.shade50, Colors.tealAccent.shade100.withValues(alpha: 0.2)],
+        titleColor: Colors.black,
+      ),
       productsIds: ["prod_chair", "prod_headphone", "prod_facewash"],
       action: const ActionConfig(type: ActionType.productList, id: "new"),
     ),
@@ -181,8 +187,8 @@ CampaignStyle _defaultStyle({
   required List<Color> gradient,
   Color buttonColor = Colors.white,
   String backgroundImage = "",
-  Color titleColor = Colors.white,
-  Color subtitleColor = Colors.white70,
+  Color titleColor = Colors.black,
+  Color subtitleColor = Colors.black,
   Color productCardColor = Colors.white,
 }) {
   return CampaignStyle(

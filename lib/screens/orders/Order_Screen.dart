@@ -17,8 +17,7 @@ import 'package:sure_wholesaler/notifiers/order_notifier.dart';
 import 'package:sure_wholesaler/widgets/app_loader.dart';
 import 'package:sure_wholesaler/widgets/image_builder.dart';
 
-final selectedTabProvider =
-    StateProvider.autoDispose.family<int, String>((ref, key) => 0);
+final selectedTabProvider = StateProvider.autoDispose.family<int, String>((ref, key) => 0);
 
 class OrderScreen extends ConsumerStatefulWidget {
   const OrderScreen({super.key});
@@ -27,8 +26,7 @@ class OrderScreen extends ConsumerStatefulWidget {
   ConsumerState<OrderScreen> createState() => _OrderScreenState();
 }
 
-class _OrderScreenState extends ConsumerState<OrderScreen>
-    with SingleTickerProviderStateMixin {
+class _OrderScreenState extends ConsumerState<OrderScreen> with SingleTickerProviderStateMixin {
   late final TabController _tabController;
 
   @override
@@ -37,8 +35,7 @@ class _OrderScreenState extends ConsumerState<OrderScreen>
     _tabController = TabController(length: 5, vsync: this);
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) {
-        ref.read(selectedTabProvider('orders').notifier).state =
-            _tabController.index;
+        ref.read(selectedTabProvider('orders').notifier).state = _tabController.index;
       }
     });
   }
@@ -64,51 +61,7 @@ class _OrderScreenState extends ConsumerState<OrderScreen>
         toolbarHeight: 35.h,
         elevation: 0,
         title: const Text('My Orders'),
-        actions: [
-          Padding(
-            padding: EdgeInsets.only(right: 8.w),
-            child: Tooltip(
-              message:
-                  showSub ? 'Show regular orders' : 'Show subscription orders',
-              child: GestureDetector(
-                onTap: () => ref
-                    .read(showSubscriptionOrdersProvider.notifier)
-                    .state = !showSub,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-                  decoration: BoxDecoration(
-                    color: showSub
-                        ? scheme.onPrimary
-                        : scheme.onPrimary.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(20.r),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.autorenew,
-                        size: 16.sp,
-                        color: showSub ? scheme.primary : scheme.onPrimary,
-                      ),
-                      SizedBox(width: 4.w),
-                      Text(
-                        'Subscription',
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          fontWeight:
-                              showSub ? FontWeight.w700 : FontWeight.w500,
-                          color: showSub ? scheme.primary : scheme.onPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+        actions: [],
         bottom: PreferredSize(
           preferredSize: Size.fromHeight(70.h),
           child: Column(
@@ -127,27 +80,20 @@ class _OrderScreenState extends ConsumerState<OrderScreen>
                     return Padding(
                       padding: EdgeInsets.only(right: 8.w),
                       child: GestureDetector(
-                        onTap: () => ref
-                            .read(orderDeliveryFilterProvider.notifier)
-                            .state = filter,
+                        onTap: () => ref.read(orderDeliveryFilterProvider.notifier).state = filter,
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
-                          padding: EdgeInsets.symmetric(
-                              horizontal: 14.w, vertical: 6.h),
+                          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
                           decoration: BoxDecoration(
-                            color: selected
-                                ? scheme.onPrimary
-                                : scheme.onPrimary.withValues(alpha: 0.15),
+                            color: selected ? scheme.onPrimary : scheme.onPrimary.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(20.r),
                           ),
                           child: Text(
                             label,
                             style: TextStyle(
                               fontSize: 12.sp,
-                              fontWeight:
-                                  selected ? FontWeight.w700 : FontWeight.w500,
-                              color:
-                                  selected ? scheme.primary : scheme.onPrimary,
+                              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                              color: selected ? scheme.primary : scheme.onPrimary,
                             ),
                           ),
                         ),
@@ -176,31 +122,11 @@ class _OrderScreenState extends ConsumerState<OrderScreen>
                 unselectedLabelColor: scheme.onPrimary.withValues(alpha: 0.6),
                 indicatorSize: TabBarIndicatorSize.label,
                 tabs: [
-                  TabLabelWidget(
-                      scheme: scheme,
-                      label: 'Pending',
-                      index: 0,
-                      tabKey: 'orders'),
-                  TabLabelWidget(
-                      scheme: scheme,
-                      label: 'Confirmed',
-                      index: 1,
-                      tabKey: 'orders'),
-                  TabLabelWidget(
-                      scheme: scheme,
-                      label: 'Shipped',
-                      index: 2,
-                      tabKey: 'orders'),
-                  TabLabelWidget(
-                      scheme: scheme,
-                      label: 'Delivered',
-                      index: 3,
-                      tabKey: 'orders'),
-                  TabLabelWidget(
-                      scheme: scheme,
-                      label: 'Cancelled',
-                      index: 4,
-                      tabKey: 'orders'),
+                  TabLabelWidget(scheme: scheme, label: 'Pending', index: 0, tabKey: 'orders'),
+                  TabLabelWidget(scheme: scheme, label: 'Confirmed', index: 1, tabKey: 'orders'),
+                  TabLabelWidget(scheme: scheme, label: 'Shipped', index: 2, tabKey: 'orders'),
+                  TabLabelWidget(scheme: scheme, label: 'Delivered', index: 3, tabKey: 'orders'),
+                  TabLabelWidget(scheme: scheme, label: 'Cancelled', index: 4, tabKey: 'orders'),
                 ],
               ),
             ],
@@ -213,21 +139,11 @@ class _OrderScreenState extends ConsumerState<OrderScreen>
         data: (_) => TabBarView(
           controller: _tabController,
           children: [
-            _OrderList(
-                baseProvider: pendingOrdersProvider,
-                deliveryFilter: deliveryFilter),
-            _OrderList(
-                baseProvider: confirmedOrdersProvider,
-                deliveryFilter: deliveryFilter),
-            _OrderList(
-                baseProvider: shippedOrdersProvider,
-                deliveryFilter: deliveryFilter),
-            _OrderList(
-                baseProvider: deliveredOrdersProvider,
-                deliveryFilter: deliveryFilter),
-            _OrderList(
-                baseProvider: cancelledOrdersProvider,
-                deliveryFilter: deliveryFilter),
+            _OrderList(baseProvider: pendingOrdersProvider, deliveryFilter: deliveryFilter),
+            _OrderList(baseProvider: confirmedOrdersProvider, deliveryFilter: deliveryFilter),
+            _OrderList(baseProvider: shippedOrdersProvider, deliveryFilter: deliveryFilter),
+            _OrderList(baseProvider: deliveredOrdersProvider, deliveryFilter: deliveryFilter),
+            _OrderList(baseProvider: cancelledOrdersProvider, deliveryFilter: deliveryFilter),
           ],
         ),
       ),
@@ -259,9 +175,7 @@ class TabLabelWidget extends ConsumerWidget {
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20.r),
-        color: isSelected
-            ? scheme.onPrimary
-            : scheme.onPrimary.withValues(alpha: 0.15),
+        color: isSelected ? scheme.onPrimary : scheme.onPrimary.withValues(alpha: 0.15),
       ),
       alignment: fullWidth ? Alignment.center : null,
       child: Padding(
@@ -292,11 +206,8 @@ class _OrderList extends ConsumerWidget {
 
     final orders = switch (deliveryFilter) {
       OrderDeliveryFilter.all => allOrders,
-      OrderDeliveryFilter.quick =>
-        allOrders.where((o) => o.deliveryType == DeliveryType.quick).toList(),
-      OrderDeliveryFilter.scheduled => allOrders
-          .where((o) => o.deliveryType == DeliveryType.scheduled)
-          .toList(),
+      OrderDeliveryFilter.quick => allOrders.where((o) => o.deliveryType == DeliveryType.quick).toList(),
+      OrderDeliveryFilter.scheduled => allOrders.where((o) => o.deliveryType == DeliveryType.scheduled).toList(),
     };
 
     if (orders.isEmpty) {
@@ -337,8 +248,7 @@ class _OrderCard extends StatelessWidget {
 
     return InkWell(
       borderRadius: BorderRadius.circular(28.r),
-      onTap: () =>
-          context.pushNamed(RouteNames.orderDetailScreen, extra: order),
+      onTap: () => context.pushNamed(RouteNames.orderDetailScreen, extra: order),
       child: Container(
         margin: EdgeInsets.only(bottom: 16.h),
         decoration: BoxDecoration(

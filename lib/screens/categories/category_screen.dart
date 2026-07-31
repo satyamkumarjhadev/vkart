@@ -59,6 +59,24 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
     final rootCategories = ref.watch(categoryTreeProvider);
     final searchQuery = ref.watch(categorySearchQueryProvider);
 
+    // Listen to category selection from other screens (e.g. Home)
+    ref.listen<CategoryModel?>(selectedCategoryProvider, (previous, next) {
+      if (next != null && rootCategories.isNotEmpty) {
+        final index = rootCategories.indexWhere((c) => c.docId == next.docId);
+        if (index != -1) {
+          setState(() {
+            _selectedIndex = index;
+          });
+          // Clear the selection after consuming it so manual taps work
+          Future.microtask(() {
+            ref.read(selectedCategoryProvider.notifier).state = null;
+          });
+        }
+      }
+    });
+
+    final safeIndex = _selectedIndex.clamp(0, rootCategories.isNotEmpty ? rootCategories.length - 1 : 0);
+
     return Scaffold(
       appBar: AppBar(
         title: Text(

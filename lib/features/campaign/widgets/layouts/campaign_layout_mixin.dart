@@ -149,7 +149,7 @@ mixin CampaignLayoutMixin {
                     campaign.subtitle!,
                     style: TextStyle(
                       fontSize: 12.sp,
-                      color: style.subtitleColor.withValues(alpha: 0.7),
+                      color: style.subtitleColor,
                       fontWeight: FontWeight.w500,
                     ),
                   ),

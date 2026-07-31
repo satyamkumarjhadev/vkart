@@ -75,9 +75,9 @@ class CategoryTabBarDelegate extends SliverPersistentHeaderDelegate {
               itemCount: rootCategories.length + 1,
               itemBuilder: (context, index) {
                 final isSelected = index == selectedIndex;
-                return GestureDetector(
+                return InkWell(
                   onTap: () => onTabSelected(index),
-                  behavior: HitTestBehavior.opaque,
+                  borderRadius: BorderRadius.circular(12),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Column(

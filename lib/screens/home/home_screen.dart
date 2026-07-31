@@ -9,7 +9,6 @@ import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:sure_wholesaler/core/constants/app_constants.dart';
 import 'package:sure_wholesaler/core/routing/app_routes.dart';
-import 'package:sure_wholesaler/core/theme/app_theme.dart';
 import 'package:sure_wholesaler/features/campaign/providers/campaign_providers.dart';
 import 'package:sure_wholesaler/features/campaign/widgets/campaign_card.dart';
 import 'package:sure_wholesaler/features/searchLog/providers/popular_search_provider.dart';
@@ -34,9 +33,8 @@ import 'package:tuple/tuple.dart';
 import '../../models/cart_model.dart';
 import '../../models/delivery_model.dart';
 import '../../widgets/Product_Card_Widget.dart';
+import '../navigation/NavigationButton.dart';
 import 'all_category_tab_bar.dart';
-
-
 
 // ---------------------------------------------------------------------------
 // HomeScreen
@@ -59,9 +57,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _selectedTab = 0;
 
   void updateSelectedTab(int index) {
-    setState(() {
-      _selectedTab = index;
-    });
+    if (index == 0) {
+      setState(() {
+        _selectedTab = index;
+      });
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    } else {
+      // Direct navigation to category products screen
+      final rootCategories = ref.read(categoryTreeProvider);
+      if (index <= rootCategories.length) {
+        final selectedCat = rootCategories[index - 1];
+        context.push(
+          AppRoutes.categoryItemsPath(selectedCat.docId),
+          extra: {'categoryName': selectedCat.name},
+        );
+      }
+    }
   }
 
   @override
@@ -96,10 +113,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final cart = ref.watch(cartProvider).value;
-    final cartItemCount = cart?.items
-            .where((i) => !i.isSubscription)
-            .fold<int>(0, (sum, i) => sum + i.quantity) ??
-        0;
+    final cartItemCount = cart?.items.where((i) => !i.isSubscription).fold<int>(0, (sum, i) => sum + i.quantity) ?? 0;
 
     return PopScope(
       canPop: !_isSearchActive,
@@ -112,16 +126,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           children: [
             CustomScrollView(
               controller: _isSearchActive ? null : _scrollController,
-              physics: _isSearchActive
-                  ? const NeverScrollableScrollPhysics()
-                  : const BouncingScrollPhysics(),
+              physics: _isSearchActive ? const NeverScrollableScrollPhysics() : const BouncingScrollPhysics(),
               slivers: [
                 const _HomeAppBar(),
                 const _HomeCategoryTabs(),
-                if (_isSearchActive)
-                  _SearchResultsSliver(onClear: _clearSearch)
-                else
-                  const _HomeContentSliver(),
+                if (_isSearchActive) _SearchResultsSliver(onClear: _clearSearch) else const _HomeContentSliver(),
               ],
             ),
             if (cartItemCount > 0 && !_isSearchActive)
@@ -191,15 +200,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             Stack(
               clipBehavior: Clip.none,
               children: [
-                Icon(Icons.shopping_bag_rounded,
-                    color: Colors.white, size: 24.sp),
+                Icon(Icons.shopping_bag_rounded, color: Colors.white, size: 24.sp),
                 Positioned(
                   top: -5.h,
                   right: -5.w,
                   child: Container(
                     padding: EdgeInsets.all(4.w),
-                    decoration: const BoxDecoration(
-                        color: Colors.white, shape: BoxShape.circle),
+                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
                     child: Text(
                       itemCount.toString(),
                       style: TextStyle(
@@ -239,8 +246,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ],
               ),
             ),
-            Icon(Icons.arrow_forward_ios_rounded,
-                color: Colors.white, size: 16.sp),
+            Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 16.sp),
           ],
         ),
       ),
@@ -257,7 +263,7 @@ class _HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
       pinned: true,
       elevation: 0,
       toolbarHeight: 68.h,
-      backgroundColor: AppTheme.lightTheme.appBarTheme.backgroundColor,
+      backgroundColor: AppColors.surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(20.r)),
@@ -288,15 +294,11 @@ class _SearchFieldBottom extends ConsumerWidget implements PreferredSizeWidget {
         decoration: InputDecoration(
           hintText: 'Search products, brands...',
           hintStyle: TextStyle(color: AppColors.textHint, fontSize: 13.sp),
-          prefixIcon: Icon(Icons.search_rounded,
-              color: AppColors.brandSeed, size: 20.sp),
+          prefixIcon: Icon(Icons.search_rounded, color: AppColors.brandSeed, size: 20.sp),
           suffixIcon: state._isSearchActive
               ? Padding(
                   padding: const EdgeInsets.all(8.0),
-                  child: AppActionChip(
-                      label: "Clear",
-                      icon: Icons.clear,
-                      onTap: state._clearSearch),
+                  child: AppActionChip(label: "Clear", icon: Icons.clear, onTap: state._clearSearch),
                 )
               : null,
           filled: true,
@@ -358,8 +360,7 @@ class _HomeContentSliver extends ConsumerWidget {
     final categoriesAsync = ref.watch(categoryProvider);
     final rootCategories = ref.watch(categoryTreeProvider);
 
-    if (nearestWarehouseAsync.isLoading &&
-        nearestWarehouseAsync.asData == null) {
+    if (nearestWarehouseAsync.isLoading && nearestWarehouseAsync.asData == null) {
       return SliverMainAxisGroup(
         slivers: [
           SliverToBoxAdapter(child: SliderWidget()),
@@ -379,19 +380,20 @@ class _HomeContentSliver extends ConsumerWidget {
 
     return nearestWarehouseAsync.when(
       error: (_, __) => const SliverFillRemaining(child: NotReachableArea()),
-      loading: () =>
-          const SliverFillRemaining(child: Center(child: AppLoader())),
+      loading: () => const SliverFillRemaining(child: Center(child: AppLoader())),
       data: (warehouse) {
         return SliverMainAxisGroup(
           slivers: [
-            SliverToBoxAdapter(child: SliderWidget()),
-            const QuickActionsSliver(),
-            FlashSaleSliver(warehouseIds: selectedWarehouses),
-            const BuyAgainSliver(),
-            const DiscountSliver(),
-            const NewProductsSliver(),
-            const CampaignSliver(),
-            const FeaturedBrandsSliver(),
+            if (homeState._selectedTab == 0) ...[
+              SliverToBoxAdapter(child: SliderWidget()),
+              const QuickActionsSliver(),
+              FlashSaleSliver(warehouseIds: selectedWarehouses),
+              const BuyAgainSliver(),
+              const DiscountSliver(),
+              const NewProductsSliver(),
+              const CampaignSliver(),
+              const FeaturedBrandsSliver(),
+            ],
             if (categoriesAsync.isLoading)
               SliverToBoxAdapter(child: homeState.buildCategoryShimmer())
             else if (rootCategories.isNotEmpty) ...[
@@ -404,15 +406,12 @@ class _HomeContentSliver extends ConsumerWidget {
               else
                 SliverToBoxAdapter(
                   child: _CategorySection(
-                    category: rootCategories[
-                        homeState._selectedTab.clamp(1, rootCategories.length) -
-                            1],
+                    category: rootCategories[homeState._selectedTab.clamp(1, rootCategories.length) - 1],
                     showTitle: false,
                   ),
                 ),
             ],
             SliverToBoxAdapter(child: SizedBox(height: 24.h)),
-
           ],
         );
       },
@@ -435,9 +434,7 @@ class _CategorySection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final children = category.children?.isNotEmpty == true
-        ? category.children!
-        : ref.watch(subcategoriesProvider(category.docId));
+    final children = category.children?.isNotEmpty == true ? category.children! : ref.watch(subcategoriesProvider(category.docId));
 
     if (children.isEmpty) return const SizedBox.shrink();
 
@@ -503,8 +500,7 @@ class _CategoryTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(15.r),
               child: category.imageUrl != null
                   ? ImageBuilder(url: category.imageUrl, fit: BoxFit.cover)
-                  : Icon(Icons.category_rounded,
-                      size: 24.sp, color: AppColors.brandSeed),
+                  : Icon(Icons.category_rounded, size: 24.sp, color: AppColors.brandSeed),
             ),
           ),
           SizedBox(height: 2.h),
@@ -580,12 +576,7 @@ class _SearchResultsSliver extends ConsumerWidget {
           ref.read(submitSearchLogProvider)(
             keyword: q,
             hubId: warehouseIds.join(','),
-            serviceArea: ref
-                    .read(loc.currentLocationProvider)
-                    .asData
-                    ?.value
-                    ?.fullAddress ??
-                'Unknown Location',
+            serviceArea: ref.read(loc.currentLocationProvider).asData?.value?.fullAddress ?? 'Unknown Location',
           );
         }
       });
@@ -601,9 +592,7 @@ class _SearchResultsSliver extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text("Popular Searches",
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.bold)),
+              Text("Popular Searches", style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
               SizedBox(height: 14.h),
               popularSearches.when(
                 loading: () => const AppLoader(size: 24),
@@ -619,9 +608,7 @@ class _SearchResultsSliver extends ConsumerWidget {
                             label: s.keyword,
                             icon: Icons.trending_up_rounded,
                             onTap: () {
-                              ref
-                                  .read(productSearchQueryProvider.notifier)
-                                  .state = s.keyword;
+                              ref.read(productSearchQueryProvider.notifier).state = s.keyword;
                               ref.read(incrementSearchCount)(s.keyword);
                             },
                           ))
@@ -641,21 +628,17 @@ class _SearchResultsSliver extends ConsumerWidget {
                           shape: BoxShape.circle,
                           color: scheme.primary.withValues(alpha: 0.08),
                         ),
-                        child: Icon(Icons.search_rounded,
-                            size: 52.sp, color: scheme.primary),
+                        child: Icon(Icons.search_rounded, size: 52.sp, color: scheme.primary),
                       ),
                       SizedBox(height: 24.h),
-                      Text('Search Products',
-                          style: theme.textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.bold)),
+                      Text('Search Products', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                       SizedBox(height: 8.h),
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: 30.w),
                         child: Text(
                           'Find groceries, daily essentials and more instantly',
                           textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                              color: scheme.onSurfaceVariant, height: 1.4.h),
+                          style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant, height: 1.4.h),
                         ),
                       ),
                     ],
@@ -669,19 +652,15 @@ class _SearchResultsSliver extends ConsumerWidget {
     }
 
     return results.when(
-      loading: () =>
-          const SliverFillRemaining(child: Center(child: AppLoader())),
+      loading: () => const SliverFillRemaining(child: Center(child: AppLoader())),
       error: (_, __) => SliverFillRemaining(
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.error_outline_rounded,
-                  size: 54.sp, color: scheme.error),
+              Icon(Icons.error_outline_rounded, size: 54.sp, color: scheme.error),
               SizedBox(height: 12.h),
-              Text('Something went wrong',
-                  style: theme.textTheme.bodyMedium
-                      ?.copyWith(color: scheme.onSurfaceVariant)),
+              Text('Something went wrong', style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
             ],
           ),
         ),
@@ -702,18 +681,13 @@ class _SearchResultsSliver extends ConsumerWidget {
                         shape: BoxShape.circle,
                         color: scheme.error.withValues(alpha: 0.08),
                       ),
-                      child: Icon(Icons.search_off_rounded,
-                          size: 52.sp, color: scheme.error),
+                      child: Icon(Icons.search_off_rounded, size: 52.sp, color: scheme.error),
                     ),
                     SizedBox(height: 22.h),
-                    Text('No products found',
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold)),
+                    Text('No products found', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                     SizedBox(height: 8.h),
                     Text('We couldn’t find anything for "$query"',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium
-                            ?.copyWith(color: scheme.onSurfaceVariant)),
+                        textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
                   ],
                 ),
               ),
@@ -738,25 +712,19 @@ class _SearchResultsSliver extends ConsumerWidget {
                       if (activeVariants.isEmpty) return;
                       final variant = activeVariants.first;
                       final deliveryType =
-                          variant.availableDeliveryTypes.isNotEmpty
-                              ? variant.availableDeliveryTypes.first
-                              : DeliveryType.quick;
+                          variant.availableDeliveryTypes.isNotEmpty ? variant.availableDeliveryTypes.first : DeliveryType.quick;
                       final warehouseId = variant.inventory?.warehouseId ??
                           ref.read(cartProvider).value?.warehouseId ??
                           ref.read(resolvedWarehouseProvider).firstOrNull ??
                           'default';
-                      ref.read(cartProvider.notifier).addToCart(
-                          CartItem.fromVariant(
-                              variant: variant,
-                              deliveryType: deliveryType,
-                              warehouseId: warehouseId));
+                      ref
+                          .read(cartProvider.notifier)
+                          .addToCart(CartItem.fromVariant(variant: variant, deliveryType: deliveryType, warehouseId: warehouseId));
 
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text('${product.name} added to cart'),
-                          action: SnackBarAction(
-                              label: 'VIEW',
-                              onPressed: () => context.push('/cart')),
+                          action: SnackBarAction(label: 'VIEW', onPressed: () => context.push('/cart')),
                         ),
                       );
                     },
@@ -788,23 +756,21 @@ class _AppBarContent extends ConsumerWidget {
           children: [
             Padding(
               padding: const EdgeInsets.all(5.0),
-              child: Text(AppConfig.appName,
-                  style: TextStyle(
-                      fontSize: 25.sp,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.onBrand)),
+              child: Text(AppConfig.appName, style: TextStyle(fontSize: 25.sp, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
             ),
             locationAsync.when(
               data: (location) {
                 if (location == null || warehouse == null) return const SizedBox.shrink();
-                
-                final roadDistance = ref.watch(loc.roadDistanceBetweenCoordinatesProvider(
-                  Tuple2(LatLng(location.latitude, location.longitude),
-                      LatLng(warehouse.latitude, warehouse.longitude)),
-                )).asData?.value;
+
+                final roadDistance = ref
+                    .watch(loc.roadDistanceBetweenCoordinatesProvider(
+                      Tuple2(LatLng(location.latitude, location.longitude), LatLng(warehouse.latitude, warehouse.longitude)),
+                    ))
+                    .asData
+                    ?.value;
 
                 if (roadDistance == null) return const SizedBox.shrink();
-                
+
                 final km = roadDistance / 1000;
                 final etaText = '${(km * 5).toStringAsFixed(0)} min';
 
@@ -812,20 +778,15 @@ class _AppBarContent extends ConsumerWidget {
                   margin: EdgeInsets.only(left: 8.w),
                   padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
                   decoration: BoxDecoration(
-                    color: AppColors.onBrand.withValues(alpha: 0.2),
+                    color: AppColors.brandSeed.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(20.r),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.electric_bolt_rounded,
-                          color: Colors.orange, size: 10.sp),
+                      Icon(Icons.electric_bolt_rounded, color: Colors.orange, size: 10.sp),
                       SizedBox(width: 2.w),
-                      Text(etaText,
-                          style: TextStyle(
-                              fontSize: 10.sp,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.onBrand)),
+                      Text(etaText, style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                     ],
                   ),
                 );
@@ -845,10 +806,7 @@ class _AppBarContent extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     address,
-                    style: TextStyle(
-                        fontSize: 11.sp,
-                        color: AppColors.onBrand.withValues(alpha: 0.8),
-                        fontWeight: FontWeight.w500),
+                    style: TextStyle(fontSize: 11.sp, color: AppColors.textPrimary.withValues(alpha: 0.8), fontWeight: FontWeight.w500),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -857,23 +815,17 @@ class _AppBarContent extends ConsumerWidget {
           },
           loading: () => Text(
             'Detecting location...',
-            style: TextStyle(
-                fontSize: 11.sp,
-                color: AppColors.onBrand.withValues(alpha: 0.6),
-                fontStyle: FontStyle.italic),
+            style: TextStyle(fontSize: 11.sp, color: AppColors.textPrimary.withValues(alpha: 0.6), fontStyle: FontStyle.italic),
           ),
           error: (err, _) => Text(
             'Permission required for location',
-            style: TextStyle(
-                fontSize: 11.sp,
-                color: Colors.red.shade200),
+            style: TextStyle(fontSize: 11.sp, color: Colors.red.shade400),
           ),
         ),
       ],
     );
   }
 }
-
 
 class QuickActionsSliver extends StatelessWidget {
   const QuickActionsSliver({super.key});
@@ -994,12 +946,7 @@ class SectionHeader extends StatelessWidget {
   final Color iconColor;
   final VoidCallback? onSeeAll;
 
-  const SectionHeader(
-      {super.key,
-      required this.title,
-      required this.icon,
-      required this.iconColor,
-      this.onSeeAll});
+  const SectionHeader({super.key, required this.title, required this.icon, required this.iconColor, this.onSeeAll});
 
   @override
   Widget build(BuildContext context) {
@@ -1009,9 +956,7 @@ class SectionHeader extends StatelessWidget {
         children: [
           Container(
             padding: EdgeInsets.all(8.w),
-            decoration: BoxDecoration(
-                color: iconColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12.r)),
+            decoration: BoxDecoration(color: iconColor.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12.r)),
             child: Icon(icon, color: iconColor, size: 20.sp),
           ),
           SizedBox(width: 12.w),
@@ -1019,29 +964,18 @@ class SectionHeader extends StatelessWidget {
               child: Text(title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 18.sp,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                      letterSpacing: -0.5))),
+                  style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: Colors.black, letterSpacing: -0.5))),
           if (onSeeAll != null)
             InkWell(
               borderRadius: BorderRadius.circular(20.r),
               onTap: onSeeAll,
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-                decoration: BoxDecoration(
-                    color: AppColors.brandSeed.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(16.r)),
+                decoration: BoxDecoration(color: AppColors.brandSeed.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(16.r)),
                 child: Row(
                   children: [
-                    Text('See all',
-                        style: TextStyle(
-                            color: AppColors.brandSeed,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12.sp)),
-                    Icon(Icons.chevron_right_rounded,
-                        color: AppColors.brandSeed, size: 16.sp),
+                    Text('See all', style: TextStyle(color: AppColors.brandSeed, fontWeight: FontWeight.w700, fontSize: 12.sp)),
+                    Icon(Icons.chevron_right_rounded, color: AppColors.brandSeed, size: 16.sp),
                   ],
                 ),
               ),
@@ -1074,8 +1008,7 @@ class FeaturedBrandsSliver extends ConsumerWidget {
       error: (_, __) => const SliverToBoxAdapter(child: SizedBox.shrink()),
       data: (brands) {
         final active = brands.where((b) => b.isActive).toList();
-        if (active.isEmpty)
-          return const SliverToBoxAdapter(child: SizedBox.shrink());
+        if (active.isEmpty) return const SliverToBoxAdapter(child: SizedBox.shrink());
 
         return SliverToBoxAdapter(
           child: Padding(
@@ -1086,12 +1019,8 @@ class FeaturedBrandsSliver extends ConsumerWidget {
                 gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      AppColors.brandSeed.withValues(alpha: 0.08),
-                      AppColors.brandSeed.withValues(alpha: 0.02)
-                    ]),
-                border: Border.all(
-                    color: AppColors.brandSeed.withValues(alpha: 0.12)),
+                    colors: [AppColors.brandSeed.withValues(alpha: 0.08), AppColors.brandSeed.withValues(alpha: 0.02)]),
+                border: Border.all(color: AppColors.brandSeed.withValues(alpha: 0.12)),
               ),
               child: Padding(
                 padding: EdgeInsets.all(12.w),
@@ -1142,12 +1071,8 @@ class _BrandLogoChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => context.push(AppRoutes.categoryItemsPath('all'), extra: {
-        'brandId': brand.id,
-        'brandName': brand.name,
-        'categoryName': brand.name,
-        'sortBy': 'Popularity'
-      }),
+      onTap: () => context.push(AppRoutes.categoryItemsPath('all'),
+          extra: {'brandId': brand.id, 'brandName': brand.name, 'categoryName': brand.name, 'sortBy': 'Popularity'}),
       child: Column(
         children: [
           SizedBox(
@@ -1155,9 +1080,7 @@ class _BrandLogoChip extends StatelessWidget {
             width: 70.w,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(15.r),
-              child: brand.logoUrl != null
-                  ? ImageBuilder(url: brand.logoUrl!, fit: BoxFit.cover)
-                  : _BrandInitial(name: brand.name),
+              child: brand.logoUrl != null ? ImageBuilder(url: brand.logoUrl!, fit: BoxFit.cover) : _BrandInitial(name: brand.name),
             ),
           ),
           SizedBox(height: 4.h),
@@ -1190,10 +1113,7 @@ class _BrandInitial extends StatelessWidget {
         color: AppColors.brandSeed.withValues(alpha: 0.1),
         child: Center(
             child: Text(name.isNotEmpty ? name[0].toUpperCase() : '?',
-                style: TextStyle(
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.brandSeed))));
+                style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.w800, color: AppColors.brandSeed))));
   }
 }
 
@@ -1226,14 +1146,12 @@ class DiscountSliver extends ConsumerStatefulWidget {
 class _DiscountSliverState extends ConsumerState<DiscountSliver> {
   static const _maxItems = 12;
 
-  ProductsParams get _params =>
-      ProductsParams(warehouseIds: widget.warehouseIds);
+  ProductsParams get _params => ProductsParams(warehouseIds: widget.warehouseIds);
 
   @override
   void initState() {
     super.initState();
-    Future.microtask(() =>
-        ref.read(paginatedProductsProvider(_params).notifier).loadProducts());
+    Future.microtask(() => ref.read(paginatedProductsProvider(_params).notifier).loadProducts());
   }
 
   @override
@@ -1271,11 +1189,8 @@ class _DiscountSliverState extends ConsumerState<DiscountSliver> {
       );
     }
 
-    final discounted = state.products
-        .where((p) => p.discountPercent != null && p.discountPercent! >= 1)
-        .toList()
-      ..sort(
-          (a, b) => (b.discountPercent ?? 0).compareTo(a.discountPercent ?? 0));
+    final discounted = state.products.where((p) => p.discountPercent != null && p.discountPercent! >= 1).toList()
+      ..sort((a, b) => (b.discountPercent ?? 0).compareTo(a.discountPercent ?? 0));
     final items = discounted.take(_maxItems).toList();
     if (items.isEmpty) return SliverToBoxAdapter(child: SizedBox.shrink());
 
@@ -1288,12 +1203,8 @@ class _DiscountSliverState extends ConsumerState<DiscountSliver> {
               gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    AppColors.discount.withValues(alpha: 0.12),
-                    AppColors.discount.withValues(alpha: 0.04)
-                  ]),
-              border: Border.all(
-                  color: AppColors.discount.withValues(alpha: 0.15))),
+                  colors: [AppColors.discount.withValues(alpha: 0.12), AppColors.discount.withValues(alpha: 0.04)]),
+              border: Border.all(color: AppColors.discount.withValues(alpha: 0.15))),
           child: Padding(
             padding: EdgeInsets.all(8.w),
             child: Column(children: [
@@ -1301,12 +1212,8 @@ class _DiscountSliverState extends ConsumerState<DiscountSliver> {
                   title: 'Best Deals',
                   icon: Icons.local_fire_department_rounded,
                   iconColor: AppColors.discount,
-                  onSeeAll: () =>
-                      context.push(AppRoutes.categoryItemsPath('all'), extra: {
-                        'categoryName': 'Best Deals',
-                        'sortBy': 'Discount: High to Low',
-                        'minDiscount': 10
-                      })),
+                  onSeeAll: () => context.push(AppRoutes.categoryItemsPath('all'),
+                      extra: {'categoryName': 'Best Deals', 'sortBy': 'Discount: High to Low', 'minDiscount': 10})),
               SizedBox(height: 10.h),
               SizedBox(
                 height: ProductCardWidget.gridHeight,
@@ -1326,25 +1233,19 @@ class _DiscountSliverState extends ConsumerState<DiscountSliver> {
                         if (activeVariants.isEmpty) return;
                         final variant = activeVariants.first;
                         final deliveryType =
-                            variant.availableDeliveryTypes.isNotEmpty
-                                ? variant.availableDeliveryTypes.first
-                                : DeliveryType.quick;
+                            variant.availableDeliveryTypes.isNotEmpty ? variant.availableDeliveryTypes.first : DeliveryType.quick;
                         final warehouseId = variant.inventory?.warehouseId ??
                             ref.read(cartProvider).value?.warehouseId ??
                             ref.read(resolvedWarehouseProvider).firstOrNull ??
                             'default';
-                        ref.read(cartProvider.notifier).addToCart(
-                            CartItem.fromVariant(
-                                variant: variant,
-                                deliveryType: deliveryType,
-                                warehouseId: warehouseId));
+                        ref
+                            .read(cartProvider.notifier)
+                            .addToCart(CartItem.fromVariant(variant: variant, deliveryType: deliveryType, warehouseId: warehouseId));
 
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text('${product.name} added to cart'),
-                            action: SnackBarAction(
-                                label: 'VIEW',
-                                onPressed: () => context.push('/cart')),
+                            action: SnackBarAction(label: 'VIEW', onPressed: () => context.push('/cart')),
                           ),
                         );
                       },
@@ -1372,14 +1273,12 @@ class NewProductsSliver extends ConsumerStatefulWidget {
 class _NewProductsSliverState extends ConsumerState<NewProductsSliver> {
   static const _maxItems = 12;
 
-  ProductsParams get _params =>
-      ProductsParams(warehouseIds: widget.warehouseIds);
+  ProductsParams get _params => ProductsParams(warehouseIds: widget.warehouseIds);
 
   @override
   void initState() {
     super.initState();
-    Future.microtask(() =>
-        ref.read(paginatedProductsProvider(_params).notifier).loadProducts());
+    Future.microtask(() => ref.read(paginatedProductsProvider(_params).notifier).loadProducts());
   }
 
   @override
@@ -1424,20 +1323,18 @@ class _NewProductsSliverState extends ConsumerState<NewProductsSliver> {
         return b.createdAt!.compareTo(a.createdAt!);
       });
     final items = sorted.take(_maxItems).toList();
-    if (items.isEmpty)
-      return const SliverToBoxAdapter(child: SizedBox.shrink());
+    if (items.isEmpty) return const SliverToBoxAdapter(child: SizedBox.shrink());
 
     return SliverPadding(
       padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
       sliver: SliverToBoxAdapter(
         child: Container(
           decoration: BoxDecoration(
-              border:
-                  Border.all(color: AppColors.brandSeed.withValues(alpha: 0.1)),
-              gradient: LinearGradient(colors: [
-                AppColors.brandSeed.withValues(alpha: 0.05),
-                Colors.white
-              ], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+              border: Border.all(color: AppColors.brandSeed.withValues(alpha: 0.1)),
+              gradient: LinearGradient(
+                  colors: [AppColors.brandSeed.withValues(alpha: 0.05), Colors.white],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter),
               borderRadius: BorderRadius.circular(24.r)),
           padding: EdgeInsets.symmetric(vertical: 8.h),
           child: Column(children: [
@@ -1445,11 +1342,8 @@ class _NewProductsSliverState extends ConsumerState<NewProductsSliver> {
                 title: 'New Arrivals',
                 icon: Icons.new_releases_rounded,
                 iconColor: AppColors.brandSeed,
-                onSeeAll: () => context.push(AppRoutes.categoryItemsPath('all'),
-                        extra: {
-                          'categoryName': 'New Arrivals',
-                          'sortBy': 'Newest First'
-                        })),
+                onSeeAll: () =>
+                    context.push(AppRoutes.categoryItemsPath('all'), extra: {'categoryName': 'New Arrivals', 'sortBy': 'Newest First'})),
             SizedBox(height: 10.h),
             SizedBox(
               height: ProductCardWidget.gridHeight,
@@ -1469,39 +1363,26 @@ class _NewProductsSliverState extends ConsumerState<NewProductsSliver> {
                       if (activeVariants.isEmpty) return;
                       final variant = activeVariants.first;
                       final deliveryType =
-                          variant.availableDeliveryTypes.isNotEmpty
-                              ? variant.availableDeliveryTypes.first
-                              : DeliveryType.quick;
+                          variant.availableDeliveryTypes.isNotEmpty ? variant.availableDeliveryTypes.first : DeliveryType.quick;
                       final warehouseId = variant.inventory?.warehouseId ??
                           ref.read(cartProvider).value?.warehouseId ??
                           ref.read(resolvedWarehouseProvider).firstOrNull ??
                           'default';
-                      ref.read(cartProvider.notifier).addToCart(
-                          CartItem.fromVariant(
-                              variant: variant,
-                              deliveryType: deliveryType,
-                              warehouseId: warehouseId));
+                      ref
+                          .read(cartProvider.notifier)
+                          .addToCart(CartItem.fromVariant(variant: variant, deliveryType: deliveryType, warehouseId: warehouseId));
 
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text('${product.name} added to cart'),
-                          action: SnackBarAction(
-                              label: 'VIEW',
-                              onPressed: () => context.push('/cart')),
+                          action: SnackBarAction(label: 'VIEW', onPressed: () => context.push('/cart')),
                         ),
                       );
                     },
                     customBadge: Container(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
-                      decoration: BoxDecoration(
-                          color: AppColors.brandSeed,
-                          borderRadius: BorderRadius.circular(4.r)),
-                      child: Text('NEW',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 8.sp,
-                              fontWeight: FontWeight.w900)),
+                      padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
+                      decoration: BoxDecoration(color: AppColors.brandSeed, borderRadius: BorderRadius.circular(4.r)),
+                      child: Text('NEW', style: TextStyle(color: Colors.white, fontSize: 8.sp, fontWeight: FontWeight.w900)),
                     ),
                   ),
                 ),
@@ -1532,11 +1413,7 @@ class _FlashSaleSliverState extends ConsumerState<FlashSaleSliver> {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
-    Future.microtask(() => ref
-        .read(paginatedProductsProvider(
-                ProductsParams(warehouseIds: widget.warehouseIds))
-            .notifier)
-        .loadProducts());
+    Future.microtask(() => ref.read(paginatedProductsProvider(ProductsParams(warehouseIds: widget.warehouseIds)).notifier).loadProducts());
   }
 
   @override
@@ -1553,33 +1430,23 @@ class _FlashSaleSliverState extends ConsumerState<FlashSaleSliver> {
     if (sale == null) return const SliverToBoxAdapter(child: SizedBox.shrink());
 
     final remaining = sale.timeRemaining;
-    if (remaining == Duration.zero)
-      return const SliverToBoxAdapter(child: SizedBox.shrink());
+    if (remaining == Duration.zero) return const SliverToBoxAdapter(child: SizedBox.shrink());
 
     final h = remaining.inHours;
     final m = remaining.inMinutes.remainder(60);
     final s = remaining.inSeconds.remainder(60);
-    final countdownText = h > 0
-        ? '${_twoDigit(h)}:${_twoDigit(m)}:${_twoDigit(s)}'
-        : '${_twoDigit(m)}:${_twoDigit(s)}';
+    final countdownText = h > 0 ? '${_twoDigit(h)}:${_twoDigit(m)}:${_twoDigit(s)}' : '${_twoDigit(m)}:${_twoDigit(s)}';
 
-    final productState = ref.watch(paginatedProductsProvider(
-        ProductsParams(warehouseIds: widget.warehouseIds)));
-    final saleProducts = productState.products
-        .where((p) => sale.productIds.contains(p.id))
-        .toList();
+    final productState = ref.watch(paginatedProductsProvider(ProductsParams(warehouseIds: widget.warehouseIds)));
+    final saleProducts = productState.products.where((p) => sale.productIds.contains(p.id)).toList();
 
-    if (saleProducts.isEmpty && !productState.isLoading)
-      return const SliverToBoxAdapter(child: SizedBox.shrink());
+    if (saleProducts.isEmpty && !productState.isLoading) return const SliverToBoxAdapter(child: SizedBox.shrink());
 
     return SliverToBoxAdapter(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _FlashSaleHeader(
-              title: sale.title,
-              subtitle: sale.subtitle,
-              countdownText: countdownText),
+          _FlashSaleHeader(title: sale.title, subtitle: sale.subtitle, countdownText: countdownText),
           SizedBox(
             height: ProductCardWidget.gridHeight,
             child: productState.isLoading && saleProducts.isEmpty
@@ -1616,49 +1483,34 @@ class _FlashSaleSliverState extends ConsumerState<FlashSaleSliver> {
                           if (activeVariants.isEmpty) return;
                           final variant = activeVariants.first;
                           final deliveryType =
-                              variant.availableDeliveryTypes.isNotEmpty
-                                  ? variant.availableDeliveryTypes.first
-                                  : DeliveryType.quick;
+                              variant.availableDeliveryTypes.isNotEmpty ? variant.availableDeliveryTypes.first : DeliveryType.quick;
                           final warehouseId = variant.inventory?.warehouseId ??
                               ref.read(cartProvider).value?.warehouseId ??
                               ref.read(resolvedWarehouseProvider).firstOrNull ??
                               'default';
-                          ref.read(cartProvider.notifier).addToCart(
-                              CartItem.fromVariant(
-                                  variant: variant,
-                                  deliveryType: deliveryType,
-                                  warehouseId: warehouseId));
+                          ref
+                              .read(cartProvider.notifier)
+                              .addToCart(CartItem.fromVariant(variant: variant, deliveryType: deliveryType, warehouseId: warehouseId));
 
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text('${product.name} added to cart'),
-                              action: SnackBarAction(
-                                  label: 'VIEW',
-                                  onPressed: () => context.push('/cart')),
+                              action: SnackBarAction(label: 'VIEW', onPressed: () => context.push('/cart')),
                             ),
                           );
                         },
                         customBadge: Container(
-                          padding: EdgeInsets.symmetric(
-                              horizontal: 6.w, vertical: 3.h),
+                          padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 3.h),
                           decoration: BoxDecoration(
-                              gradient: const LinearGradient(colors: [
-                                AppColors.errorDeep,
-                                AppColors.errorLight
-                              ]),
+                              gradient: const LinearGradient(colors: [AppColors.errorDeep, AppColors.errorLight]),
                               borderRadius: BorderRadius.circular(6.r)),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.bolt_rounded,
-                                  color: Colors.white, size: 9.sp),
+                              Icon(Icons.bolt_rounded, color: Colors.black, size: 9.sp),
                               SizedBox(width: 2.w),
                               Text('${sale.discountPercent}% OFF',
-                                  style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 9.sp,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.3)),
+                                  style: TextStyle(color: Colors.black, fontSize: 9.sp, fontWeight: FontWeight.w800, letterSpacing: 0.3)),
                             ],
                           ),
                         ),
@@ -1677,10 +1529,7 @@ class _FlashSaleHeader extends StatelessWidget {
   final String? subtitle;
   final String countdownText;
 
-  const _FlashSaleHeader(
-      {required this.title,
-      required this.subtitle,
-      required this.countdownText});
+  const _FlashSaleHeader({required this.title, required this.subtitle, required this.countdownText});
 
   @override
   Widget build(BuildContext context) {
@@ -1688,26 +1537,15 @@ class _FlashSaleHeader extends StatelessWidget {
       margin: EdgeInsets.fromLTRB(16.w, 20.h, 16.w, 12.h),
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
       decoration: BoxDecoration(
-          gradient: const LinearGradient(
-              colors: [AppColors.errorDeep, AppColors.errorLight],
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight),
+          color: AppColors.errorDeep.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(16.r),
-          boxShadow: [
-            BoxShadow(
-                color: AppColors.errorLight.withValues(alpha: 0.35),
-                blurRadius: 12,
-                offset: const Offset(0, 4))
-          ]),
+          border: Border.all(color: AppColors.errorDeep.withValues(alpha: 0.15))),
       child: Row(
         children: [
           Container(
               padding: EdgeInsets.all(6.w),
-              decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  shape: BoxShape.circle),
-              child:
-                  Icon(Icons.bolt_rounded, color: Colors.white, size: 20.sp)),
+              decoration: BoxDecoration(color: AppColors.errorDeep.withValues(alpha: 0.1), shape: BoxShape.circle),
+              child: Icon(Icons.bolt_rounded, color: AppColors.errorDeep, size: 20.sp)),
           SizedBox(width: 8.w),
           Expanded(
             child: Column(
@@ -1718,20 +1556,14 @@ class _FlashSaleHeader extends StatelessWidget {
                   title.toUpperCase(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.0),
+                  style: TextStyle(color: Colors.black, fontSize: 14.sp, fontWeight: FontWeight.w900, letterSpacing: 1.0),
                 ),
                 if (subtitle != null)
                   Text(
                     subtitle!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        fontSize: 10.sp),
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 10.sp),
                   ),
               ],
             ),
@@ -1741,25 +1573,18 @@ class _FlashSaleHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('ENDS IN',
-                  style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.75),
-                      fontSize: 8.sp,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1)),
+              Text('ENDS IN', style: TextStyle(color: Colors.black87, fontSize: 8.sp, fontWeight: FontWeight.w700, letterSpacing: 1)),
               SizedBox(height: 2.h),
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
                 decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
+                    color: AppColors.errorDeep.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8.r),
-                    border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.3),
-                        width: 1.w)),
+                    border: Border.all(color: AppColors.errorDeep.withValues(alpha: 0.2), width: 1.w)),
                 child: Text(
                   countdownText,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: AppColors.errorDeep,
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w800,
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -1785,12 +1610,10 @@ class CampaignSliver extends ConsumerWidget {
       loading: () => const SliverToBoxAdapter(child: SizedBox.shrink()),
       error: (err, stack) => const SliverToBoxAdapter(child: SizedBox.shrink()),
       data: (campaigns) {
-        if (campaigns.isEmpty)
-          return const SliverToBoxAdapter(child: SizedBox.shrink());
+        if (campaigns.isEmpty) return const SliverToBoxAdapter(child: SizedBox.shrink());
         return SliverList(
-            delegate: SliverChildBuilderDelegate(
-                (context, index) => CampaignCard(campaign: campaigns[index]),
-                childCount: campaigns.length));
+            delegate:
+                SliverChildBuilderDelegate((context, index) => CampaignCard(campaign: campaigns[index]), childCount: campaigns.length));
       },
     );
   }

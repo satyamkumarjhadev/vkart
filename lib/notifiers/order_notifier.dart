@@ -120,12 +120,10 @@ final filteredOrdersProvider = Provider<List<OrderModel>>((ref) {
 });
 
 class OrderNotifier extends AsyncNotifier<List<OrderModel>> {
-  late OrderRepository _repository;
+  OrderRepository get _repository => ref.read(orderRepositoryProvider);
 
   @override
   Future<List<OrderModel>> build() async {
-    _repository = ref.read(orderRepositoryProvider);
-
     final completer = Completer<List<OrderModel>>();
 
     final subscription = _repository.watchOrders().listen(

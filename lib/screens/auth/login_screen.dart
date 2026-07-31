@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sure_wholesaler/core/constants/app_constants.dart';
 import 'package:sure_wholesaler/core/constants/asset_constants.dart';
 import 'package:sure_wholesaler/core/routing/app_routes.dart';
+import 'package:sure_wholesaler/utils/location_base_classes/location_permissions.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -28,6 +29,58 @@ class _LoginScreenState extends State<LoginScreen> {
     super.initState();
     _focusNode
         .addListener(() => setState(() => _isFocused = _focusNode.hasFocus));
+    
+    // Check location permission when user reaches login screen
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkLocationRequirement();
+    });
+  }
+
+  Future<void> _checkLocationRequirement() async {
+    final status = await LocationPermissions.checkPermission();
+    if (status != LocationPermissionResult.granted) {
+      if (!mounted) return;
+      
+      // Optionally show a small snackbar or non-blocking prompt
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text("Enable location to see products in your area"),
+          action: SnackBarAction(
+            label: "ENABLE",
+            onPressed: () => _requestLocation(),
+          ),
+          duration: const Duration(seconds: 5),
+        ),
+      );
+    }
+  }
+
+  Future<void> _requestLocation() async {
+    final status = await LocationPermissions.requestPermission();
+    if (status == LocationPermissionResult.deniedForever) {
+      if (!mounted) return;
+      _showLocationSettingsDialog();
+    }
+  }
+
+  void _showLocationSettingsDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Location Access"),
+        content: const Text("Please enable location in settings to find nearby stores."),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text("CANCEL")),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              LocationPermissions.openAppSettings();
+            },
+            child: const Text("SETTINGS"),
+          ),
+        ],
+      ),
+    );
   }
 
   @override

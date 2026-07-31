@@ -64,7 +64,7 @@ class _NavigationButtonState extends ConsumerState<NavigationButton> {
     HomeScreen(),
     CategoryScreen(),
     CartScreen(),
-    CartScreen(subscriptionOnly: true),
+    // CartScreen(subscriptionOnly: true),
     ProfileScreen(),
   ];
 
@@ -79,10 +79,10 @@ class _NavigationButtonState extends ConsumerState<NavigationButton> {
         label: 'Cart',
         icon: Icons.local_mall_outlined,
         activeIcon: Icons.local_mall),
-    _NavItem(
-        label: 'Subs',
-        icon: Icons.autorenew_outlined,
-        activeIcon: Icons.autorenew),
+    // _NavItem(
+    //     label: 'Subs',
+    //     icon: Icons.autorenew_outlined,
+    //     activeIcon: Icons.autorenew),
     _NavItem(
         label: 'Profile',
         icon: Icons.account_circle_outlined,
@@ -93,6 +93,19 @@ class _NavigationButtonState extends ConsumerState<NavigationButton> {
   void initState() {
     super.initState();
     pageController = PageController();
+
+    // Sync PageController with navIndexProvider
+    Future.delayed(Duration.zero, () {
+      ref.listenManual(navIndexProvider, (prev, next) {
+        if (pageController.hasClients && pageController.page?.round() != next) {
+          pageController.animateToPage(
+            next,
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutCubic,
+          );
+        }
+      });
+    });
   }
 
   void _onTap(int index) {
@@ -224,28 +237,28 @@ class _FloatingNavBar extends ConsumerWidget {
                                 ),
                               ),
                             ),
-                          if (index == 3 && subscriptionCartCount > 0)
-                            Positioned(
-                              right: -6,
-                              top: -4,
-                              child: Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: const BoxDecoration(
-                                  color: AppColors.error,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Text(
-                                  subscriptionCartCount > 99
-                                      ? '99+'
-                                      : subscriptionCartCount.toString(),
-                                  style: const TextStyle(
-                                    fontSize: 8,
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ),
+                          // if (index == 3 && subscriptionCartCount > 0)
+                          //   Positioned(
+                          //     right: -6,
+                          //     top: -4,
+                          //     child: Container(
+                          //       padding: const EdgeInsets.all(4),
+                          //       decoration: const BoxDecoration(
+                          //         color: AppColors.error,
+                          //         shape: BoxShape.circle,
+                          //       ),
+                          //       child: Text(
+                          //         subscriptionCartCount > 99
+                          //             ? '99+'
+                          //             : subscriptionCartCount.toString(),
+                          //         style: const TextStyle(
+                          //           fontSize: 8,
+                          //           color: Colors.white,
+                          //           fontWeight: FontWeight.bold,
+                          //         ),
+                          //       ),
+                          //     ),
+                          //   ),
                         ],
                       ),
                       const SizedBox(height: 4),
