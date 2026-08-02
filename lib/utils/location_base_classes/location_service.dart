@@ -46,18 +46,23 @@ class LocationService {
   Stream<Position?> watchCurrentPosition({
     LocationRequestSettings settings = const LocationRequestSettings(),
   }) async* {
-    final hasPermission = await LocationPermissions.ensurePermission();
-    if (!hasPermission) {
+    try {
+      final hasPermission = await LocationPermissions.ensurePermission();
+      if (!hasPermission) {
+        yield null;
+        return;
+      }
+
+      final lastKnown = await getLastKnownPosition();
+      if (lastKnown != null) {
+        yield lastKnown;
+      }
+
+      yield* startPositionStream(settings: settings);
+    } catch (e) {
+      print('Error watching position: $e');
       yield null;
-      return;
     }
-
-    final lastKnown = await getLastKnownPosition();
-    if (lastKnown != null) {
-      yield lastKnown;
-    }
-
-    yield* startPositionStream(settings: settings).map((position) => position);
   }
 
   /// Get current position with specified settings

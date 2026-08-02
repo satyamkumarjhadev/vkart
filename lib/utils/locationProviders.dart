@@ -12,30 +12,29 @@ final locationInitlializerProvider = FutureProvider<void>((ref) async {
 });
 
 final currentLocationProvider = StreamProvider<LocationData?>((ref) {
-  // Listen for service status changes and invalidate this provider to restart stream
-  ref.listen(locationServiceProvider, (previous, next) {
-    if (next.value == ServiceStatus.enabled) {
-      ref.invalidateSelf();
-    }
-  });
+  // 1. Re-run this provider whenever permission status changes
+  final permission = ref.watch(locationPermissionProvider).value;
+  
+  // 2. Re-run whenever service status changes (GPS On/Off)
+  final serviceStatus = ref.watch(locationServiceProvider).value;
+
+  if (permission == LocationPermission.denied || 
+      permission == LocationPermission.deniedForever ||
+      serviceStatus == ServiceStatus.disabled) {
+    return Stream.value(null);
+  }
   
   final locationManager = LocationManager();
   return locationManager.getCurrentLocationWithAddress();
 });
 
-
 final watchCurrentLocationProvider = StreamProvider<LocationData?>((ref) {
-  // Listen for service status changes and invalidate this provider to restart stream
-  ref.listen(locationServiceProvider, (previous, next) {
-    if (next.value == ServiceStatus.enabled) {
-      ref.invalidateSelf();
-    }
-  });
-
+  // Re-run whenever permission changes
+  ref.watch(locationPermissionProvider);
+  
   final locationManager = LocationManager();
   return locationManager.watchCurrentLocationWithAddress();
 });
-
 
 // straight-line distance between coordinates (Haversine)
 final roadDistanceBetweenCoordinatesProvider =
@@ -45,11 +44,18 @@ final roadDistanceBetweenCoordinatesProvider =
       .watchDistanceBetweenCoordinates(coordinates.item1, coordinates.item2);
 });
 
-final locationServiceProvider = StreamProvider<ServiceStatus>((ref) {
-  return Geolocator.getServiceStatusStream();
+final locationServiceProvider = StreamProvider<ServiceStatus>((ref) async* {
+  // Emit initial status immediately
+  final initial = await Geolocator.isLocationServiceEnabled();
+  yield initial ? ServiceStatus.enabled : ServiceStatus.disabled;
+
+  // Then yield from the real-time stream
+  yield* Geolocator.getServiceStatusStream();
 });
 
-final locationPermissionProvider = FutureProvider<LocationPermission>((ref) async {
-  return await Geolocator.checkPermission();
+final locationPermissionProvider = StreamProvider<LocationPermission>((ref) {
+  // Poll every 1 second for faster reaction to permission changes
+  return Stream.periodic(const Duration(seconds: 1))
+      .asyncMap((_) => Geolocator.checkPermission())
+      .distinct();
 });
-

@@ -135,7 +135,35 @@ class _OrderScreenState extends ConsumerState<OrderScreen> with SingleTickerProv
       ),
       body: ordersAsync.when(
         loading: () => const Center(child: AppLoader()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (e, stack) => Center(
+          child: Padding(
+            padding: EdgeInsets.all(24.w),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.error_outline_rounded, size: 48.sp, color: scheme.error),
+                SizedBox(height: 16.h),
+                Text(
+                  'Something went wrong while loading your orders.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                SizedBox(height: 8.h),
+                Text(
+                  e.toString(),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+                SizedBox(height: 24.h),
+                FilledButton.icon(
+                  onPressed: () => ref.refresh(orderProvider),
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Try Again'),
+                ),
+              ],
+            ),
+          ),
+        ),
         data: (_) => TabBarView(
           controller: _tabController,
           children: [

@@ -26,7 +26,9 @@ final showSubscriptionOrdersProvider = StateProvider<bool>((ref) => false);
 final _ordersBaseProvider = Provider<List<OrderModel>>((ref) {
   final orders = ref.watch(orderProvider).value ?? [];
   final showSub = ref.watch(showSubscriptionOrdersProvider);
-  return showSub ? orders.where((o) => o.isSubscriptionOrder).toList() : orders.where((o) => !o.isSubscriptionOrder).toList();
+  return showSub 
+      ? orders.where((o) => o.isSubscriptionOrder).toList() 
+      : orders.where((o) => !o.isSubscriptionOrder).toList();
 });
 
 /// Only regular (non-subscription) orders — used by the Orders tab.
@@ -42,7 +44,8 @@ final pendingOrdersProvider = Provider<List<OrderModel>>((ref) {
 
 final confirmedOrdersProvider = Provider<List<OrderModel>>((ref) {
   final orders = ref.watch(_ordersBaseProvider);
-  return orders.where((o) => o.isConfirmed).toList();
+  // Include processing orders in the confirmed tab for better UX
+  return orders.where((o) => o.isConfirmed || o.isProcessing).toList();
 });
 
 final processingOrdersProvider = Provider<List<OrderModel>>((ref) {
@@ -52,7 +55,7 @@ final processingOrdersProvider = Provider<List<OrderModel>>((ref) {
 
 final shippedOrdersProvider = Provider<List<OrderModel>>((ref) {
   final orders = ref.watch(_ordersBaseProvider);
-  return orders.where((o) => o.isShipped).toList();
+  return orders.where((o) => o.isShipped || o.isOutForDelivery).toList();
 });
 
 final deliveredOrdersProvider = Provider<List<OrderModel>>((ref) {
@@ -120,38 +123,38 @@ final filteredOrdersProvider = Provider<List<OrderModel>>((ref) {
 });
 
 class OrderNotifier extends AsyncNotifier<List<OrderModel>> {
-  OrderRepository get _repository => ref.read(orderRepositoryProvider);
-
   @override
   Future<List<OrderModel>> build() async {
-    final completer = Completer<List<OrderModel>>();
+    final repository = ref.read(orderRepositoryProvider);
 
-    final subscription = _repository.watchOrders().listen(
+    // Initial load
+    final initialOrders = await repository.getOrders().first;
+    
+    // Set up real-time stream
+    repository.watchOrders().listen(
       (orders) {
-        if (!completer.isCompleted) completer.complete(orders);
         state = AsyncValue.data(orders);
       },
       onError: (error, stackTrace) {
-        if (!completer.isCompleted) completer.completeError(error, stackTrace);
         state = AsyncValue.error(error, stackTrace);
       },
     );
 
-    ref.onDispose(() => subscription.cancel());
-
-    return completer.future;
+    return initialOrders;
   }
 
   Future<void> refresh() async {
     state = const AsyncLoading();
+    final repository = ref.read(orderRepositoryProvider);
     state = await AsyncValue.guard(
-      () => _repository.getOrders().first,
+      () => repository.getOrders().first,
     );
   }
 
   Future<String?> createOrder(OrderModel order) async {
     try {
-      return await _repository.createOrder(order);
+      final repository = ref.read(orderRepositoryProvider);
+      return await repository.createOrder(order);
     } catch (_) {
       return null;
     }
@@ -159,7 +162,8 @@ class OrderNotifier extends AsyncNotifier<List<OrderModel>> {
 
   Future<bool> updateOrderStatus(String orderId, String status) async {
     try {
-      return await _repository.updateOrderStatus(orderId, status);
+      final repository = ref.read(orderRepositoryProvider);
+      return await repository.updateOrderStatus(orderId, status);
     } catch (_) {
       return false;
     }
@@ -167,21 +171,25 @@ class OrderNotifier extends AsyncNotifier<List<OrderModel>> {
 
   Future<bool> cancelOrder(String orderId) async {
     try {
-      return await _repository.cancelOrder(orderId);
+      final repository = ref.read(orderRepositoryProvider);
+      return await repository.cancelOrder(orderId);
     } catch (_) {
       return false;
     }
   }
 
   Future<OrderModel?> getOrderById(String orderId) async {
-    return await _repository.getOrderById(orderId).first;
+    final repository = ref.read(orderRepositoryProvider);
+    return await repository.getOrderById(orderId).first;
   }
 
   Future<List<OrderModel>> getOrdersByStatus(String status) async {
-    return await _repository.getOrdersByStatus(status).first;
+    final repository = ref.read(orderRepositoryProvider);
+    return await repository.getOrdersByStatus(status).first;
   }
 
   Future<String> generateOrderNumber() async {
-    return await _repository.generateOrderNumber();
+    final repository = ref.read(orderRepositoryProvider);
+    return await repository.generateOrderNumber();
   }
 }

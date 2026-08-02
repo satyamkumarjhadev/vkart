@@ -41,7 +41,6 @@ class OrderDetailScreen extends ConsumerStatefulWidget {
 class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   RazorPayHelper? _razorPay;
   bool _isPaying = false;
-  late SubscriptionModel subscriptionModel;
 
   @override
   void initState() {
@@ -159,6 +158,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
         (normalizedPaymentMethod == PaymentMethod.online ||
             normalizedPaymentMethod.startsWith('UPI'));
 
+    final canCancel = order.status == OrderStatus.pending ||
+        order.status == OrderStatus.confirmed ||
+        order.status == OrderStatus.processing;
+
     if (needsPayment) {
       return Padding(
         padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
@@ -182,7 +185,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 ),
               ),
             ),
-            if (order.status == OrderStatus.pending) ...[
+            if (canCancel) ...[
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(right: 8.w),
@@ -191,13 +194,13 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                     style: ElevatedButton.styleFrom(
                       minimumSize: Size(double.infinity, 48.h),
                       side: BorderSide(color: scheme.primary, width: 1.5),
-                      backgroundColor: AppColors.badge,
+                      backgroundColor: scheme.errorContainer,
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(25.r)),
                     ),
                     child: Text('Cancel',
                         style: TextStyle(
-                            color: scheme.onSecondary,
+                            color: scheme.onErrorContainer,
                             fontWeight: FontWeight.w600)),
                   ),
                 ),
@@ -229,7 +232,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       );
     }
 
-    if (order.status == OrderStatus.pending) {
+    if (canCancel) {
       final isSubscription = order.isSubscriptionOrder;
 
       return Padding(
@@ -258,17 +261,17 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               child: OutlinedButton(
                 onPressed: () => _showCancelDialog(context, order),
                 style: OutlinedButton.styleFrom(
-                  backgroundColor: AppColors.brandSeed,
+                  backgroundColor: scheme.error,
                   minimumSize: Size(double.infinity, 48.h),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(25.r),
                   ),
                 ),
-                child: Text(
+                child: const Text(
                   'Cancel Order',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: AppColors.background,
+                    color: Colors.white,
                   ),
                 ),
               ),

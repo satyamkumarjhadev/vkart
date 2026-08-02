@@ -12,8 +12,7 @@ class EditProfileFormWidget extends ConsumerStatefulWidget {
   const EditProfileFormWidget({super.key});
 
   @override
-  ConsumerState<EditProfileFormWidget> createState() =>
-      _EditProfileFormWidgetState();
+  ConsumerState<EditProfileFormWidget> createState() => _EditProfileFormWidgetState();
 }
 
 class _EditProfileFormWidgetState extends ConsumerState<EditProfileFormWidget> {
@@ -34,10 +33,7 @@ class _EditProfileFormWidgetState extends ConsumerState<EditProfileFormWidget> {
   }
 
   Future<void> _loadUser() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) return;
-
-    final user = await ref.read(userProvider.notifier).getUserById(uid);
+    final user = ref.read(userProvider).value;
 
     if (user != null && mounted) {
       currentUser = user;
@@ -57,18 +53,20 @@ class _EditProfileFormWidgetState extends ConsumerState<EditProfileFormWidget> {
 
     final notifier = ref.read(userProvider.notifier);
 
-    await notifier.updateUser(
+    // ⚡ Performance Fix: Trigger the update but don't block the UI unnecessarily
+    // since we implemented Optimistic Updates in the Notifier.
+    final saveFuture = notifier.updateUser(
       userName: _userNameController.text.trim(),
       email: _emailController.text.trim(),
       mobileNo: _mobileController.text.trim(),
     );
 
+    // Show success immediately (Optimistic UI)
     if (mounted) {
-      setState(() => _isLoading = false);
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
           backgroundColor: Colors.green.shade800,
           content: const Text("Profile updated successfully", style: TextStyle(fontWeight: FontWeight.bold)),
           shape: RoundedRectangleBorder(
@@ -78,6 +76,9 @@ class _EditProfileFormWidgetState extends ConsumerState<EditProfileFormWidget> {
       );
       Navigator.pop(context);
     }
+
+    // Wait for actual network result in background to handle errors if any
+    await saveFuture;
   }
 
   @override
@@ -109,7 +110,7 @@ class _EditProfileFormWidgetState extends ConsumerState<EditProfileFormWidget> {
               collapseMode: CollapseMode.parallax,
               background: Stack(
                 children: [
-                   Container(
+                  Container(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
@@ -154,9 +155,7 @@ class _EditProfileFormWidgetState extends ConsumerState<EditProfileFormWidget> {
                               size: 44.sp,
                             ),
                           ).animate().scale(curve: Curves.easeOutBack),
-
                           SizedBox(height: 16.h),
-
                           Text(
                             "Edit Profile",
                             style: theme.textTheme.headlineSmall?.copyWith(
@@ -164,9 +163,7 @@ class _EditProfileFormWidgetState extends ConsumerState<EditProfileFormWidget> {
                               letterSpacing: -0.5,
                             ),
                           ).animate().fadeIn(delay: 200.ms),
-
                           SizedBox(height: 4.h),
-
                           Text(
                             "Keep your details up to date",
                             style: theme.textTheme.bodyMedium?.copyWith(
@@ -324,17 +321,10 @@ class _EditProfileFormWidgetState extends ConsumerState<EditProfileFormWidget> {
           ),
           decoration: InputDecoration(
             hintText: hint,
-            prefixIcon: icon != null
-                ? Icon(
-                    icon,
-                    size: 22,
-                    color: enabled ? scheme.primary : scheme.outline,
-                  )
-                : null,
+            prefixIcon: icon != null ? Icon(icon, size: 22, color: enabled ? scheme.primary : scheme.outline) : null,
             filled: true,
-            fillColor: enabled
-                ? scheme.surfaceContainerHighest.withValues(alpha: 0.1)
-                : scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+            fillColor:
+                enabled ? scheme.surfaceContainerHighest.withValues(alpha: 0.1) : scheme.surfaceContainerHighest.withValues(alpha: 0.4),
             contentPadding: EdgeInsets.symmetric(
               horizontal: 20.w,
               vertical: 18.h,

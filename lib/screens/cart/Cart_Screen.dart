@@ -44,9 +44,9 @@ class _CartScreenState extends ConsumerState<CartScreen>
   void initState() {
     super.initState();
     _tabController = TabController(
-      length: 2,
+      length: 1, // Temporarily reduced from 2
       vsync: this,
-      initialIndex: widget.initialTabIndex.clamp(0, 1),
+      initialIndex: 0,
     );
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) {
@@ -92,21 +92,21 @@ class _CartScreenState extends ConsumerState<CartScreen>
       unselectedLabelColor: scheme.onPrimary.withValues(alpha: 0.6),
       indicatorSize: TabBarIndicatorSize.label,
       tabs: [
-        Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: TabLabelWidget(
-              scheme: scheme,
-              label: 'Quick',
-              index: 0,
-              tabKey: 'cart',
-              fullWidth: true),
-        ),
+        // Padding(
+        //   padding: const EdgeInsets.all(8.0),
+        //   child: TabLabelWidget(
+        //       scheme: scheme,
+        //       label: 'Quick',
+        //       index: 0,
+        //       tabKey: 'cart',
+        //       fullWidth: true),
+        // ),
         Padding(
           padding: const EdgeInsets.all(8.0),
           child: TabLabelWidget(
               scheme: scheme,
               label: 'Scheduled',
-              index: 1,
+              index: 0, // Adjusted index
               tabKey: 'cart',
               fullWidth: true),
         ),
@@ -129,18 +129,18 @@ class _CartScreenState extends ConsumerState<CartScreen>
         return TabBarView(
           controller: _tabController,
           children: [
-            _buildTabContent(
-              warehouseItems: cartItemModel.warehouseItems,
-              products: products,
-              deliveryType: DeliveryType.quick,
-              subscriptionOnly: subscriptionOnly,
-              emptyTitle: subscriptionOnly
-                  ? 'No quick subscription items'
-                  : 'No quick delivery items',
-              emptySubtitle: subscriptionOnly
-                  ? 'Add quick subscription products to see them here'
-                  : 'Add quick delivery products to see them here',
-            ),
+            // _buildTabContent(
+            //   warehouseItems: cartItemModel.warehouseItems,
+            //   products: products,
+            //   deliveryType: DeliveryType.quick,
+            //   subscriptionOnly: subscriptionOnly,
+            //   emptyTitle: subscriptionOnly
+            //       ? 'No quick subscription items'
+            //       : 'No quick delivery items',
+            //   emptySubtitle: subscriptionOnly
+            //       ? 'Add quick subscription products to see them here'
+            //       : 'Add quick delivery products to see them here',
+            // ),
             _buildTabContent(
               warehouseItems: cartItemModel.warehouseItems,
               products: products,

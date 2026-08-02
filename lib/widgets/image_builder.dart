@@ -20,6 +20,8 @@ class ImageBuilder extends StatelessWidget {
 
   final double? width;
   final double? height;
+  final int? memCacheWidth;
+  final int? memCacheHeight;
   final BoxFit fit;
   final double borderRadius;
   final Widget? placeholder;
@@ -32,6 +34,8 @@ class ImageBuilder extends StatelessWidget {
     this.image,
     this.width,
     this.height,
+    this.memCacheWidth,
+    this.memCacheHeight,
     this.fit = BoxFit.cover,
     this.borderRadius = 0,
     this.placeholder,
@@ -74,6 +78,8 @@ class ImageBuilder extends StatelessWidget {
         imageUrl: networkUrl,
         width: width,
         height: height,
+        memCacheWidth: memCacheWidth,
+        memCacheHeight: memCacheHeight,
         fit: fit,
         placeholder: (_, __) =>
             placeholder ??
@@ -94,8 +100,7 @@ class ImageBuilder extends StatelessWidget {
               width: width,
               height: height,
               color: scheme.errorContainer,
-              child: Icon(Icons.broken_image_outlined,
-                  color: scheme.onErrorContainer),
+              child: Icon(Icons.broken_image_outlined, color: scheme.onErrorContainer),
             ),
       );
     } else if (provider != null) {
@@ -123,8 +128,7 @@ class ImageBuilder extends StatelessWidget {
               width: width,
               height: height,
               color: scheme.errorContainer,
-              child: Icon(Icons.broken_image_outlined,
-                  color: scheme.onErrorContainer),
+              child: Icon(Icons.broken_image_outlined, color: scheme.onErrorContainer),
             ),
       );
     } else {
@@ -142,4 +146,3 @@ class ImageBuilder extends StatelessWidget {
     );
   }
 }
-

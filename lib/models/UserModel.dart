@@ -122,7 +122,8 @@ class UserModel {
 
   UserModel copyWith({
     String? userName,
-    
+    String? email,
+    String? mobileNo,
     String? city,
     List<String>? fcmTokens,
     Map<String, int>? usedCoupons,
@@ -132,9 +133,8 @@ class UserModel {
     return UserModel(
       userId: userId,
       userName: userName ?? this.userName,
-      email: email,
-      mobileNo: mobileNo,
-      
+      email: email ?? this.email,
+      mobileNo: mobileNo ?? this.mobileNo,
       city: city ?? this.city,
       fcmTokens: fcmTokens ?? this.fcmTokens,
       usedCoupons: usedCoupons ?? this.usedCoupons,

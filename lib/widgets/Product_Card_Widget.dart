@@ -27,6 +27,7 @@ class ProductCardWidget extends StatelessWidget {
     this.footer,
     this.trailing,
     this.heroTag,
+    this.heroSuffix, // New parameter
     this.showDeliveryChips = true,
     this.showDiscountBadge = true,
     this.showPrice = true,
@@ -48,6 +49,7 @@ class ProductCardWidget extends StatelessWidget {
   final Widget? removeButton;
   final Widget? trailing;
   final Object? heroTag;
+  final String? heroSuffix; // New parameter
   final bool showDeliveryChips;
   final bool showDiscountBadge;
   final bool showPrice;
@@ -64,6 +66,7 @@ class ProductCardWidget extends StatelessWidget {
             customBadge: customBadge,
             onAddToCart: onAddToCart,
             heroTag: heroTag,
+            heroSuffix: heroSuffix, // Pass it down
             subtitle: subtitle,
           )
         : _ListProductCard(
@@ -76,6 +79,7 @@ class ProductCardWidget extends StatelessWidget {
             footer: footer,
             trailing: trailing,
             heroTag: heroTag,
+            heroSuffix: heroSuffix, // Pass it down
             showPrice: showPrice,
             padding: padding,
             onTierSelected: onTierSelected,
@@ -95,6 +99,7 @@ class _GridProductCard extends StatelessWidget {
     this.customBadge,
     this.onAddToCart,
     this.heroTag,
+    this.heroSuffix,
     this.subtitle,
   });
 
@@ -105,18 +110,21 @@ class _GridProductCard extends StatelessWidget {
   final VoidCallback? onAddToCart;
   final String? subtitle;
   final Object? heroTag;
+  final String? heroSuffix;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final discountPercent = product.discountPercent;
-    final firstVariant =
-        product.packVariants.isNotEmpty ? product.packVariants.first : null;
+    final firstVariant = product.packVariants.isNotEmpty ? product.packVariants.first : null;
     final price = firstVariant?.price ?? product.price;
     final mrp = firstVariant?.mrp ?? product.mrp;
-    final imageUrl =
-        product.imageUrls.isNotEmpty ? product.imageUrls.first : null;
+    final imageUrl = product.imageUrls.isNotEmpty ? product.imageUrls.first : null;
+
+    final String finalHeroTag = heroTag != null 
+        ? heroTag.toString() 
+        : 'grid_${product.id}_${product.hashCode}${heroSuffix != null ? "_$heroSuffix" : ""}';
 
     return GestureDetector(
       onTap: onTap ?? () => context.goToProductDetails(product),
@@ -137,26 +145,25 @@ class _GridProductCard extends StatelessWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12.r),
                       child: Hero(
-                        tag:
-                            heroTag ?? 'grid_${product.id}_${product.hashCode}',
+                        tag: finalHeroTag,
                         child: imageUrl != null
-                            ? ImageBuilder(url: imageUrl, fit: BoxFit.cover)
-                            : Icon(Icons.shopping_bag_outlined,
-                                color: scheme.primary, size: 32.sp),
+                            ? ImageBuilder(
+                                url: imageUrl,
+                                fit: BoxFit.cover,
+                                memCacheWidth: 250, // Optimize decoding
+                              )
+                            : Icon(Icons.shopping_bag_outlined, color: scheme.primary, size: 32.sp),
                       ),
                     ),
                   ),
                   if (customBadge != null)
                     Positioned(top: 6.h, left: 6.w, child: customBadge!)
-                  else if (showDiscountBadge &&
-                      discountPercent != null &&
-                      discountPercent >= 1)
+                  else if (showDiscountBadge && discountPercent != null && discountPercent >= 1)
                     Positioned(
                       top: 6.h,
                       left: 6.w,
                       child: Container(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 5.w, vertical: 2.h),
+                        padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
                         decoration: BoxDecoration(
                           color: AppColors.error,
                           borderRadius: BorderRadius.circular(4.r),
@@ -190,8 +197,7 @@ class _GridProductCard extends StatelessWidget {
                               )
                             ],
                           ),
-                          child: Icon(Icons.add_rounded,
-                              color: Colors.white, size: 14.sp),
+                          child: Icon(Icons.add_rounded, color: Colors.white, size: 14.sp),
                         ),
                       ),
                     ),
@@ -261,6 +267,7 @@ class _ListProductCard extends StatelessWidget {
     this.footer,
     this.trailing,
     this.heroTag,
+    this.heroSuffix,
     required this.showPrice,
     this.padding,
     this.onTierSelected,
@@ -278,6 +285,7 @@ class _ListProductCard extends StatelessWidget {
   final Widget? footer;
   final Widget? trailing;
   final Object? heroTag;
+  final String? heroSuffix;
   final bool showPrice;
   final EdgeInsetsGeometry? padding;
   final void Function(PricingTier)? onTierSelected;
@@ -288,19 +296,18 @@ class _ListProductCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    final firstVariant = variant ??
-        (product.packVariants.isNotEmpty ? product.packVariants.first : null);
-    final price = (firstVariant != null && quantity != null)
-        ? firstVariant.priceForQuantity(quantity!)
-        : (firstVariant?.price ?? product.price);
+    final firstVariant = variant ?? (product.packVariants.isNotEmpty ? product.packVariants.first : null);
+    final price =
+        (firstVariant != null && quantity != null) ? firstVariant.priceForQuantity(quantity!) : (firstVariant?.price ?? product.price);
 
     final mrp = firstVariant?.mrp ?? product.mrp;
-    final unitLabel = firstVariant != null
-        ? 'Pack of ${firstVariant.packSize}'
-        : product.unit;
-    final imageUrl =
-        product.imageUrls.isNotEmpty ? product.imageUrls.first : null;
+    final unitLabel = firstVariant != null ? 'Pack of ${firstVariant.packSize}' : product.unit;
+    final imageUrl = product.imageUrls.isNotEmpty ? product.imageUrls.first : null;
     final discountPercent = product.discountPercent;
+
+    final String finalHeroTag = heroTag != null 
+        ? heroTag.toString() 
+        : 'list_${product.id}_${product.hashCode}${heroSuffix != null ? "_$heroSuffix" : ""}';
 
     return InkWell(
       borderRadius: BorderRadius.circular(16.r),
@@ -327,23 +334,25 @@ class _ListProductCard extends StatelessWidget {
               children: [
                 // Image
                 Hero(
-                  tag: heroTag ?? 'list_${product.id}_${product.hashCode}',
+                  tag: finalHeroTag,
                   child: Stack(
                     children: [
                       Container(
                         width: 70.w,
                         height: 70.h,
                         decoration: BoxDecoration(
-                          color: scheme.surfaceContainerHighest
-                              .withValues(alpha: 0.4),
+                          color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
                           borderRadius: BorderRadius.circular(12.r),
                         ),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(12.r),
                           child: imageUrl != null
-                              ? ImageBuilder(url: imageUrl, fit: BoxFit.cover)
-                              : Icon(Icons.shopping_bag_outlined,
-                                  color: scheme.primary, size: 24.sp),
+                              ? ImageBuilder(
+                                  url: imageUrl,
+                                  fit: BoxFit.cover,
+                                  memCacheWidth: 200, // Optimize decoding
+                                )
+                              : Icon(Icons.shopping_bag_outlined, color: scheme.primary, size: 24.sp),
                         ),
                       ),
                       if (customBadge != null)
@@ -353,8 +362,7 @@ class _ListProductCard extends StatelessWidget {
                           top: 4.h,
                           left: 4.w,
                           child: Container(
-                            padding: EdgeInsets.symmetric(
-                                horizontal: 5.w, vertical: 2.h),
+                            padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
                             decoration: BoxDecoration(
                               color: AppColors.successLight,
                               borderRadius: BorderRadius.circular(999.r),
@@ -369,8 +377,7 @@ class _ListProductCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                      if (removeButton != null)
-                        Positioned(top: 0, right: 0, child: removeButton!),
+                      if (removeButton != null) Positioned(top: 0, right: 0, child: removeButton!),
                     ],
                   ),
                 ),
@@ -459,8 +466,7 @@ class _ListProductCard extends StatelessWidget {
                       color: AppColors.brandSeed.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(Icons.arrow_forward_ios_rounded,
-                        size: 14.sp, color: AppColors.brandSeed),
+                    child: Icon(Icons.arrow_forward_ios_rounded, size: 14.sp, color: AppColors.brandSeed),
                   ),
               ],
             ),
@@ -520,14 +526,10 @@ class PricingTierList extends StatelessWidget {
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
                 decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppColors.brandSeed
-                      : AppColors.surfaceSecondary,
+                  color: isSelected ? AppColors.brandSeed : AppColors.surfaceSecondary,
                   borderRadius: BorderRadius.circular(8.r),
                   border: Border.all(
-                    color: isSelected
-                        ? AppColors.brandSeed
-                        : AppColors.border.withValues(alpha: 0.5),
+                    color: isSelected ? AppColors.brandSeed : AppColors.border.withValues(alpha: 0.5),
                   ),
                 ),
                 child: Row(
@@ -547,8 +549,7 @@ class PricingTierList extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 10.sp,
                         fontWeight: FontWeight.w900,
-                        color:
-                            isSelected ? Colors.white : AppColors.textPrimary,
+                        color: isSelected ? Colors.white : AppColors.textPrimary,
                       ),
                     ),
                   ],

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:sure_wholesaler/core/constants/app_constants.dart';
@@ -23,6 +24,8 @@ import 'package:sure_wholesaler/notifiers/product_notifier.dart';
 import 'package:sure_wholesaler/screens/home/buy_again_card.dart';
 import 'package:sure_wholesaler/services/warehouse_service.dart';
 import 'package:sure_wholesaler/utils/locationProviders.dart' as loc;
+import 'package:sure_wholesaler/utils/location_base_classes/location_manager.dart';
+import 'package:sure_wholesaler/utils/location_base_classes/location_permissions.dart';
 import 'package:sure_wholesaler/widgets/SlidersWidget.dart';
 import 'package:sure_wholesaler/widgets/app_loader.dart';
 import 'package:sure_wholesaler/widgets/components.dart';
@@ -53,6 +56,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   final FocusNode _searchFocusNode = FocusNode();
   bool _isSearchActive = false;
+  bool _isLocationPopupShowing = false;
   Timer? _debounce;
   int _selectedTab = 0;
 
@@ -89,6 +93,68 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         setState(() => _isSearchActive = true);
       }
     });
+
+    // Check location service status when user lands on HomeScreen
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkLocationStatus();
+    });
+  }
+
+  Future<void> _checkLocationStatus() async {
+    if (_isLocationPopupShowing) return;
+    final status = await LocationPermissions.checkPermission();
+    if (status == LocationPermissionResult.servicesDisabled) {
+      _showLocationPopup(
+        title: 'Location Services Disabled',
+        message: 'Please enable location services to see delivery time and accurate product availability.',
+        onConfirm: () => LocationPermissions.openLocationSettings(),
+      );
+    }
+  }
+
+  void _showLocationPopup({required String title, required String message, required Future<void> Function() onConfirm}) {
+    setState(() => _isLocationPopupShowing = true);
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+        title: Row(
+          children: [
+            Icon(Icons.location_off_rounded, color: AppColors.brandSeed, size: 28.sp),
+            SizedBox(width: 12.w),
+            Expanded(child: Text(title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18.sp))),
+          ],
+        ),
+        content: Text(message, style: TextStyle(fontSize: 14.sp, color: AppColors.textSecondary, height: 1.5)),
+        actions: [
+          TextButton(
+            onPressed: () {
+              setState(() => _isLocationPopupShowing = false);
+              Navigator.pop(context);
+            },
+            child: Text('Maybe Later', style: TextStyle(color: AppColors.textHint, fontWeight: FontWeight.w600)),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              setState(() => _isLocationPopupShowing = false);
+              Navigator.pop(context);
+              await onConfirm();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.brandSeed,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+            ),
+            child: const Text('Open Settings'),
+          ),
+        ],
+      ),
+    ).then((_) {
+      if (mounted) setState(() => _isLocationPopupShowing = false);
+    });
   }
 
   Future<void> _onSearchChanged(String query) async {
@@ -112,6 +178,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Listen to real-time location service status changes
+    ref.listen<AsyncValue<ServiceStatus>>(loc.locationServiceProvider, (previous, next) {
+      if (next.hasValue && next.value == ServiceStatus.disabled) {
+        _checkLocationStatus();
+      }
+    });
+
     final cart = ref.watch(cartProvider).value;
     final cartItemCount = cart?.items.where((i) => !i.isSubscription).fold<int>(0, (sum, i) => sum + i.quantity) ?? 0;
 
@@ -263,7 +336,6 @@ class _HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
       pinned: true,
       elevation: 0,
       toolbarHeight: 68.h,
-      backgroundColor: AppColors.surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(20.r)),
@@ -745,8 +817,24 @@ class _AppBarContent extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final locationAsync = ref.watch(loc.currentLocationProvider);
+    final location = ref.watch(loc.currentLocationProvider).asData?.value;
     final warehouse = ref.watch(nearestWarehouseProvider).asData?.value;
+    final address = location != null && location.fullAddress.isNotEmpty ? location.fullAddress : 'Detecting location...';
+
+    String? etaText;
+    if (location != null && warehouse != null) {
+      final roadDistance = ref
+          .watch(loc.roadDistanceBetweenCoordinatesProvider(
+            Tuple2(LatLng(location.latitude, location.longitude), LatLng(warehouse.latitude, warehouse.longitude)),
+          ))
+          .asData
+          ?.value;
+
+      if (roadDistance != null) {
+        final km = roadDistance / 1000;
+        etaText = '${(km * 5).toStringAsFixed(0)} min';
+      }
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -756,70 +844,49 @@ class _AppBarContent extends ConsumerWidget {
           children: [
             Padding(
               padding: const EdgeInsets.all(5.0),
-              child: Text(AppConfig.appName, style: TextStyle(fontSize: 25.sp, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+              child: Text(AppConfig.appName, style: TextStyle(fontSize: 25.sp, fontWeight: FontWeight.bold, color: Colors.white)),
             ),
-            locationAsync.when(
-              data: (location) {
-                if (location == null || warehouse == null) return const SizedBox.shrink();
-
-                final roadDistance = ref
-                    .watch(loc.roadDistanceBetweenCoordinatesProvider(
-                      Tuple2(LatLng(location.latitude, location.longitude), LatLng(warehouse.latitude, warehouse.longitude)),
-                    ))
-                    .asData
-                    ?.value;
-
-                if (roadDistance == null) return const SizedBox.shrink();
-
-                final km = roadDistance / 1000;
-                final etaText = '${(km * 5).toStringAsFixed(0)} min';
-
-                return Container(
-                  margin: EdgeInsets.only(left: 8.w),
-                  padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
-                  decoration: BoxDecoration(
-                    color: AppColors.brandSeed.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20.r),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.electric_bolt_rounded, color: Colors.orange, size: 10.sp),
-                      SizedBox(width: 2.w),
-                      Text(etaText, style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                    ],
-                  ),
-                );
-              },
-              loading: () => const SizedBox.shrink(),
-              error: (_, __) => const SizedBox.shrink(),
-            ),
+            if (etaText != null) ...[
+              SizedBox(width: 8.w),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
+                decoration: BoxDecoration(
+                  color: AppColors.brandSeed.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(20.r),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.electric_bolt_rounded, color: Colors.orange, size: 10.sp),
+                    SizedBox(width: 2.w),
+                    Text(etaText, style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                  ],
+                ),
+              ),
+            ],
           ],
         ),
-        locationAsync.when(
-          data: (location) {
-            final address = location?.fullAddress ?? 'Location not available';
-            return Row(
-              children: [
-                Icon(Icons.location_on_rounded, color: Colors.redAccent, size: 12.sp),
-                SizedBox(width: 4.w),
-                Expanded(
-                  child: Text(
-                    address,
-                    style: TextStyle(fontSize: 11.sp, color: AppColors.textPrimary.withValues(alpha: 0.8), fontWeight: FontWeight.w500),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            );
+        InkWell(
+          onTap: () async {
+            final locationManager = LocationManager();
+            await locationManager.intelligentFix();
           },
-          loading: () => Text(
-            'Detecting location...',
-            style: TextStyle(fontSize: 11.sp, color: AppColors.textPrimary.withValues(alpha: 0.6), fontStyle: FontStyle.italic),
-          ),
-          error: (err, _) => Text(
-            'Permission required for location',
-            style: TextStyle(fontSize: 11.sp, color: Colors.red.shade400),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  (address == 'Detecting location...' && location == null) ? 'Enable location to see delivery time' : address,
+                  style: TextStyle(fontSize: 11.sp, color: Colors.white),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (address == 'Detecting location...' || location == null)
+                Padding(
+                  padding: EdgeInsets.only(left: 4.w),
+                  child: Icon(Icons.location_on_outlined, size: 14.sp, color: Colors.white),
+                ),
+            ],
           ),
         ),
       ],
@@ -1227,6 +1294,7 @@ class _DiscountSliverState extends ConsumerState<DiscountSliver> {
                     child: ProductCardWidget(
                       product: items[i],
                       layout: ProductCardLayout.grid,
+                      heroSuffix: 'deals',
                       onAddToCart: () {
                         final product = items[i];
                         final activeVariants = product.activePackVariants;
@@ -1357,6 +1425,7 @@ class _NewProductsSliverState extends ConsumerState<NewProductsSliver> {
                   child: ProductCardWidget(
                     product: items[i],
                     layout: ProductCardLayout.grid,
+                    heroSuffix: 'new',
                     onAddToCart: () {
                       final product = items[i];
                       final activeVariants = product.activePackVariants;
@@ -1477,6 +1546,7 @@ class _FlashSaleSliverState extends ConsumerState<FlashSaleSliver> {
                       child: ProductCardWidget(
                         product: saleProducts[i],
                         layout: ProductCardLayout.grid,
+                        heroSuffix: 'flash',
                         onAddToCart: () {
                           final product = saleProducts[i];
                           final activeVariants = product.activePackVariants;

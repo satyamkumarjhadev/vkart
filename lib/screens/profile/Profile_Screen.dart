@@ -15,7 +15,7 @@ import 'package:sure_wholesaler/core/theme/theme_extension.dart';
 import 'package:sure_wholesaler/models/UserModel.dart';
 import 'package:sure_wholesaler/core/routing/app_routes.dart';
 import 'package:sure_wholesaler/notifiers/user_notifier.dart';
-import 'package:sure_wholesaler/widgets/image_builder.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -306,6 +306,13 @@ class MenuSection extends StatelessWidget {
 class _MenuOptions extends StatelessWidget {
   const _MenuOptions();
 
+  Future<void> _launchUrl(String url) async {
+    final uri = Uri.parse(url);
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      throw Exception('Could not launch $url');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -351,7 +358,19 @@ class _MenuOptions extends StatelessWidget {
               icon: Icons.privacy_tip_outlined,
               title: 'Privacy Policy',
               subtitle: 'Learn about our privacy practices',
-              onTap: () => context.push(AppRoutes.privacyPolicy),
+              onTap: () => _launchUrl('https://privacy.ezyknotcareers.com/vkart-app-privacy-policy/'),
+            ),
+            _MenuTile(
+              icon: Icons.description_outlined,
+              title: 'Terms and Conditions',
+              subtitle: 'Read our terms and conditions',
+              onTap: () => _launchUrl('https://privacy.ezyknotcareers.com/vkart-app-terms-and-conditions/'),
+            ),
+            _MenuTile(
+              icon: Icons.gavel_outlined,
+              title: 'Disclaimer',
+              subtitle: 'Legal disclaimer and notes',
+              onTap: () => _launchUrl('https://privacy.ezyknotcareers.com/vkart-app-disclaimer/'),
             ),
             _MenuTile(
               icon: Icons.help_outline,
