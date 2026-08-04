@@ -146,39 +146,6 @@ List<CampaignModel> _getMockCampaigns() {
         id: "featured",
       ),
     ),
-
-    // 6. Countdown Layout
-    CampaignModel(
-      id: "countdown_sale",
-      priority: 6,
-      type: CampaignType.offer,
-      targetId: "flash",
-      layout: CampaignLayout.countdown,
-      title: "FLASH SALE ENDING SOON",
-      style: _defaultStyle(
-        gradient: [Colors.red.shade50, Colors.redAccent.shade100.withValues(alpha: 0.2)],
-        titleColor: Colors.black,
-        subtitleColor: Colors.black,
-      ),
-      productsIds: ["prod_chair", "prod_headphone"],
-      action: const ActionConfig(type: ActionType.offer, id: "flash"),
-    ),
-
-    // 7. Bento Layout
-    CampaignModel(
-      id: "bento_new",
-      priority: 7,
-      type: CampaignType.custom,
-      targetId: "new",
-      layout: CampaignLayout.bento,
-      title: "New Arrivals",
-      style: _defaultStyle(
-        gradient: [Colors.teal.shade50, Colors.tealAccent.shade100.withValues(alpha: 0.2)],
-        titleColor: Colors.black,
-      ),
-      productsIds: ["prod_chair", "prod_headphone", "prod_facewash"],
-      action: const ActionConfig(type: ActionType.productList, id: "new"),
-    ),
   ]..sort((a, b) => a.priority.compareTo(b.priority));
 }
 

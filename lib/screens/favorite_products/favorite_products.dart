@@ -103,9 +103,7 @@ class FavoriteProductsScreen extends ConsumerWidget {
     final variant = activeVariants.first;
     if (variant.stock <= 0) return;
 
-    final deliveryType = variant.availableDeliveryTypes.isNotEmpty
-        ? variant.availableDeliveryTypes.first
-        : DeliveryType.quick;
+    final deliveryType = variant.availableDeliveryTypes.isNotEmpty ? variant.availableDeliveryTypes.first : DeliveryType.quick;
 
     final warehouseId = variant.inventory?.warehouseId ??
         ref.read(cartProvider).value?.warehouseId ??
@@ -148,43 +146,27 @@ class FavoriteButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final favoriteIdsAsync = ref.watch(favoriteIdsProvider);
+    final isFav = ref.watch(isFavoriteProvider(productId));
 
-    return favoriteIdsAsync.when(
-      data: (ids) {
-        final isFav = ids.contains(productId);
-        return InkWell(
-          onTap: () async {
-            await ref.read(favoritesNotifierProvider.notifier).toggle(productId);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  isFav ? 'Removed from favorites' : 'Added to favorites',
-                ),
-              ),
-            );
-          },
-          child: Container(
-            decoration: BoxDecoration(
-              color: isFav ? AppColors.success : AppColors.textSecondary,
-              shape: BoxShape.circle,
+    return IconButton(
+      onPressed: () async {
+        await ref.read(favoritesNotifierProvider.notifier).toggle(productId);
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text(
+              isFav ? 'Removed from favorites' : 'Added to favorites',
             ),
-            padding: const EdgeInsets.all(1),
-            child: const Icon(
-              Icons.check,
-              color: Colors.white,
-              size: 24,
-            ),
+            duration: const Duration(seconds: 2),
           ),
         );
       },
-      loading: () => SizedBox(
-        width: size ?? 24,
-        height: size ?? 24,
-        child: const AppLoader(strokeWidth: 2),
+      icon: Icon(
+        isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+        color: isFav ? Colors.red : (color ?? Colors.grey),
+        size: size ?? 24.sp,
       ),
-      error: (_, __) => const Icon(Icons.favorite_border),
     );
   }
 }
-

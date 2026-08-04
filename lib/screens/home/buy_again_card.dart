@@ -10,6 +10,8 @@ import 'package:sure_wholesaler/notifiers/product_notifier.dart';
 import 'package:sure_wholesaler/screens/home/home_screen.dart';
 import 'package:sure_wholesaler/widgets/Product_Card_Widget.dart';
 
+import '../../widgets/image_builder.dart';
+
 class BuyAgainSliver extends ConsumerWidget {
   const BuyAgainSliver({super.key});
 
@@ -107,14 +109,10 @@ class BuyAgainCard extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     imageUrl != null
-                        ? Image.network(
-                            imageUrl,
+                        ? ImageBuilder(
+                            url: imageUrl,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(
-                              color: AppColors.border.withValues(alpha: 0.3),
-                              child: Icon(Icons.image_not_supported_outlined,
-                                  color: AppColors.border, size: 26.sp),
-                            ),
+                            memCacheHeight: (100.h * 2).toInt(),
                           )
                         : Container(
                             color: AppColors.border.withValues(alpha: 0.3),

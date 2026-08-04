@@ -34,14 +34,8 @@ final productWithVariantsProvider =
   if (product.id == null) return product;
 
   final warehouseIds = ref.watch(resolvedWarehouseProvider);
-
-  // If variants are already loaded AND they have inventory data attached,
-  // we can potentially skip reloading. However, to ensure we have the latest
-  // inventory for the CURRENTLY selected warehouses, it's safer to reload
-  // if coming from a source that might not have matched the warehouse filter.
   if (product.packVariants.isNotEmpty &&
       product.packVariants.any((v) => v.inventory != null)) {
-    // Check if the attached inventory matches one of the current warehouseIds
     final attachedWarehouseId = product.packVariants
         .firstWhere((v) => v.inventory != null)
         .inventory!
@@ -1102,7 +1096,6 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetails> {
             : null;
     final isReachable =
         _selectedVariant?.inventory != null && visibleTypes.isNotEmpty;
-    ref.watch(isFavoriteProvider(product.id!));
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -1196,26 +1189,6 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetails> {
                     );
                   }).toList(),
                 ),
-
-                // check if the product is already in favorite list
-
-                Consumer(
-                  builder: (context, ref, child) {
-                    return IconButton(
-                      icon: FavoriteButton(
-                        productId: product.id!,
-                        size: 28.sp,
-                      ),
-                      onPressed: () {
-                        ref
-                            .read(favoritesNotifierProvider.notifier)
-                            .toggle(product.id!);
-                      },
-                    );
-                  },
-                ),
-
-                // add a toggle button for mark favorite product
               ],
             ),
             SizedBox(height: 10.h),
@@ -1318,11 +1291,16 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetails> {
   PreferredSizeWidget _buildAppBar(ThemeData theme) {
     return AppBar(
       backgroundColor: theme.primaryColor,
-      title: const Text('Store Explorer'),
+      title: const Text('Product Details'),
       centerTitle: true,
       actions: [
+        FavoriteButton(
+          productId: widget.product.id!,
+          color: Colors.white,
+          size: 24.sp,
+        ),
         Padding(
-          padding: const EdgeInsets.all(12.0),
+          padding: const EdgeInsets.symmetric(horizontal: 4.0),
           child: ActionChip(
             label: Text("Reviews"),
             onPressed: () {

@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:sure_wholesaler/features/campaign/models/campaign_model.dart';
 import 'package:sure_wholesaler/features/campaign/widgets/layouts/campaign_layout_mixin.dart';
+import 'package:sure_wholesaler/widgets/image_builder.dart';
 
 import '../../../../widgets/Product_Card_Widget.dart';
 
@@ -40,11 +41,12 @@ class HeroCampaignCard extends StatelessWidget with CampaignLayoutMixin {
               if (style.backgroundImage.isNotEmpty)
                 Stack(
                   children: [
-                    Image.network(
-                      style.backgroundImage,
+                    ImageBuilder(
+                      url: style.backgroundImage,
                       height: 180.h,
                       width: double.infinity,
                       fit: BoxFit.cover,
+                      memCacheHeight: (180.h * 2).toInt(),
                     ).animate().fadeIn(duration: 600.ms),
                     Container(
                       height: 180.h,
@@ -102,10 +104,7 @@ class HeroCampaignCard extends StatelessWidget with CampaignLayoutMixin {
                       physics: const BouncingScrollPhysics(),
                       itemCount: campaign.productsIds.length,
                       itemBuilder: (context, index) =>
-                          buildProductItem(campaign.productsIds[index])
-                              .animate(delay: (index * 100).ms)
-                              .fadeIn()
-                              .slideX(begin: 0.1),
+                          buildProductItem(campaign.productsIds[index]).animate(delay: (index * 100).ms).fadeIn().slideX(begin: 0.1),
                     ),
                   ),
                 ),
@@ -139,8 +138,7 @@ class HeroCampaignCard extends StatelessWidget with CampaignLayoutMixin {
               ),
             ),
             SizedBox(width: 8.w),
-            Icon(Icons.arrow_forward_rounded,
-                color: style.titleColor, size: 18.sp),
+            Icon(Icons.arrow_forward_rounded, color: style.titleColor, size: 18.sp),
           ],
         ),
       ),

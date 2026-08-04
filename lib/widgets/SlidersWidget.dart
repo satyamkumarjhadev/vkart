@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -81,12 +82,14 @@ class _SliderWidgetState extends ConsumerState<SliderWidget> {
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(20.r),
-      child: Image.network(
-        item.imageUrl,
+      child: CachedNetworkImage(
+        imageUrl: item.imageUrl,
         width: 1.sw,
         height: sliderHeight,
+        memCacheWidth: (1.sw * 2).toInt(),
+        memCacheHeight: (sliderHeight * 2).toInt(),
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => Container(
+        errorWidget: (_, __, ___) => Container(
           color: theme.colorScheme.errorContainer,
           child: Icon(
             Icons.broken_image,
@@ -94,20 +97,12 @@ class _SliderWidgetState extends ConsumerState<SliderWidget> {
             size: 32.sp,
           ),
         ),
-        loadingBuilder: (context, child, loadingProgress) {
-          if (loadingProgress == null) return child;
-          return Container(
-            color: theme.colorScheme.surface,
-            child: Center(
-              child: CircularProgressIndicator(
-                value: loadingProgress.expectedTotalBytes != null
-                    ? loadingProgress.cumulativeBytesLoaded /
-                        loadingProgress.expectedTotalBytes!
-                    : null,
-              ),
-            ),
-          );
-        },
+        placeholder: (context, url) => Container(
+          color: theme.colorScheme.surface,
+          child: const Center(
+            child: AppLoader(strokeWidth: 2),
+          ),
+        ),
       ),
     );
   }

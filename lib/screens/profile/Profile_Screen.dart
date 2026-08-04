@@ -1,20 +1,17 @@
-import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
-import 'package:sure_wholesaler/core/constants/app_colors.dart';
-import 'package:sure_wholesaler/core/data_push/data_push_screen.dart';
-
 import 'package:sure_wholesaler/core/routing/app_router.dart';
 import 'package:sure_wholesaler/core/theme/theme_extension.dart';
 import 'package:sure_wholesaler/models/UserModel.dart';
 import 'package:sure_wholesaler/core/routing/app_routes.dart';
+import 'package:sure_wholesaler/notifiers/favorites_notifier.dart';
 import 'package:sure_wholesaler/notifiers/user_notifier.dart';
+import 'package:sure_wholesaler/widgets/image_builder.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -219,23 +216,19 @@ class _ProfileContent extends StatelessWidget {
       ),
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(12.w, 16.h, 12.w, 30.h),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(30.r),
-              topRight: Radius.circular(30.r),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(10.0),
+              child: Column(
+                children: [
+                  const QuickActions(),
+                  SizedBox(height: 10.h),
+                  const _MenuOptions(),
+                ],
+              ),
             ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(10.0),
-            child: Column(
-              children: [
-                QuickActions(),
-                SizedBox(height: 10.h),
-                const _MenuOptions(),
-              ],
-            ),
-          ),
+          ],
         ),
       ),
     );

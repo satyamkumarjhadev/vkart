@@ -37,7 +37,6 @@ class CartScreen extends ConsumerStatefulWidget {
 
 class _CartScreenState extends ConsumerState<CartScreen>
     with SingleTickerProviderStateMixin {
-  final Set<String> _itemsPendingDeletion = {};
   late final TabController _tabController;
 
   @override
@@ -61,9 +60,6 @@ class _CartScreenState extends ConsumerState<CartScreen>
     _tabController.dispose();
     super.dispose();
   }
-
-  /// Unique key for a cart item (product + variant)
-  String _itemKey(CartItem item) => '${item.productId}_${item.packVariantId}';
 
   @override
   Widget build(BuildContext context) {
@@ -199,18 +195,15 @@ class _CartScreenState extends ConsumerState<CartScreen>
     final sections = <String, List<CartItem>>{};
     for (final entry in warehouseItems.entries) {
       final filtered = entry.value.where((item) {
-        if (!_itemsPendingDeletion.contains(_itemKey(item))) {
-          final matchesDelivery = deliveryType == DeliveryType.quick
-              ? item.selectedDeliveryType == null ||
-                  item.selectedDeliveryType == DeliveryType.quick
-              : item.selectedDeliveryType == DeliveryType.scheduled;
+        final matchesDelivery = deliveryType == DeliveryType.quick
+            ? item.selectedDeliveryType == null ||
+                item.selectedDeliveryType == DeliveryType.quick
+            : item.selectedDeliveryType == DeliveryType.scheduled;
 
-          if (subscriptionOnly) {
-            return item.isSubscription && matchesDelivery;
-          }
-          return !item.isSubscription && matchesDelivery;
+        if (subscriptionOnly) {
+          return item.isSubscription && matchesDelivery;
         }
-        return false;
+        return !item.isSubscription && matchesDelivery;
       }).toList();
       if (filtered.isNotEmpty) sections[entry.key] = filtered;
     }
@@ -236,38 +229,25 @@ class _CartScreenState extends ConsumerState<CartScreen>
   }
 
   void _onRemoveItem(CartItem item) {
-    final key = _itemKey(item);
-    setState(() {
-      _itemsPendingDeletion.add(key);
-    });
+    // 1. Remove immediately from provider (Optimistic update)
+    ref.read(cartProvider.notifier).removeFromCart(item);
 
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context)
-        .showSnackBar(
-          SnackBar(
-            content: const Text("Item removed from your cart"),
-            duration: const Duration(seconds: 5),
-            action: SnackBarAction(
-              label: "UNDO",
-              onPressed: () {
-                setState(() {
-                  _itemsPendingDeletion.remove(key);
-                });
-              },
-            ),
-          ),
-        )
-        .closed
-        .then((reason) {
-      if (reason != SnackBarClosedReason.action &&
-          mounted &&
-          _itemsPendingDeletion.contains(key)) {
-        ref.read(cartProvider.notifier).removeFromCart(item);
-        setState(() {
-          _itemsPendingDeletion.remove(key);
-        });
-      }
-    });
+    // 2. Show snackbar with Undo
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    scaffoldMessenger.hideCurrentSnackBar();
+    scaffoldMessenger.showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        content: const Text("Item removed from your cart"),
+        duration: const Duration(seconds: 2),
+        action: SnackBarAction(
+          label: "UNDO",
+          onPressed: () {
+            ref.read(cartProvider.notifier).addToCart(item);
+          },
+        ),
+      ),
+    );
   }
 }
 
@@ -508,7 +488,7 @@ class _CartItemTile extends ConsumerWidget {
         ),
         variant: variant,
         quantity: item.quantity,
-        heroTag: product.id,
+        heroTag: 'cart_${item.productId}_${item.packVariantId}_${item.warehouseId}_${item.selectedDeliveryType?.name}',
         showDeliveryChips: false,
         onTierSelected: (tier) {
           // Set quantity to the minimum required for this tier

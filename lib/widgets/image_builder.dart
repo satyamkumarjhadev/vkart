@@ -26,6 +26,7 @@ class ImageBuilder extends StatelessWidget {
   final double borderRadius;
   final Widget? placeholder;
   final Widget? errorWidget;
+  final FilterQuality filterQuality; // New field
 
   const ImageBuilder({
     super.key,
@@ -40,6 +41,7 @@ class ImageBuilder extends StatelessWidget {
     this.borderRadius = 0,
     this.placeholder,
     this.errorWidget,
+    this.filterQuality = FilterQuality.low, // Default to low for performance
   }) : assert(
           url != null || imageProvider != null || image != null,
           'Provide url, imageProvider, or image.',
@@ -81,6 +83,7 @@ class ImageBuilder extends StatelessWidget {
         memCacheWidth: memCacheWidth,
         memCacheHeight: memCacheHeight,
         fit: fit,
+        filterQuality: filterQuality,
         placeholder: (_, __) =>
             placeholder ??
             Container(
@@ -110,6 +113,7 @@ class ImageBuilder extends StatelessWidget {
         width: width,
         height: height,
         fit: fit,
+        filterQuality: filterQuality,
         loadingBuilder: (_, child, progress) {
           if (progress == null) return child;
           return placeholder ??
