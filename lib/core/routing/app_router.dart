@@ -71,9 +71,7 @@ class AppRouter {
   static const _onboardingKey = 'onboarding_seen';
 
   static Future<bool> hasSeenOnboarding() async {
-    _onboardingSeen ??=
-        (await SharedPreferences.getInstance()).getBool(_onboardingKey) ??
-            false;
+    _onboardingSeen ??= (await SharedPreferences.getInstance()).getBool(_onboardingKey) ?? false;
     return _onboardingSeen!;
   }
 
@@ -197,6 +195,7 @@ class AppRouter {
           return OTPVerificationScreen(
             mobileNumber: extra?['mobileNumber'] ?? '',
             verificationId: extra?['verificationId'] ?? '',
+            resendToken: extra?['resendToken'],
           );
         },
       ),
@@ -206,9 +205,7 @@ class AppRouter {
         name: RouteNames.userSetup,
         builder: (context, state) {
           final phone = FirebaseAuth.instance.currentUser?.phoneNumber ?? '';
-          final mobileNumber = phone.startsWith(AppConfig.phonePrefix)
-              ? phone.substring(AppConfig.phonePrefix.length)
-              : phone;
+          final mobileNumber = phone.startsWith(AppConfig.phonePrefix) ? phone.substring(AppConfig.phonePrefix.length) : phone;
           return UserScreen(mobileNumber: mobileNumber);
         },
       ),
@@ -235,8 +232,7 @@ class AppRouter {
         pageBuilder: (context, state) => CustomTransitionPage(
           key: state.pageKey,
           child: CartScreen(
-            initialTabIndex:
-                int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0,
+            initialTabIndex: int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0,
             subscriptionOnly: state.uri.queryParameters['sub'] == 'true',
           ),
           fullscreenDialog: true,
@@ -308,20 +304,12 @@ class AppRouter {
         },
       ),
       // help support  and privacy policy
-      GoRoute(
-          path: AppRoutes.privacyPolicy,
-          name: RouteNames.privacyPolicy,
-          builder: (context, state) => Privacypolicyscreen()),
+      GoRoute(path: AppRoutes.privacyPolicy, name: RouteNames.privacyPolicy, builder: (context, state) => Privacypolicyscreen()),
 
       GoRoute(
-          path: AppRoutes.termsAndConditions,
-          name: RouteNames.termsAndConditions,
-          builder: (context, state) => const TermsAndConditions()),
+          path: AppRoutes.termsAndConditions, name: RouteNames.termsAndConditions, builder: (context, state) => const TermsAndConditions()),
 
-      GoRoute(
-          path: AppRoutes.helpSupport,
-          name: RouteNames.helpSupport,
-          builder: (context, state) => HelpAndSupportScreen()),
+      GoRoute(path: AppRoutes.helpSupport, name: RouteNames.helpSupport, builder: (context, state) => HelpAndSupportScreen()),
 
       GoRoute(
         path: AppRoutes.category,
@@ -350,14 +338,12 @@ class AppRouter {
         builder: (context, state) {
           final products = state.extra as List<ProductModel>? ?? [];
           final warehouseId = state.uri.queryParameters['warehouseId'];
-          final deliveryTypeName =
-              state.uri.queryParameters['deliveryType'] ?? 'quick';
+          final deliveryTypeName = state.uri.queryParameters['deliveryType'] ?? 'quick';
           final deliveryType = DeliveryType.values.firstWhere(
             (type) => type.name == deliveryTypeName,
             orElse: () => DeliveryType.quick,
           );
-          final isSubscription =
-              state.uri.queryParameters['isSubscription'] == 'true';
+          final isSubscription = state.uri.queryParameters['isSubscription'] == 'true';
 
           return CheckoutScreen(
             products: products,
@@ -482,10 +468,7 @@ class AppRouter {
         builder: (context, state) => const AddressScreen(),
       ),
 
-      GoRoute(
-          path: AppRoutes.walletHomeScreen,
-          name: RouteNames.walletHomeScreen,
-          builder: (context, state) => WalletScreenHome()),
+      GoRoute(path: AppRoutes.walletHomeScreen, name: RouteNames.walletHomeScreen, builder: (context, state) => WalletScreenHome()),
 
       GoRoute(
         path: AppRoutes.subscriptionDetail,
@@ -498,10 +481,7 @@ class AppRouter {
         },
       ),
 
-      GoRoute(
-          path: AppRoutes.walletCredit,
-          name: RouteNames.walletCredit,
-          builder: (context, state) => WalletCreditsScreen()),
+      GoRoute(path: AppRoutes.walletCredit, name: RouteNames.walletCredit, builder: (context, state) => WalletCreditsScreen()),
       GoRoute(
           path: AppRoutes.walletTransectionScreen,
           name: RouteNames.walletTransectionScreen,
@@ -515,10 +495,7 @@ class AppRouter {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return false;
 
-    final doc = await FirebaseFirestore.instance
-        .collection(Collections.users)
-        .doc(user.uid)
-        .get();
+    final doc = await FirebaseFirestore.instance.collection(Collections.users).doc(user.uid).get();
 
     if (!doc.exists) return false;
 

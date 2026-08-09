@@ -13,15 +13,18 @@ import 'package:sure_wholesaler/core/constants/asset_constants.dart';
 import 'package:sure_wholesaler/core/routing/app_router.dart';
 import 'package:sure_wholesaler/core/services/notification_service.dart';
 import 'package:sure_wholesaler/features/wallet/usages/wallet_usage.dart';
+import 'package:sure_wholesaler/services/auth_service.dart';
 
 class OTPVerificationScreen extends StatefulWidget {
   final String mobileNumber;
   final String verificationId;
+  final int? resendToken;
 
   const OTPVerificationScreen({
     super.key,
     required this.mobileNumber,
     required this.verificationId,
+    this.resendToken,
   });
 
   @override
@@ -32,11 +35,13 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  final List<TextEditingController> _otpControllers =
-      List.generate(6, (_) => TextEditingController());
-  final List<FocusNode> _focusNodes = List.generate(6, (_) => FocusNode());
+  late String _currentVerificationId;
+  int? _currentResendToken;
 
-  int _secondsRemaining = 50;
+  final List<TextEditingController> _otpControllers = List.generate(4, (_) => TextEditingController());
+  final List<FocusNode> _focusNodes = List.generate(4, (_) => FocusNode());
+
+  int _secondsRemaining = 60;
   bool _canResend = false;
   bool _isLoading = false;
   late Timer _timer;
@@ -44,13 +49,15 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
   @override
   void initState() {
     super.initState();
+    _currentVerificationId = widget.verificationId;
+    _currentResendToken = widget.resendToken;
     _startTimer();
   }
 
   void _startTimer() {
     setState(() {
       _canResend = false;
-      _secondsRemaining = 50;
+      _secondsRemaining = 60;
     });
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_secondsRemaining > 0) {
@@ -107,7 +114,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
         onChanged: (value) {
           if (value.isNotEmpty) {
             HapticFeedback.lightImpact();
-            if (index < 5) {
+            if (index < 3) {
               _focusNodes[index + 1].requestFocus();
             } else {
               _focusNodes[index].unfocus();
@@ -118,8 +125,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
           }
         },
       ),
-    ).animate().scale(
-        delay: (50 * index).ms, duration: 400.ms, curve: Curves.easeOutBack);
+    ).animate().scale(delay: (50 * index).ms, duration: 400.ms, curve: Curves.easeOutBack);
   }
 
   @override
@@ -205,7 +211,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
                                 color: scheme.onSurfaceVariant,
                               ),
                               children: [
-                                const TextSpan(text: 'Enter the 6-digit code sent to\n'),
+                                const TextSpan(text: 'Enter the 4-digit code sent to\n'),
                                 TextSpan(
                                   text: '${AppConfig.phonePrefix} ${widget.mobileNumber}',
                                   style: TextStyle(
@@ -243,32 +249,24 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
                               children: [
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: List.generate(
-                                      6, (i) => _buildOTPBox(i, scheme, theme)),
+                                  children: List.generate(4, (i) => _buildOTPBox(i, scheme, theme)),
                                 ),
-
                                 SizedBox(height: 40.h),
-
                                 SizedBox(
                                   width: double.infinity,
                                   height: 60.h,
                                   child: ElevatedButton(
                                     style: ElevatedButton.styleFrom(
-                                      shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(20.r)),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
                                       elevation: 0,
                                       backgroundColor: scheme.primary,
                                       foregroundColor: scheme.onPrimary,
                                     ),
                                     onPressed: _isLoading ? null : _verifyOTP,
                                     child: _isLoading
-                                        ? LoadingAnimationWidget.staggeredDotsWave(
-                                            color: scheme.onPrimary, size: 30)
+                                        ? LoadingAnimationWidget.staggeredDotsWave(color: scheme.onPrimary, size: 30)
                                         : const Text("Verify & Proceed",
-                                            style: TextStyle(
-                                                fontWeight: FontWeight.w800,
-                                                fontSize: 18,
-                                                letterSpacing: 0.5)),
+                                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, letterSpacing: 0.5)),
                                   ),
                                 ).animate().fadeIn(delay: 600.ms).shimmer(delay: 2.seconds),
                               ],
@@ -334,30 +332,34 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
 
   Future<void> _verifyOTP() async {
     final otp = _otpControllers.map((c) => c.text).join();
-    if (otp.length != 6) return;
+    if (otp.length != 4) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter all 4 digits')),
+      );
+      return;
+    }
 
     setState(() => _isLoading = true);
     try {
-      final credential = PhoneAuthProvider.credential(
-        verificationId: widget.verificationId,
-        smsCode: otp,
-      );
-      final userCredential = await _auth.signInWithCredential(credential);
-      final user = userCredential.user;
-      if (user != null) {
-        final isNewUser =
-            userCredential.additionalUserInfo?.isNewUser ?? false;
-        if (isNewUser) {
-          WalletUsage().addSignupBonus(uid: user.uid).catchError((_) {});
+      final fullNumber = '${AppConfig.phonePrefix}${widget.mobileNumber}';
+      final success = await AuthService().verifyOTP(fullNumber, otp);
+
+      if (success) {
+        final user = FirebaseAuth.instance.currentUser;
+        if (user != null) {
+          // Additional logic like signup bonus or token saving
+          await NotificationService.saveUserTokenToFireStore(user.uid);
+          // Note: Wallet bonus usually handled on backend or check isNewUser if available
         }
-        await NotificationService.saveUserTokenToFireStore(user.uid);
+
         HapticFeedback.mediumImpact();
         if (mounted) await context.navigateAfterAuth();
       }
-    } on FirebaseAuthException catch (e) {
+    } catch (e) {
       HapticFeedback.vibrate();
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message ?? 'Invalid OTP')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceAll('Exception: ', ''))),
+      );
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -368,24 +370,24 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
 
     setState(() => _isLoading = true);
 
-    await FirebaseAuth.instance.verifyPhoneNumber(
-      phoneNumber: "${AppConfig.phonePrefix}${widget.mobileNumber}",
-      verificationCompleted: (_) {},
-      verificationFailed: (FirebaseAuthException e) {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message ?? 'Resend failed')),
-        );
-      },
-      codeSent: (_, __) {
+    try {
+      final fullNumber = '${AppConfig.phonePrefix}${widget.mobileNumber}';
+      await AuthService().sendOTP(fullNumber);
+
+      if (mounted) {
         setState(() => _isLoading = false);
         _startTimer();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('OTP resent successfully')),
         );
-      },
-      codeAutoRetrievalTimeout: (_) {},
-      timeout: const Duration(seconds: 50),
-    );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceAll('Exception: ', ''))),
+        );
+      }
+    }
   }
 }

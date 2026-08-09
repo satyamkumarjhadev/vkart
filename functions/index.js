@@ -8,6 +8,7 @@ admin.initializeApp();
 
 // ── VKart project functions ──────────────────────
 Object.assign(exports, require("./eco_index"));
+Object.assign(exports, require("./auth_functions"));
 
 const db = admin.firestore();
 
@@ -72,7 +73,10 @@ async function saveNotification({
 // ======================================================
 
 exports.notifyOrderPlaced = onDocumentCreated(
-  "orders/{orderId}",
+  {
+    document: "orders/{orderId}",
+    region: "asia-south1",
+  },
   async (event) => {
     const snap = event.data;
     if (!snap) return;
@@ -128,7 +132,10 @@ exports.notifyOrderPlaced = onDocumentCreated(
 // ======================================================
 
 exports.notifyOrderStatusUpdate = onDocumentUpdated(
-  "orders/{orderId}",
+  {
+    document: "orders/{orderId}",
+    region: "asia-south1",
+  },
   async (event) => {
     const change = event.data;
 

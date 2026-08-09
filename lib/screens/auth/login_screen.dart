@@ -1,13 +1,12 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sure_wholesaler/core/constants/app_constants.dart';
-import 'package:sure_wholesaler/core/constants/asset_constants.dart';
 import 'package:sure_wholesaler/core/routing/app_routes.dart';
 import 'package:sure_wholesaler/utils/location_base_classes/location_permissions.dart';
+import 'package:sure_wholesaler/services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -27,9 +26,8 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    _focusNode
-        .addListener(() => setState(() => _isFocused = _focusNode.hasFocus));
-    
+    _focusNode.addListener(() => setState(() => _isFocused = _focusNode.hasFocus));
+
     // Check location permission when user reaches login screen
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkLocationRequirement();
@@ -40,7 +38,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final status = await LocationPermissions.checkPermission();
     if (status != LocationPermissionResult.granted) {
       if (!mounted) return;
-      
+
       // Optionally show a small snackbar or non-blocking prompt
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -211,11 +209,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
                               SizedBox(height: 32.h),
-                              
                               _buildPhoneInput(scheme, theme),
-                              
                               SizedBox(height: 32.h),
-                              
                               _buildSubmitButton(scheme),
                             ],
                           ),
@@ -226,7 +221,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                       // Footer Links
                       _buildFooterLinks(scheme),
-                      
+
                       SizedBox(height: 20.h),
                     ],
                   ),
@@ -268,9 +263,7 @@ class _LoginScreenState extends State<LoginScreen> {
           _FirstDigitAllowedFormatter(),
         ],
         decoration: _buildInputDecoration(scheme, theme),
-        validator: (value) => (value?.length != 10)
-            ? 'Enter a valid 10-digit number'
-            : null,
+        validator: (value) => (value?.length != 10) ? 'Enter a valid 10-digit number' : null,
       ),
     );
   }
@@ -297,9 +290,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ),
       filled: true,
-      fillColor: _isFocused
-          ? scheme.surface
-          : scheme.surfaceContainerHighest.withValues(alpha: 0.2),
+      fillColor: _isFocused ? scheme.surface : scheme.surfaceContainerHighest.withValues(alpha: 0.2),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(20.r),
         borderSide: BorderSide.none,
@@ -368,12 +359,9 @@ class _LoginScreenState extends State<LoginScreen> {
       spacing: 8.w,
       alignment: WrapAlignment.center,
       children: [
-        _footerAction(Icons.help_outline, "Help", scheme, 
-          () => context.push(AppRoutes.helpSupport)),
-        _footerAction(Icons.description_outlined, "Privacy", scheme, 
-          () => context.push(AppRoutes.privacyPolicy)),
-        _footerAction(Icons.privacy_tip_outlined, "Terms", scheme, 
-          () => context.push(AppRoutes.privacyPolicy)),
+        _footerAction(Icons.help_outline, "Help", scheme, () => context.push(AppRoutes.helpSupport)),
+        _footerAction(Icons.description_outlined, "Privacy", scheme, () => context.push(AppRoutes.privacyPolicy)),
+        _footerAction(Icons.privacy_tip_outlined, "Terms", scheme, () => context.push(AppRoutes.privacyPolicy)),
       ],
     ).animate().fadeIn(delay: 1.seconds);
   }
@@ -395,45 +383,32 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
     HapticFeedback.lightImpact();
-    _sendOTP();
-  }
 
-  Future<void> _sendOTP() async {
     setState(() => _isLoading = true);
 
     final mobile = _mobileController.text.trim();
+    final fullNumber = '${AppConfig.phonePrefix}$mobile';
 
     try {
-      await FirebaseAuth.instance.verifyPhoneNumber(
-        phoneNumber: '${AppConfig.phonePrefix}$mobile',
-        verificationCompleted: (_) {
-          setState(() => _isLoading = false);
-        },
-        verificationFailed: (e) {
-          setState(() => _isLoading = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(e.message ?? 'Verification failed')),
-          );
-        },
-        codeSent: (verificationId, _) {
-          setState(() => _isLoading = false);
-          context.pushReplacement(
-            AppRoutes.otpVerification,
-            extra: {
-              'mobileNumber': mobile,
-              'verificationId': verificationId,
-            },
-          );
-        },
-        codeAutoRetrievalTimeout: (_) {
-          if(mounted) setState(() => _isLoading = false);
-        },
-      );
+      await AuthService().sendOTP(fullNumber);
+
+      if (mounted) {
+        setState(() => _isLoading = false);
+        context.push(
+          AppRoutes.otpVerification,
+          extra: {
+            'mobileNumber': mobile,
+            'verificationId': 'msg91_flow',
+          },
+        );
+      }
     } catch (e) {
-      if(mounted) setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceAll('Exception: ', ''))),
+        );
+      }
     }
   }
 }

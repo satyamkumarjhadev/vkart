@@ -1,5 +1,5 @@
-import 'dart:async';
 
+import 'dart:async';
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -36,30 +36,37 @@ Future<void> firebaseBackgroundHandler(RemoteMessage message) async {
 }
 
 void main() {
-  runZonedGuarded(_bootstrap, (error, stack) {
+  runZonedGuarded(() async {
+    WidgetsFlutterBinding.ensureInitialized();
+    print("--- MAIN STARTED ---");
+    await _bootstrap();
+  }, (error, stack) {
     debugPrint('═══ Uncaught error ═══\n$error\n$stack');
   });
 }
 
 Future<void> _bootstrap() async {
-  WidgetsFlutterBinding.ensureInitialized();
-
-  // Catch all Flutter framework errors (widget build, layout, etc.)
-  FlutterError.onError = (details) {
-    debugPrint('═══ FlutterError ═══\n${details.exceptionAsString()}\n${details.stack}');
-  };
-
-  // Firebase
+  print("--- BOOTSTRAP STARTED ---");
   try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-    await FirebaseAppCheck.instance
-        // ignore: deprecated_member_use
-        .activate(androidProvider: AndroidProvider.debug);
-    if (kDebugMode) debugPrint("Firebase initialized");
+    if (Firebase.apps.isEmpty) {
+      print("--- INITIALIZING FIREBASE ---");
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    }
+    print("--- FIREBASE INITIALIZED ---");
+
+    if (kDebugMode) {
+      await FirebaseAppCheck.instance.activate(
+        androidProvider: AndroidProvider.debug,
+      );
+    } else {
+      await FirebaseAppCheck.instance.activate(
+        androidProvider: AndroidProvider.playIntegrity,
+      );
+    }
   } catch (e) {
-    debugPrint("Firebase init error: $e");
+    debugPrint("--- FIREBASE INIT ERROR: $e ---");
   }
 
   // Notifications — channels only; permission is requested after runApp

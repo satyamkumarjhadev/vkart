@@ -89,7 +89,10 @@ async function notify({ token, title, body, userId, type, data = {} }) {
 // ======================================================
 
 exports.ecoNotifyOrderPlaced = onDocumentCreated(
-  "eco_orders/{orderId}",
+  {
+    document: "eco_orders/{orderId}",
+    region: "asia-south1",
+  },
   async (event) => {
     const snap = event.data;
     if (!snap) return;
@@ -137,7 +140,10 @@ exports.ecoNotifyOrderPlaced = onDocumentCreated(
 // ======================================================
 
 exports.ecoNotifyOrderStatusUpdate = onDocumentUpdated(
-  "eco_orders/{orderId}",
+  {
+    document: "eco_orders/{orderId}",
+    region: "asia-south1",
+  },
   async (event) => {
     const change = event.data;
     const newData = change.after.data();
@@ -203,7 +209,10 @@ exports.ecoNotifyOrderStatusUpdate = onDocumentUpdated(
 // ======================================================
 
 exports.ecoNotifyWalletTransaction = onDocumentCreated(
-  "eco_wallet_transactions/{txId}",
+  {
+    document: "eco_wallet_transactions/{txId}",
+    region: "asia-south1",
+  },
   async (event) => {
     const snap = event.data;
     if (!snap) return;
@@ -245,7 +254,10 @@ exports.ecoNotifyWalletTransaction = onDocumentCreated(
 // ======================================================
 
 exports.ecoNotifyLowStock = onDocumentUpdated(
-  "eco_products/{productId}",
+  {
+    document: "eco_products/{productId}",
+    region: "asia-south1",
+  },
   async (event) => {
     const change = event.data;
     const newData = change.after.data();
@@ -362,7 +374,7 @@ function generateOrderNumber() {
 }
 
 exports.ecoProcessSubscriptions = onSchedule(
-  { schedule: "every 1 minutes", timeZone: "Asia/Kolkata" },
+  { schedule: "every 1 minutes", timeZone: "Asia/Kolkata", region: "asia-south1" },
   async () => {
     console.log("[eco] ⏰ ecoProcessSubscriptions triggered");
     const now = admin.firestore.Timestamp.now();
@@ -562,7 +574,10 @@ exports.ecoProcessSubscriptions = onSchedule(
 // ======================================================
 
 exports.ecoNotifySubscriptionVerified = onDocumentUpdated(
-  "eco_subscriptions/{subId}",
+  {
+    document: "eco_subscriptions/{subId}",
+    region: "asia-south1",
+  },
   async (event) => {
     const change = event.data;
     const newData = change.after.data();

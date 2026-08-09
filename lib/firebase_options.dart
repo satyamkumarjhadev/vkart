@@ -40,11 +40,11 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyArK4u07KkUQfNCuigoUKZ3Yl-TNSBivC8',
-    appId: '1:1082811529012:android:c0160cc81b7ec783719761',
-    messagingSenderId: '1082811529012',
-    projectId: 'eco-grocery-app-3e56e',
-    storageBucket: 'eco-grocery-app-3e56e.firebasestorage.app',
+    apiKey: 'AIzaSyAzJ5PyIE4NjgCKzWTH6Az9i7b3s-GV8Zw',
+    appId: '1:1048356042116:android:ab95b84f2ad6117c0099d1',
+    messagingSenderId: '1048356042116',
+    projectId: 'vkart-grocery',
+    storageBucket: 'vkart-grocery.firebasestorage.app',
   );
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyAAuDEIzuTDsnDui_bD46-YIMJ3Bnn3ieI',
