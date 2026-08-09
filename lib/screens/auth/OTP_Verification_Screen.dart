@@ -7,12 +7,10 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
-
+import 'package:pinput/pinput.dart';
 import 'package:sure_wholesaler/core/constants/app_constants.dart';
-import 'package:sure_wholesaler/core/constants/asset_constants.dart';
 import 'package:sure_wholesaler/core/routing/app_router.dart';
 import 'package:sure_wholesaler/core/services/notification_service.dart';
-import 'package:sure_wholesaler/features/wallet/usages/wallet_usage.dart';
 import 'package:sure_wholesaler/services/auth_service.dart';
 
 class OTPVerificationScreen extends StatefulWidget {
@@ -38,8 +36,8 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
   late String _currentVerificationId;
   int? _currentResendToken;
 
-  final List<TextEditingController> _otpControllers = List.generate(4, (_) => TextEditingController());
-  final List<FocusNode> _focusNodes = List.generate(4, (_) => FocusNode());
+  final TextEditingController _pinController = TextEditingController();
+  final FocusNode _pinFocusNode = FocusNode();
 
   int _secondsRemaining = 60;
   bool _canResend = false;
@@ -71,67 +69,36 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
 
   @override
   void dispose() {
-    for (var c in _otpControllers) {
-      c.dispose();
-    }
-    for (var f in _focusNodes) {
-      f.dispose();
-    }
+    _pinController.dispose();
+    _pinFocusNode.dispose();
     _timer.cancel();
     super.dispose();
-  }
-
-  Widget _buildOTPBox(int index, ColorScheme scheme, ThemeData theme) {
-    return SizedBox(
-      width: 46.w,
-      height: 60.h,
-      child: TextField(
-        controller: _otpControllers[index],
-        focusNode: _focusNodes[index],
-        autofocus: index == 0,
-        keyboardType: TextInputType.number,
-        textAlign: TextAlign.center,
-        maxLength: 1,
-        style: theme.textTheme.headlineSmall?.copyWith(
-          fontWeight: FontWeight.w900,
-          color: scheme.primary,
-        ),
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        decoration: InputDecoration(
-          counterText: '',
-          contentPadding: EdgeInsets.zero,
-          filled: true,
-          fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.2),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16.r),
-            borderSide: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.3)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16.r),
-            borderSide: BorderSide(color: scheme.primary, width: 2),
-          ),
-        ),
-        onChanged: (value) {
-          if (value.isNotEmpty) {
-            HapticFeedback.lightImpact();
-            if (index < 3) {
-              _focusNodes[index + 1].requestFocus();
-            } else {
-              _focusNodes[index].unfocus();
-              _verifyOTP();
-            }
-          } else if (value.isEmpty && index > 0) {
-            _focusNodes[index - 1].requestFocus();
-          }
-        },
-      ),
-    ).animate().scale(delay: (50 * index).ms, duration: 400.ms, curve: Curves.easeOutBack);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+
+    final defaultPinTheme = PinTheme(
+      width: 56.w,
+      height: 60.h,
+      textStyle: theme.textTheme.headlineSmall?.copyWith(
+        fontWeight: FontWeight.w900,
+        color: scheme.primary,
+      ),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.3)),
+      ),
+    );
+
+    final focusedPinTheme = defaultPinTheme.copyWith(
+      decoration: defaultPinTheme.decoration!.copyWith(
+        border: Border.all(color: scheme.primary, width: 2),
+      ),
+    );
 
     return Scaffold(
       backgroundColor: scheme.surface,
@@ -179,19 +146,6 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
                       padding: EdgeInsets.symmetric(horizontal: 24.w),
                       child: Column(
                         children: [
-                          // Container(
-                          //   padding: EdgeInsets.all(20.w),
-                          //   decoration: BoxDecoration(
-                          //     shape: BoxShape.circle,
-                          //     color: scheme.secondaryContainer.withValues(alpha: 0.2),
-                          //   ),
-                          //   child: Image.asset(
-                          //     AssetConstants.illuMobileApp,
-                          //     height: 120.h,
-                          //     fit: BoxFit.contain,
-                          //   ),
-                          // ).animate().fadeIn(duration: 600.ms).scale(curve: Curves.easeOutBack),
-
                           SizedBox(height: 32.h),
 
                           Text(
@@ -247,9 +201,25 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
                             ),
                             child: Column(
                               children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: List.generate(4, (i) => _buildOTPBox(i, scheme, theme)),
+                                Pinput(
+                                  length: 4,
+                                  controller: _pinController,
+                                  focusNode: _pinFocusNode,
+                                  defaultPinTheme: defaultPinTheme,
+                                  focusedPinTheme: focusedPinTheme,
+                                  hapticFeedbackType: HapticFeedbackType.lightImpact,
+                                  onCompleted: (pin) => _verifyOTP(),
+                                  cursor: Column(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      Container(
+                                        margin: const EdgeInsets.only(bottom: 9),
+                                        width: 22,
+                                        height: 1,
+                                        color: scheme.primary,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                                 SizedBox(height: 40.h),
                                 SizedBox(
@@ -331,7 +301,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
   }
 
   Future<void> _verifyOTP() async {
-    final otp = _otpControllers.map((c) => c.text).join();
+    final otp = _pinController.text;
     if (otp.length != 4) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please enter all 4 digits')),
@@ -347,9 +317,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
       if (success) {
         final user = FirebaseAuth.instance.currentUser;
         if (user != null) {
-          // Additional logic like signup bonus or token saving
           await NotificationService.saveUserTokenToFireStore(user.uid);
-          // Note: Wallet bonus usually handled on backend or check isNewUser if available
         }
 
         HapticFeedback.mediumImpact();

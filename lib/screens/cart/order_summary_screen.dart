@@ -32,8 +32,6 @@ import 'package:sure_wholesaler/utils/location_base_classes/location_utils.dart'
 import 'package:sure_wholesaler/widgets/image_builder.dart';
 import 'package:sure_wholesaler/widgets/app_loader.dart';
 
-// ─── delivery calculation result ──────────────────────────────────────────────
-
 class _DeliveryCalc {
   final double charge;
   final double distanceKm;
@@ -49,8 +47,6 @@ class _DeliveryCalc {
 
   static const unknown = _DeliveryCalc(charge: 0, distanceKm: 0, model: 'Unknown', extraKm: 0);
 }
-
-// ─── charge computation ────────────────────────────────────────────────────────
 
 class _OrderCharges {
   final double subtotal;
