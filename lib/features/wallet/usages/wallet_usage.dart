@@ -1,11 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:sure_wholesaler/core/constants/app_constants.dart';
 import 'package:sure_wholesaler/features/wallet/models/wallet_transection_model.dart';
 import 'package:sure_wholesaler/models/delivery_model.dart';
 import 'package:sure_wholesaler/models/pack_variant_model.dart';
 
 class WalletUsage {
-  final _fs = FirebaseFirestore.instance;
+  final _fs = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
 
   CollectionReference get _wallets => _fs.collection(AppCollections.wallets);
   CollectionReference get _txns =>

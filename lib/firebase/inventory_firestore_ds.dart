@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:sure_wholesaler/core/constants/collections.dart';
 import 'package:sure_wholesaler/models/inventory_model.dart';
 
@@ -15,7 +16,7 @@ abstract class InventoryFirestoreDs {
 }
 
 class InventoryFirestoreDsImpl implements InventoryFirestoreDs {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
 
   CollectionReference get _col =>
       _firestore.collection(Collections.inventories);

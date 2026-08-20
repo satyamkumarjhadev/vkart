@@ -75,7 +75,7 @@ class GridCampaignCard extends StatelessWidget with CampaignLayoutMixin {
             ),
             itemCount: campaign.productsIds.length.clamp(0, 8),
             itemBuilder: (context, index) =>
-                buildProductItem(campaign.productsIds[index]),
+                buildProductItem(campaign.productsIds[index], heroSuffix: campaign.id),
           ),
         ],
       ),

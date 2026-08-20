@@ -1,11 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:sure_wholesaler/core/constants/collections.dart';
 import 'package:sure_wholesaler/models/slider_model.dart'; 
 
 class SliderDataPush {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
 

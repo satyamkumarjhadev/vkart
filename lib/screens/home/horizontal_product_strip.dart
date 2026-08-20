@@ -224,7 +224,10 @@ class HorizontalProductStripState
                   separatorBuilder: (_, __) => SizedBox(width: 10.w),
                   itemBuilder: (context, index) => SizedBox(
                     width: 155.w,
-                    child: ProductCardWidget(product: products[index]),
+                    child: ProductCardWidget(
+                      product: products[index],
+                      heroSuffix: widget.title ?? widget.deliveryType?.name ?? 'strip',
+                    ),
                   ),
                 ),
               ),

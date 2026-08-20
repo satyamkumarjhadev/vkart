@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:sure_wholesaler/models/DeliveryAgentModel.dart';
 
 abstract class DeliveryAgentRepository {
@@ -7,7 +8,7 @@ abstract class DeliveryAgentRepository {
 }
 
 class DeliveryAgentRepositoryImpl implements DeliveryAgentRepository {
-  final FirebaseFirestore firestore = FirebaseFirestore.instance;
+  final FirebaseFirestore firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
 
   static const String _collection = 'delivery_agents';
 

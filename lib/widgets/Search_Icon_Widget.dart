@@ -242,6 +242,7 @@ class _SearchIconWidgetState extends ConsumerState<SearchIconWidget> {
                             itemCount: displayedProducts.length,
                             itemBuilder: (_, index) => ProductCardWidget(
                               key: ValueKey(displayedProducts[index].id),
+                              heroSuffix: 'search',
                               onTap: () {
                                 context.push(
                                   '/product/${displayedProducts[index].id}',

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
@@ -187,7 +188,7 @@ class LocationTrackingService {
     // Update Firebase to mark tracking as stopped
     if (_currentUserId != null) {
       try {
-        await FirebaseFirestore.instance
+        await FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store')
             .collection('boyInfo')
             .doc(_currentUserId)
             .set({
@@ -241,7 +242,7 @@ class LocationTrackingService {
         'isLocationSharingEnabled': true,
       };
 
-      await FirebaseFirestore.instance
+      await FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store')
           .collection('boyInfo')
           .doc(_currentUserId)
           .set(locationData, SetOptions(merge: true));
@@ -334,7 +335,7 @@ class _LocationTaskHandler extends TaskHandler {
     if (_uid == null) return;
 
     try {
-      await FirebaseFirestore.instance.collection('boyInfo').doc(_uid).set({
+      await FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store').collection('boyInfo').doc(_uid).set({
         'latitude': p.latitude,
         'longitude': p.longitude,
         'location': {

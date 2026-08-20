@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sure_wholesaler/core/constants/collections.dart';
 import 'package:sure_wholesaler/core/data_push/catalog_seed_data.dart';
@@ -276,7 +277,7 @@ class CategoryDataPush {
       ];
 
   Future<void> pushCategories() async {
-    final firestore = FirebaseFirestore.instance;
+    final firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
     final batch = firestore.batch();
 
     await clearCategories();
@@ -311,7 +312,7 @@ class CategoryDataPush {
   }
 
   Future<void> clearCategories() async {
-    final firestore = FirebaseFirestore.instance;
+    final firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
     final snap = await firestore.collection(Collections.categories).get();
 
     const chunkSize = 400;

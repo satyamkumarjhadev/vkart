@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sure_wholesaler/core/constants/collections.dart';
 
@@ -42,7 +43,7 @@ abstract class ProductFirestoreDs {
 }
 
 class ProductFirestoreDsImpl implements ProductFirestoreDs {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
   final String _collectionName = Collections.products;
 
   CollectionReference get _productCollection =>

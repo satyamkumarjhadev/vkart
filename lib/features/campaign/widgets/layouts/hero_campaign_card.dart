@@ -103,8 +103,10 @@ class HeroCampaignCard extends StatelessWidget with CampaignLayoutMixin {
                       scrollDirection: Axis.horizontal,
                       physics: const BouncingScrollPhysics(),
                       itemCount: campaign.productsIds.length,
-                      itemBuilder: (context, index) =>
-                          buildProductItem(campaign.productsIds[index]).animate(delay: (index * 100).ms).fadeIn().slideX(begin: 0.1),
+                      itemBuilder: (context, index) => buildProductItem(campaign.productsIds[index], heroSuffix: campaign.id)
+                          .animate(delay: (index * 100).ms)
+                          .fadeIn()
+                          .slideX(begin: 0.1),
                     ),
                   ),
                 ),

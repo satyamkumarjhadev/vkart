@@ -780,6 +780,7 @@ class _SearchResultsSliver extends ConsumerWidget {
                   child: ProductCardWidget(
                     product: products[index],
                     layout: ProductCardLayout.list,
+                    heroSuffix: 'home_search',
                     onTap: onClear,
                     onAddToCart: () {
                       final product = products[index];

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import '../core/constants/collections.dart';
 import '../models/app_notification_model.dart';
@@ -28,7 +29,7 @@ abstract class NotificationRepository {
 }
 
 class NotificationRepositoryImpl implements NotificationRepository {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
 
   CollectionReference<Map<String, dynamic>> get _collection =>
       _firestore.collection(Collections.notifications);

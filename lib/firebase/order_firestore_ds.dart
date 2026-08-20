@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sure_wholesaler/core/constants/app_status.dart';
@@ -48,7 +49,7 @@ class OrderFirestoreDsImpl implements OrderFirestoreDs {
   OrderFirestoreDsImpl({
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
-  })  : _firestore = firestore ?? FirebaseFirestore.instance,
+  })  : _firestore = firestore ?? FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store'),
         _auth = auth ?? FirebaseAuth.instance;
 
   CollectionReference get _orderCollection => _firestore.collection(_collectionName);

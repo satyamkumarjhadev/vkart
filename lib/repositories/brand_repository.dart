@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import '../models/brand_model.dart';
 
 abstract class BrandRepository {
@@ -20,7 +21,7 @@ class BrandRepositoryImpl extends BrandRepository {
   final FirebaseFirestore _firestore;
 
   BrandRepositoryImpl({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+      : _firestore = firestore ?? FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
 
   static const _collection = 'brands';
 

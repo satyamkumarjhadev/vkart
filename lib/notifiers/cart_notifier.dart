@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -34,7 +35,7 @@ final cartItemsProvider =
 
   if (cart == null || cart.items.isEmpty) return {};
 
-  final firestore = FirebaseFirestore.instance;
+  final firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
   final variantDs = VariantFirestoreDsImpl();
   final productIds = cart.items.map((e) => e.productId).toSet().toList();
 

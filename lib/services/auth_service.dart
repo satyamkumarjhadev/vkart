@@ -9,9 +9,13 @@ class AuthService {
   /// Calls the Cloud Function to send OTP via MSG91
   Future<void> sendOTP(String phoneNumber) async {
     try {
+      // Remove any non-digit characters (like '+') for MSG91 compatibility
+      final cleanNumber = phoneNumber.replaceAll(RegExp(r'[^0-9]'), '');
+      debugPrint('Sending OTP to cleaned number: $cleanNumber');
+
       final HttpsCallable callable = _functions.httpsCallable('sendOTP');
       final result = await callable.call({
-        'phoneNumber': phoneNumber,
+        'phoneNumber': cleanNumber,
       });
 
       if (result.data['success'] != true) {
@@ -29,9 +33,12 @@ class AuthService {
   /// Calls the Cloud Function to verify OTP and sign in with Custom Token
   Future<bool> verifyOTP(String phoneNumber, String otp) async {
     try {
+      // Remove any non-digit characters (like '+') for MSG91 compatibility
+      final cleanNumber = phoneNumber.replaceAll(RegExp(r'[^0-9]'), '');
+
       final HttpsCallable callable = _functions.httpsCallable('verifyOTP');
       final result = await callable.call({
-        'phoneNumber': phoneNumber,
+        'phoneNumber': cleanNumber,
         'otp': otp,
       });
 

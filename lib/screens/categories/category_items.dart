@@ -345,6 +345,7 @@ class _CategoryItemsState extends ConsumerState<CategoryItems> {
           final product = products[index];
           return ProductCardWidget(
             product: product,
+            heroSuffix: 'category_${widget.categoryId}',
             onTap: () => _onProductTap(product),
             onAddToCart: () => _onAddToCart(product),
           );
@@ -364,6 +365,7 @@ class _CategoryItemsState extends ConsumerState<CategoryItems> {
             padding: EdgeInsets.only(bottom: 2.h),
             child: ProductCardWidget(
               product: product,
+              heroSuffix: 'category_list_${widget.categoryId}',
               onTap: () => _onProductTap(product),
               onAddToCart: () => _onAddToCart(product),
               layout: ProductCardLayout.list,

@@ -96,11 +96,8 @@ class _OrderCharges {
 
     final deliveryFee = delivery.charge;
 
-    final gatewayFee = paymentMethod != PaymentMethod.cod
-        ? (totalSellingPrice - couponSavings + deliveryFee + platformFee + packingFee + extraOrderCharge) *
-            taxConfig.paymentGatewayChargePercentage /
-            100
-        : 0.0;
+    // Setting gateway fee to 0 as requested to avoid large increases in total amount
+    final gatewayFee = 0.0;
 
     final total = (totalSellingPrice - couponSavings + deliveryFee + platformFee + packingFee + extraOrderCharge + gatewayFee)
         .clamp(0.0, double.infinity);
@@ -940,7 +937,7 @@ class _BillDetailsCard extends StatelessWidget {
             _row(context, "Parking Charges", _f(charges.packingFee)),
 
             if (charges.extraOrderCharge > 0)
-              _row(context, "Extra Order Charge (>₹1000/2000)", _f(charges.extraOrderCharge), hint: "Additional charge for large orders"),
+              _row(context, "Extra Order Charge", _f(charges.extraOrderCharge), hint: "Additional charge for large orders"),
 
             if (charges.gatewayFee > 0)
               _row(

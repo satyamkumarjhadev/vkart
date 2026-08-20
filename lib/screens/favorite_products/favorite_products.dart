@@ -88,6 +88,7 @@ class FavoriteProductsScreen extends ConsumerWidget {
             final product = products[index];
             return ProductCardWidget(
               product: product,
+              heroSuffix: 'favorites',
               onAddToCart: () => _onAddToCart(context, ref, product),
             );
           },

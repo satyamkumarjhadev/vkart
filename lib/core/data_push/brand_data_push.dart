@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sure_wholesaler/core/constants/collections.dart';
 
@@ -7,7 +8,7 @@ import '../../models/brand_model.dart';
 class BrandDataPush {
   final FirebaseFirestore _firestore;
 
-  BrandDataPush({FirebaseFirestore? firestore}) : _firestore = firestore ?? FirebaseFirestore.instance;
+  BrandDataPush({FirebaseFirestore? firestore}) : _firestore = firestore ?? FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
 
   // IDs must match _toBrandId() logic in CatalogSeedData
   final List<BrandModel> brands = [

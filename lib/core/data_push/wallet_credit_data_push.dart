@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sure_wholesaler/core/constants/collections.dart';
 import 'package:sure_wholesaler/features/wallet/models/credit_config_model.dart';
@@ -8,7 +9,7 @@ class WalletCreditDataPush {
   final FirebaseFirestore _firestore;
 
   WalletCreditDataPush({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+      : _firestore = firestore ?? FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
 
   List<WalletConfigModel> get _configs => [
         WalletConfigModel(

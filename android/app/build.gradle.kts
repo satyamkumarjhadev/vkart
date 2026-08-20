@@ -58,8 +58,6 @@ android {
     }
 
     dependencies {
-        // Add this for App Check Debug Provider
-        implementation("com.google.firebase:firebase-appcheck-debug:18.0.0")
     }
 }
 

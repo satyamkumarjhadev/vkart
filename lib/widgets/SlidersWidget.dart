@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
@@ -137,7 +138,7 @@ class _SliderWidgetState extends ConsumerState<SliderWidget> {
   }
 
   void _trackClick(String sliderId) {
-    FirebaseFirestore.instance
+    FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store')
         .collection(Collections.sliders)
         .doc(sliderId)
         .update({'clicks': FieldValue.increment(1)})

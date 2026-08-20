@@ -91,7 +91,7 @@ class SplitCampaignCard extends StatelessWidget with CampaignLayoutMixin {
                 padding: EdgeInsets.all(8.w),
                 scrollDirection: Axis.horizontal,
                 itemCount: campaign.productsIds.length,
-                itemBuilder: (context, index) => buildProductItem(campaign.productsIds[index]),
+                itemBuilder: (context, index) => buildProductItem(campaign.productsIds[index], heroSuffix: campaign.id),
               ),
             ),
         ],

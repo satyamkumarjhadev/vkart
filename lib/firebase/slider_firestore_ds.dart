@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:sure_wholesaler/core/constants/app_status.dart';
 import 'package:sure_wholesaler/core/constants/collections.dart';
 
@@ -33,7 +34,7 @@ class SliderFirestoreDsImpl implements SliderFirestoreDs {
   final String _collectionName = Collections.sliders;
 
   SliderFirestoreDsImpl({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+      : _firestore = firestore ?? FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
 
   CollectionReference get _sliderCollection =>
       _firestore.collection(_collectionName);

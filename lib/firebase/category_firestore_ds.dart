@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:sure_wholesaler/core/constants/collections.dart';
 
 abstract class CategoryFirestoreDs {
@@ -22,7 +23,7 @@ abstract class CategoryFirestoreDs {
 }
 
 class CategoryFirestoreDsImpl implements CategoryFirestoreDs {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
   final String _collectionName = Collections.categories;
 
   CollectionReference get _categoryCollection =>

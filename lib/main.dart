@@ -1,7 +1,6 @@
 
 import 'dart:async';
 import 'package:awesome_notifications/awesome_notifications.dart';
-import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -55,16 +54,6 @@ Future<void> _bootstrap() async {
       );
     }
     print("--- FIREBASE INITIALIZED ---");
-
-    if (kDebugMode) {
-      await FirebaseAppCheck.instance.activate(
-        androidProvider: AndroidProvider.debug,
-      );
-    } else {
-      await FirebaseAppCheck.instance.activate(
-        androidProvider: AndroidProvider.playIntegrity,
-      );
-    }
   } catch (e) {
     debugPrint("--- FIREBASE INIT ERROR: $e ---");
   }

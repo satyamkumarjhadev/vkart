@@ -35,8 +35,7 @@ class CartScreen extends ConsumerStatefulWidget {
   ConsumerState<CartScreen> createState() => _CartScreenState();
 }
 
-class _CartScreenState extends ConsumerState<CartScreen>
-    with SingleTickerProviderStateMixin {
+class _CartScreenState extends ConsumerState<CartScreen> with SingleTickerProviderStateMixin {
   late final TabController _tabController;
 
   @override
@@ -49,8 +48,7 @@ class _CartScreenState extends ConsumerState<CartScreen>
     );
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) {
-        ref.read(selectedTabProvider('cart').notifier).state =
-            _tabController.index;
+        ref.read(selectedTabProvider('cart').notifier).state = _tabController.index;
       }
     });
   }
@@ -142,9 +140,7 @@ class _CartScreenState extends ConsumerState<CartScreen>
               products: products,
               deliveryType: DeliveryType.scheduled,
               subscriptionOnly: subscriptionOnly,
-              emptyTitle: subscriptionOnly
-                  ? 'No scheduled subscription items'
-                  : 'No scheduled delivery items',
+              emptyTitle: subscriptionOnly ? 'No scheduled subscription items' : 'No scheduled delivery items',
               emptySubtitle: subscriptionOnly
                   ? 'Add scheduled subscription products to see them here'
                   : 'Add scheduled delivery products to see them here',
@@ -196,8 +192,7 @@ class _CartScreenState extends ConsumerState<CartScreen>
     for (final entry in warehouseItems.entries) {
       final filtered = entry.value.where((item) {
         final matchesDelivery = deliveryType == DeliveryType.quick
-            ? item.selectedDeliveryType == null ||
-                item.selectedDeliveryType == DeliveryType.quick
+            ? item.selectedDeliveryType == null || item.selectedDeliveryType == DeliveryType.quick
             : item.selectedDeliveryType == DeliveryType.scheduled;
 
         if (subscriptionOnly) {
@@ -232,20 +227,11 @@ class _CartScreenState extends ConsumerState<CartScreen>
     // 1. Remove immediately from provider (Optimistic update)
     ref.read(cartProvider.notifier).removeFromCart(item);
 
-    // 2. Show snackbar with Undo
-    final scaffoldMessenger = ScaffoldMessenger.of(context);
-    scaffoldMessenger.hideCurrentSnackBar();
-    scaffoldMessenger.showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: const Text("Item removed from your cart"),
-        duration: const Duration(seconds: 2),
-        action: SnackBarAction(
-          label: "UNDO",
-          onPressed: () {
-            ref.read(cartProvider.notifier).addToCart(item);
-          },
-        ),
+    // 2. Show normal snackbar
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text("Item removed from your cart"),
       ),
     );
   }
@@ -352,8 +338,7 @@ class _WarehouseSection extends ConsumerWidget {
       margin: EdgeInsets.only(bottom: 16.h),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12.r),
-        border:
-            Border.all(color: scheme.outlineVariant.withValues(alpha: 0.35)),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.35)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -369,8 +354,7 @@ class _WarehouseSection extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                Icon(Icons.warehouse_outlined,
-                    size: 16.sp, color: scheme.onPrimaryContainer),
+                Icon(Icons.warehouse_outlined, size: 16.sp, color: scheme.onPrimaryContainer),
                 SizedBox(width: 8.w),
                 Expanded(
                   child: Text(
@@ -383,8 +367,7 @@ class _WarehouseSection extends ConsumerWidget {
                 ),
                 Text(
                   '${items.length} item${items.length == 1 ? '' : 's'}',
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: scheme.onPrimaryContainer),
+                  style: theme.textTheme.bodySmall?.copyWith(color: scheme.onPrimaryContainer),
                 ),
               ],
             ),
@@ -408,8 +391,7 @@ class _WarehouseSection extends ConsumerWidget {
                 final product = products[item.productId];
                 if (product == null) continue;
                 final variant = product.getPackVariant(item.packVariantId);
-                final unitPrice =
-                    variant?.priceForQuantity(item.quantity) ?? product.price;
+                final unitPrice = variant?.priceForQuantity(item.quantity) ?? product.price;
                 total += unitPrice * item.quantity;
                 if (!checkoutProducts.any((p) => p.id == product.id)) {
                   checkoutProducts.add(product);
@@ -433,6 +415,7 @@ class _WarehouseSection extends ConsumerWidget {
     );
   }
 }
+
 class _CartItemTile extends ConsumerWidget {
   const _CartItemTile({
     required this.item,
@@ -457,9 +440,7 @@ class _CartItemTile extends ConsumerWidget {
     );
     final warehouseVariant = variantsAsync.asData?.value.firstWhere(
           (variant) => variant.id == item.packVariantId,
-          orElse: () =>
-              product.getPackVariant(item.packVariantId) ??
-              PackVariant.placeholder(item.productId),
+          orElse: () => product.getPackVariant(item.packVariantId) ?? PackVariant.placeholder(item.productId),
         ) ??
         product.getPackVariant(item.packVariantId);
     final variant = warehouseVariant;
@@ -536,14 +517,11 @@ class _CartItemTile extends ConsumerWidget {
                 children: [
                   InkWell(
                     borderRadius: BorderRadius.circular(999.r),
-                    onTap: item.quantity == 1
-                        ? null
-                        : () => cartNotifier.decrementQuantity(item),
+                    onTap: item.quantity == 1 ? null : () => cartNotifier.decrementQuantity(item),
                     child: Icon(
                       Icons.remove_circle_outline_rounded,
                       size: 22.sp,
-                      color:
-                          item.quantity == 1 ? scheme.outline : scheme.primary,
+                      color: item.quantity == 1 ? scheme.outline : scheme.primary,
                     ),
                   ),
                   SizedBox(width: 10.w),
@@ -583,7 +561,6 @@ class _CartItemTile extends ConsumerWidget {
     );
   }
 }
-
 
 // class _CartItemTile extends ConsumerWidget {
 //   const _CartItemTile({
@@ -938,10 +915,7 @@ class _DeliveryTypeRow extends ConsumerWidget {
                       color: Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(18.r),
                       border: Border.all(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .outlineVariant
-                            .withValues(alpha: 0.2),
+                        color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.2),
                       ),
                       boxShadow: [
                         BoxShadow(
@@ -969,12 +943,8 @@ class _DeliveryTypeRow extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             "Already set to ${type.label} delivery",
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
-                                ?.copyWith(
-                                  color:
-                                      Theme.of(context).colorScheme.onSurface,
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  color: Theme.of(context).colorScheme.onSurface,
                                   fontWeight: FontWeight.w600,
                                 ),
                           ),
@@ -989,9 +959,7 @@ class _DeliveryTypeRow extends ConsumerWidget {
             }
 
             final updated = item.copyWith(selectedDeliveryType: type);
-            final success = await ref
-                .read(cartProvider.notifier)
-                .updateDeliveryType(updated);
+            final success = await ref.read(cartProvider.notifier).updateDeliveryType(updated);
 
             if (!context.mounted) return;
 
@@ -1003,16 +971,12 @@ class _DeliveryTypeRow extends ConsumerWidget {
                 elevation: 0,
                 backgroundColor: Colors.transparent,
                 content: Container(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(18.r),
                     border: Border.all(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .outlineVariant
-                          .withValues(alpha: 0.2),
+                      color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.2),
                     ),
                     boxShadow: [
                       BoxShadow(
@@ -1027,32 +991,21 @@ class _DeliveryTypeRow extends ConsumerWidget {
                       Container(
                         padding: EdgeInsets.all(8.w),
                         decoration: BoxDecoration(
-                          color: (isSuccess
-                                  ? Theme.of(context).colorScheme.primary
-                                  : Theme.of(context).colorScheme.error)
+                          color: (isSuccess ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.error)
                               .withValues(alpha: 0.12),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
-                          isSuccess
-                              ? Icons.swap_horiz_rounded
-                              : Icons.block_rounded,
-                          color: isSuccess
-                              ? Theme.of(context).colorScheme.primary
-                              : Theme.of(context).colorScheme.error,
+                          isSuccess ? Icons.swap_horiz_rounded : Icons.block_rounded,
+                          color: isSuccess ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.error,
                           size: 20.sp,
                         ),
                       ),
                       SizedBox(width: 12.w),
                       Expanded(
                         child: Text(
-                          isSuccess
-                              ? "Item moved to ${type.label} delivery"
-                              : "${type.label} delivery not available for this item",
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
-                              ?.copyWith(
+                          isSuccess ? "Item moved to ${type.label} delivery" : "${type.label} delivery not available for this item",
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                 color: Theme.of(context).colorScheme.onSurface,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -1069,30 +1022,21 @@ class _DeliveryTypeRow extends ConsumerWidget {
             duration: const Duration(milliseconds: 160),
             padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
             decoration: BoxDecoration(
-              color: isSelected
-                  ? type.color.withValues(alpha: 0.12)
-                  : theme.colorScheme.surfaceContainerHighest,
+              color: isSelected ? type.color.withValues(alpha: 0.12) : theme.colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(15.r),
               border: Border.all(
-                color:
-                    isSelected ? type.color : theme.colorScheme.outlineVariant,
+                color: isSelected ? type.color : theme.colorScheme.outlineVariant,
                 width: isSelected ? 1.5 : 1,
               ),
             ),
             child: Row(
               children: [
-                Icon(type.icon,
-                    size: 25.sp,
-                    color: isSelected
-                        ? type.color
-                        : theme.colorScheme.onSurfaceVariant),
+                Icon(type.icon, size: 25.sp, color: isSelected ? type.color : theme.colorScheme.onSurfaceVariant),
                 SizedBox(width: 3.w),
                 Text(
                   type.label,
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: isSelected
-                        ? type.color
-                        : theme.colorScheme.onSurfaceVariant,
+                    color: isSelected ? type.color : theme.colorScheme.onSurfaceVariant,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
@@ -1133,9 +1077,7 @@ class _CheckoutBar extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
         decoration: BoxDecoration(
           color: scheme.surface,
-          border: embedded
-              ? Border(top: BorderSide(color: scheme.outlineVariant))
-              : null,
+          border: embedded ? Border(top: BorderSide(color: scheme.outlineVariant)) : null,
         ),
         child: Row(
           children: [
@@ -1146,8 +1088,7 @@ class _CheckoutBar extends StatelessWidget {
                 Text('Total', style: theme.textTheme.bodySmall),
                 Text(
                   '₹${total.toStringAsFixed(2)}',
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.bold),
+                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -1164,8 +1105,7 @@ class _CheckoutBar extends StatelessWidget {
                   extra: products,
                 ),
                 style: ElevatedButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(25.r)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25.r)),
                   backgroundColor: scheme.primary,
                   foregroundColor: scheme.onPrimary,
                   minimumSize: Size(double.infinity, 44.h),

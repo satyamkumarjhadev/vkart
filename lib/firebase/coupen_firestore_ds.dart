@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:sure_wholesaler/core/constants/collections.dart';
 import 'package:sure_wholesaler/models/coupon_model.dart';
 
@@ -23,7 +24,7 @@ abstract class CouponFirestoreDs {
 }
 
 class CouponFirestoreDsImpl implements CouponFirestoreDs {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
   final String _collection = Collections.coupon;
 
   CollectionReference<Map<String, dynamic>> get _couponCollection =>

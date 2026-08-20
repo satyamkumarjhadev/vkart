@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sure_wholesaler/models/stock_alert_model.dart';
 
@@ -31,7 +32,7 @@ abstract class StockAlertRepository {
 }
 
 class StockAlertRepositoryImpl implements StockAlertRepository {
-  final FirebaseFirestore firestore = FirebaseFirestore.instance;
+  final FirebaseFirestore firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
 
   static const String _collection = 'stock_alerts';
 

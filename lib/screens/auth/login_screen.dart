@@ -386,7 +386,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() => _isLoading = true);
 
-    final mobile = _mobileController.text.trim();
+    var mobile = _mobileController.text.trim();
+    // Remove leading zero if present (e.g., 09876543210 -> 9876543210)
+    if (mobile.startsWith('0')) {
+      mobile = mobile.substring(1);
+    }
+    
     final fullNumber = '${AppConfig.phonePrefix}$mobile';
 
     try {

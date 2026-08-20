@@ -56,7 +56,7 @@ class BentoCampaignCard extends StatelessWidget with CampaignLayoutMixin {
                   flex: 3,
                   child: campaign.productsIds.isNotEmpty
                       ? buildProductItem(campaign.productsIds[0],
-                              width: double.infinity)
+                              width: double.infinity, heroSuffix: campaign.id)
                           .animate()
                           .fadeIn()
                           .slideY(begin: 0.1)
@@ -70,7 +70,7 @@ class BentoCampaignCard extends StatelessWidget with CampaignLayoutMixin {
                       Expanded(
                         child: campaign.productsIds.length > 1
                             ? buildProductItem(campaign.productsIds[1],
-                                    width: double.infinity)
+                                    width: double.infinity, heroSuffix: campaign.id)
                                 .animate(delay: 100.ms)
                                 .fadeIn()
                                 .slideX(begin: 0.1)
@@ -80,7 +80,7 @@ class BentoCampaignCard extends StatelessWidget with CampaignLayoutMixin {
                       Expanded(
                         child: campaign.productsIds.length > 2
                             ? buildProductItem(campaign.productsIds[2],
-                                    width: double.infinity)
+                                    width: double.infinity, heroSuffix: campaign.id)
                                 .animate(delay: 200.ms)
                                 .fadeIn()
                                 .slideX(begin: 0.1)

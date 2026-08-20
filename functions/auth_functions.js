@@ -13,6 +13,7 @@ exports.sendOTP = onCall(
   {
     region: "asia-south1",
     secrets: [MSG91_AUTH_KEY, MSG91_TEMPLATE_ID],
+    enforceAppCheck: false, // 👈 Add this to skip App Check
   },
   async (request) => {
     const phoneNumber = request.data.phoneNumber;
@@ -24,20 +25,30 @@ exports.sendOTP = onCall(
     const authKey = MSG91_AUTH_KEY.value();
     const templateId = MSG91_TEMPLATE_ID.value();
 
-    const url = `https://control.msg91.com/api/v5/otp?template_id=${templateId}&mobile=${phoneNumber}&authkey=${authKey}`;
+    // 🛡️ Robust Number Formatting: Ensure no double 91
+    let cleanPhone = phoneNumber;
+    if (cleanPhone.startsWith("91") && cleanPhone.length > 10) {
+      cleanPhone = cleanPhone.substring(2);
+    }
+
+    // 💡 MSG91 API v5 OTP URL
+    const url = `https://control.msg91.com/api/v5/otp?template_id=${templateId}&mobile=${cleanPhone}&authkey=${authKey}&country=91&otp_length=4`;
 
     try {
+      console.log(`Sending OTP to: ${cleanPhone} (Country: 91)`);
       const response = await fetch(url, { method: "GET" });
       const result = await response.json();
 
       if (result.type === "success") {
+        console.log(`MSG91 Success for ${phoneNumber}:`, result);
         return { success: true, message: "OTP sent successfully" };
       } else {
-        console.error("MSG91 Error:", result);
+        console.error("MSG91 Error Response:", result);
         throw new HttpsError("internal", result.message || "Failed to send OTP via MSG91");
       }
     } catch (error) {
       console.error("Error calling MSG91:", error);
+      if (error instanceof HttpsError) throw error;
       throw new HttpsError("internal", error.message || "An error occurred while sending OTP.");
     }
   }
@@ -50,6 +61,7 @@ exports.verifyOTP = onCall(
   {
     region: "asia-south1",
     secrets: [MSG91_AUTH_KEY],
+    enforceAppCheck: false, // 👈 Add this to skip App Check
   },
   async (request) => {
     const { phoneNumber, otp } = request.data;
@@ -59,6 +71,13 @@ exports.verifyOTP = onCall(
     }
 
     const authKey = MSG91_AUTH_KEY.value();
+
+    // Ensure phone number is E.164 compliant for Firebase Auth (+91...)
+    let firebasePhone = phoneNumber;
+    if (!firebasePhone.startsWith("+")) {
+      firebasePhone = "+" + firebasePhone;
+    }
+
     const url = `https://control.msg91.com/api/v5/otp/verify?otp=${otp}&mobile=${phoneNumber}&authkey=${authKey}`;
 
     try {
@@ -69,13 +88,13 @@ exports.verifyOTP = onCall(
         // OTP Verified! Now handle Firebase Auth
         let userRecord;
         try {
-          // Check if user exists by phone number
-          userRecord = await admin.auth().getUserByPhoneNumber(phoneNumber);
+          // Check if user exists by phone number (Use formatted number)
+          userRecord = await admin.auth().getUserByPhoneNumber(firebasePhone);
         } catch (error) {
           if (error.code === "auth/user-not-found") {
             // Create new user if not found
             userRecord = await admin.auth().createUser({
-              phoneNumber: phoneNumber,
+              phoneNumber: firebasePhone,
             });
           } else {
             throw error;

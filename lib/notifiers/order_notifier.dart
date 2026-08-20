@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -78,7 +79,7 @@ final ordersForSubscriptionProvider = StreamProvider.family<List<OrderModel>, St
   final uid = FirebaseAuth.instance.currentUser?.uid;
   if (uid == null) return const Stream.empty();
 
-  return FirebaseFirestore.instance
+  return FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store')
       .collection(Collections.orders)
       .where('subscriptionId', isEqualTo: subscriptionId)
       .where('userId', isEqualTo: uid)

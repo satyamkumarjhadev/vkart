@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sure_wholesaler/core/constants/collections.dart'; 
 import 'package:sure_wholesaler/models/coupon_model.dart';
@@ -87,7 +88,7 @@ class CouponDataPush {
     await Future.wait(
       coupons.map((coupon) async {
         debugPrint('Pushing coupon: ${coupon.code}');
-        await FirebaseFirestore.instance
+        await FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store')
             .collection(Collections.coupon)
             .doc(coupon.code)
             .set(coupon.toMap());
@@ -99,7 +100,7 @@ class CouponDataPush {
   /// Wipes all documents in the coupons collection.
   /// Use only in dev/testing — NOT in production.
   Future<void> clearCoupons() async {
-    final firestore = FirebaseFirestore.instance;
+    final firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
     final snap = await firestore.collection(Collections.coupon).get();
 
     const chunkSize = 400;

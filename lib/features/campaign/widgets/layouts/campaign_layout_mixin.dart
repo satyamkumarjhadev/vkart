@@ -181,7 +181,7 @@ mixin CampaignLayoutMixin {
     );
   }
 
-  Widget buildProductItem(String productId, {double? width}) {
+  Widget buildProductItem(String productId, {double? width, String? heroSuffix}) {
     return Consumer(
       builder: (context, ref, child) {
         final productAsync = ref.watch(productByIdStreamProvider(productId));
@@ -201,6 +201,7 @@ mixin CampaignLayoutMixin {
                 child: ProductCardWidget(
                   product: product,
                   layout: ProductCardLayout.grid,
+                  heroSuffix: heroSuffix,
                   onAddToCart: () {
                     final activeVariants = product.activePackVariants;
                     if (activeVariants.isEmpty) return;

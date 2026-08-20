@@ -285,6 +285,7 @@ class _ProductsGridState extends ConsumerState<ProductsGrid> {
 
         return ProductCardWidget(
           key: ValueKey(displayedProducts[index].id),
+          heroSuffix: 'grid',
           onTap: () {
             context.push('/product/${displayedProducts[index].id}',
                 extra: displayedProducts[index]);

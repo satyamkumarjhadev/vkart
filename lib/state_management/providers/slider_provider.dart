@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:sure_wholesaler/core/constants/app_status.dart';
 import 'package:sure_wholesaler/core/constants/collections.dart';
 import 'package:sure_wholesaler/models/slider_model.dart';
@@ -8,7 +9,7 @@ import 'package:sure_wholesaler/models/slider_model.dart';
 // सभी sliders लाने के लिए FutureProvider
 final imageSliderProvider = FutureProvider<List<SliderModel>>((ref) async {
   try {
-    final snapshot = await FirebaseFirestore.instance
+    final snapshot = await FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store')
         .collection(Collections.sliders)
         .orderBy('createdAt', descending: true)
         .get();

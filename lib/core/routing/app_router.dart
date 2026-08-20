@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sure_wholesaler/IntroductionScreen/onboarding_screen.dart';
@@ -495,7 +496,7 @@ class AppRouter {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return false;
 
-    final doc = await FirebaseFirestore.instance.collection(Collections.users).doc(user.uid).get();
+    final doc = await FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store').collection(Collections.users).doc(user.uid).get();
 
     if (!doc.exists) return false;
 

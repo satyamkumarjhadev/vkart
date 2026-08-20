@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sure_wholesaler/core/constants/app_status.dart';
@@ -20,7 +21,7 @@ class SubscriptionFirestoreDsImpl implements SubscriptionFirestoreDs {
   SubscriptionFirestoreDsImpl({
     FirebaseFirestore? db,
     FirebaseAuth? auth,
-  })  : _db = db ?? FirebaseFirestore.instance,
+  })  : _db = db ?? FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store'),
         _auth = auth ?? FirebaseAuth.instance;
 
   CollectionReference get _col => _db.collection(Collections.subscriptions);
