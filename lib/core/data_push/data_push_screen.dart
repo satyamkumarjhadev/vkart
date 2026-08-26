@@ -8,7 +8,6 @@ import 'package:sure_wholesaler/core/data_push/product_data_push.dart';
 import 'package:sure_wholesaler/core/data_push/pushandcleardata.dart';
 import 'package:sure_wholesaler/core/data_push/slider_data_push.dart';
 import 'package:sure_wholesaler/core/data_push/stock_alert_data_push.dart';
-import 'package:sure_wholesaler/core/data_push/wallet_credit_data_push.dart';
 import 'package:sure_wholesaler/core/data_push/warehouse_data_push.dart';
 
 class DataPushScreen extends StatefulWidget {
@@ -90,10 +89,6 @@ class _DataPushScreenState extends State<DataPushScreen> {
         _log('Pushing stock alerts...');
         await StockAlertDataPush().pushStockAlerts();
         _log('Stock alerts done', type: _LogType.success);
-
-        _log('Pushing wallet credit data...');
-        await WalletCreditDataPush().pushData();
-        _log('Wallet credit data done', type: _LogType.success);
       });
 
   Future<void> _clearAll() => _runWithGuard(() async {
@@ -113,7 +108,7 @@ class _DataPushScreenState extends State<DataPushScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Data Push (Admin)'),
-        backgroundColor: Colors.indigo,
+        backgroundColor: Colors.deepOrange,
         foregroundColor: Colors.white,
       ),
       body: Column(
@@ -139,7 +134,7 @@ class _DataPushScreenState extends State<DataPushScreen> {
                     style: const TextStyle(fontSize: 16),
                   ),
                   style: FilledButton.styleFrom(
-                    backgroundColor: Colors.indigo,
+                    backgroundColor: Colors.deepOrange,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                 ),
@@ -218,46 +213,6 @@ class _DataPushScreenState extends State<DataPushScreen> {
                         onTap: () => _runWithGuard(() async {
                           _log('Pushing coupons...');
                           await CouponDataPush().pushCoupons();
-                        }),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _SectionButton(
-                        label: 'Sliders',
-                        icon: Icons.slideshow_outlined,
-                        disabled: _isRunning,
-                        onTap: () => _runWithGuard(() async {
-                          _log('Pushing sliders...');
-                          await SliderDataPush().pushData();
-                        }),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _SectionButton(
-                        label: 'Stock Alerts',
-                        icon: Icons.warning_amber_outlined,
-                        disabled: _isRunning,
-                        onTap: () => _runWithGuard(() async {
-                          _log('Pushing stock alerts...');
-                          await StockAlertDataPush().pushStockAlerts();
-                        }),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _SectionButton(
-                        label: 'Wallet Credits',
-                        icon: Icons.account_balance_wallet_outlined,
-                        disabled: _isRunning,
-                        onTap: () => _runWithGuard(() async {
-                          _log('Pushing wallet credit data...');
-                          await WalletCreditDataPush().pushData();
                         }),
                       ),
                     ),

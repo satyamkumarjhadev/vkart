@@ -120,7 +120,8 @@ class RepeatScheduleCard extends StatelessWidget {
                 // Time highlight
                 Row(
                   children: [
-                    const Icon(Icons.access_time, size: 14, color: AppColors.grey500),
+                    const Icon(Icons.access_time,
+                        size: 14, color: AppColors.grey500),
                     const SizedBox(width: 4),
                     Text(
                       time,

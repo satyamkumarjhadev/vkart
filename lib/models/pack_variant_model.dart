@@ -1,3 +1,5 @@
+export 'package:sure_wholesaler/models/delivery_model.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:sure_wholesaler/generics/generic_firestore.dart';
 import 'package:sure_wholesaler/models/delivery_model.dart';
@@ -7,18 +9,28 @@ import 'package:sure_wholesaler/models/inventory_model.dart';
 class PricingTier {
   final int minQty;
   final double price;
+  final String? label;
 
-  const PricingTier({required this.minQty, required this.price});
+  const PricingTier({required this.minQty, required this.price, this.label});
 
   factory PricingTier.fromMap(Map<String, dynamic> map) => PricingTier(
-        minQty: (map['minQty'] as num? ?? 1).toInt(),
-        price: (map['price'] as num? ?? 0.0).toDouble(),
-      );
+    label: map['label'] ?? map['tierName'] ?? map['name'],
+    minQty: (map['minQuantity'] ?? map['minQty'] ?? 1) is num
+        ? (map['minQuantity'] ?? map['minQty']).toInt()
+        : int.tryParse((map['minQuantity'] ?? map['minQty'] ?? '1').toString()) ?? 1,
+    price: (map['pricePerUnit'] ?? map['price'] ?? 0.0) is num
+        ? (map['pricePerUnit'] ?? map['price']).toDouble()
+        : double.tryParse((map['pricePerUnit'] ?? map['price'] ?? '0.0').toString()) ?? 0.0,
+  );
 
-  Map<String, dynamic> toMap() => {'minQty': minQty, 'price': price};
+  Map<String, dynamic> toMap() => {
+    'minQty': minQty,
+    'price': price,
+    if (label != null) 'label': label,
+  };
 
   @override
-  String toString() => 'PricingTier(minQty: $minQty, price: $price)';
+  String toString() => 'PricingTier(label: $label, minQty: $minQty, price: $price)';
 }
 
 class PackVariant implements FirestoreModel {
@@ -99,23 +111,23 @@ class PackVariant implements FirestoreModel {
   });
 
   factory PackVariant.placeholder(String productId) => PackVariant(
-        id: '',
-        productId: productId,
-        sku: '',
-        attributes: const {},
-        imageUrls: const [],
-        mrp: 0.0,
-        pricingTiers: const [],
-        moq: 1,
-        weight: 0.0,
-        weightUnit: 'g',
-        packSize: 1,
-        inventory: null,
-        price: 0.0,
-        stock: 0,
-        minStockAlert: 0,
-        isActive: false,
-      );
+    id: '',
+    productId: productId,
+    sku: '',
+    attributes: const {},
+    imageUrls: const [],
+    mrp: 0.0,
+    pricingTiers: const [],
+    moq: 1,
+    weight: 0.0,
+    weightUnit: 'g',
+    packSize: 1,
+    inventory: null,
+    price: 0.0,
+    stock: 0,
+    minStockAlert: 0,
+    isActive: false,
+  );
 
   /* -------------------------------------------------------------------------- */
   /*                              PRICING HELPERS                               */
@@ -180,30 +192,52 @@ class PackVariant implements FirestoreModel {
   /* -------------------------------------------------------------------------- */
 
   factory PackVariant.fromMap(Map<String, dynamic> map, {String? productId}) {
+    final rawPackSize = map['packSize'] ?? map['packQuantity'];
+
     return PackVariant(
       inventory: map['inventory'],
       id: map['id'] as String? ?? '',
       productId: productId ?? map['productId'] as String? ?? '',
       sku: map['sku'] as String? ?? '',
-      attributes: map['attributes'] != null
-          ? Map<String, String>.from(
-              (map['attributes'] as Map).map(
+      attributes: () {
+        Map<String, String> attrs = map['attributes'] != null
+            ? Map<String, String>.from(
+          (map['attributes'] as Map).map(
                 (k, v) => MapEntry(k.toString(), v.toString()),
-              ),
-            )
-          : const {},
+          ),
+        )
+            : {};
+        if (attrs.isEmpty && rawPackSize is String && rawPackSize.isNotEmpty && int.tryParse(rawPackSize) == null) {
+          attrs = {'Size': rawPackSize};
+        }
+        return attrs;
+      }(),
       imageUrls: List<String>.from(map['imageUrls'] ?? []),
-      price: (map['price'] as num? ?? 0.0).toDouble(),
-      mrp: (map['mrp'] as num?)?.toDouble(),
+      price: (map['sellingPrice'] ?? map['price'] ?? 0.0) is num
+          ? (map['sellingPrice'] ?? map['price']).toDouble()
+          : double.tryParse((map['sellingPrice'] ?? map['price'] ?? '0.0').toString()) ?? 0.0,
+      mrp: (map['mrp'] ?? 0.0) is num
+          ? (map['mrp']).toDouble()
+          : double.tryParse((map['mrp'] ?? '0.0').toString()) ?? 0.0,
       pricingTiers: map['pricingTiers'] != null
           ? (map['pricingTiers'] as List)
-              .map((e) => PricingTier.fromMap(Map<String, dynamic>.from(e)))
-              .toList()
+          .map((e) => PricingTier.fromMap(Map<String, dynamic>.from(e)))
+          .toList()
           : const [],
       moq: (map['moq'] as num?)?.toInt() ?? 1,
       weight: (map['weight'] as num?)?.toDouble(),
       weightUnit: map['weightUnit'] as String? ?? 'g',
-      packSize: (map['packSize'] as num?)?.toInt() ?? 1,
+      packSize: () {
+        if (rawPackSize is int) return rawPackSize;
+        if (rawPackSize is num) return rawPackSize.toInt();
+        if (rawPackSize is String) {
+          final p = int.tryParse(rawPackSize);
+          if (p != null) return p;
+          final match = RegExp(r'(\d+)').firstMatch(rawPackSize);
+          if (match != null) return int.tryParse(match.group(1)!) ?? 0;
+        }
+        return 1;
+      }(),
       stock: (map['stock'] as num?)?.toInt() ?? 0,
       minStockAlert: (map['minStockAlert'] as num?)?.toInt() ?? 0,
       expiryDate: map['expiryDate'] as String?,

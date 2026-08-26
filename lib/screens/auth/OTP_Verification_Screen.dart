@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pinput/pinput.dart';
 import 'package:sure_wholesaler/core/constants/app_constants.dart';
@@ -117,7 +116,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
                 color: scheme.primary.withValues(alpha: 0.05),
               ),
             ),
-          ).animate().fadeIn(duration: 800.ms).scale(),
+          ),
           Positioned(
             bottom: 100.h,
             right: -80.w,
@@ -129,7 +128,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
                 color: scheme.secondary.withValues(alpha: 0.05),
               ),
             ),
-          ).animate().fadeIn(duration: 800.ms, delay: 200.ms).scale(),
+          ),
 
           SafeArea(
             child: Column(
@@ -155,7 +154,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
                               fontWeight: FontWeight.w900,
                               letterSpacing: -1,
                             ),
-                          ).animate().fadeIn(delay: 200.ms),
+                          ),
 
                           SizedBox(height: 12.h),
 
@@ -177,7 +176,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
                                 ),
                               ],
                             ),
-                          ).animate().fadeIn(delay: 300.ms),
+                          ),
 
                           SizedBox(height: 48.h),
 
@@ -239,16 +238,16 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
                                         : const Text("Verify & Proceed",
                                             style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, letterSpacing: 0.5)),
                                   ),
-                                ).animate().fadeIn(delay: 600.ms).shimmer(delay: 2.seconds),
+                                ),
                               ],
                             ),
-                          ).animate().fadeIn(delay: 500.ms).slideY(begin: 0.1),
+                          ),
 
                           SizedBox(height: 32.h),
 
                           // Resend Logic
                           AnimatedSwitcher(
-                            duration: 300.ms,
+                            duration: const Duration(milliseconds: 300),
                             child: _canResend
                                 ? TextButton.icon(
                                     onPressed: _isLoading ? null : _resendOTP,
@@ -272,7 +271,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
                                           height: 14.w,
                                           child: CircularProgressIndicator(
                                             strokeWidth: 2,
-                                            value: _secondsRemaining / 50,
+                                            value: _secondsRemaining / 60,
                                             color: scheme.primary.withValues(alpha: 0.5),
                                           ),
                                         ),
@@ -287,7 +286,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
                                       ],
                                     ),
                                   ),
-                          ).animate().fadeIn(delay: 800.ms),
+                          ),
                         ],
                       ),
                     ),

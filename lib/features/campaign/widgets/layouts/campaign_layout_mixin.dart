@@ -10,6 +10,7 @@ import '../../../../models/delivery_model.dart';
 import '../../../../notifiers/cart_notifier.dart';
 import '../../../../notifiers/product_notifier.dart';
 import '../../../../widgets/Product_Card_Widget.dart';
+import '../../../../widgets/app_shimmer.dart';
 import '../../models/campaign_model.dart';
 
 mixin CampaignLayoutMixin {
@@ -149,7 +150,7 @@ mixin CampaignLayoutMixin {
                     campaign.subtitle!,
                     style: TextStyle(
                       fontSize: 12.sp,
-                      color: style.subtitleColor,
+                      color: style.subtitleColor.withValues(alpha: 0.7),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -181,7 +182,7 @@ mixin CampaignLayoutMixin {
     );
   }
 
-  Widget buildProductItem(String productId, {double? width, String? heroSuffix}) {
+  Widget buildProductItem(String productId, {double? width}) {
     return Consumer(
       builder: (context, ref, child) {
         final productAsync = ref.watch(productByIdStreamProvider(productId));
@@ -201,7 +202,6 @@ mixin CampaignLayoutMixin {
                 child: ProductCardWidget(
                   product: product,
                   layout: ProductCardLayout.grid,
-                  heroSuffix: heroSuffix,
                   onAddToCart: () {
                     final activeVariants = product.activePackVariants;
                     if (activeVariants.isEmpty) return;
@@ -243,53 +243,9 @@ mixin CampaignLayoutMixin {
   Widget buildShimmerLoading({double width = 160}) {
     return Padding(
       padding: EdgeInsets.only(right: 8.w),
-      child: Container(
+      child: AppShimmer.productSkeleton(
         width: width.w,
         height: ProductCardWidget.gridHeight,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.2),
-          borderRadius: BorderRadius.circular(12.r),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.vertical(top: Radius.circular(12.r)),
-              child: Container(
-                height: 140.h,
-                color: Colors.white.withValues(alpha: 0.2),
-                child: const Center(
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.all(8.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    height: 12.h,
-                    width: (width * 0.6).w,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(4.r),
-                    ),
-                  ),
-                  SizedBox(height: 6.h),
-                  Container(
-                    height: 12.h,
-                    width: (width * 0.4).w,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(4.r),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

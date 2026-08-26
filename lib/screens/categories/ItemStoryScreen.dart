@@ -40,7 +40,7 @@ class _ItemStoryScreenState extends ConsumerState<ItemStoryScreen> {
 
     final storiesAsync = ref.watch(storiesByCategoryProvider(widget.docId));
 
-    return Scaffold( 
+    return Scaffold(
       body: storiesAsync.when(
         loading: () => const Center(
           child: AppLoader(color: AppColors.onBrand),
@@ -185,4 +185,3 @@ class _ItemStoryScreenState extends ConsumerState<ItemStoryScreen> {
     }
   }
 }
-

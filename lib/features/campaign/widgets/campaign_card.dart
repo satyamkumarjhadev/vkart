@@ -37,14 +37,12 @@ class CampaignCard extends ConsumerWidget {
       case CampaignLayout.story:
         return StoryCampaignCard(campaign: campaign);
 
-      case CampaignLayout.coupon:
+      case CampaignLayout.image:
         return CouponCampaignCard(campaign: campaign);
 
       case CampaignLayout.countdown:
         return CountdownCampaignCard(campaign: campaign);
 
-      case CampaignLayout.image:
-        return ImageCampaignCard(campaign: campaign);
 
       default:
         return HeroCampaignCard(campaign: campaign);

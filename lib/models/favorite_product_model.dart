@@ -25,6 +25,7 @@ class FavoriteProductsModel implements FirestoreModel {
     );
   }
 
+  @override
   Map<String, dynamic> toMap() {
     return {
       'productIds': productIds,

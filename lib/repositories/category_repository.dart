@@ -44,8 +44,6 @@ class CategoryRepositoryImpl implements CategoryRepository {
       throw Exception('Failed to get categories: $e');
     }
   }
-  
-
 
   @override
   Stream<CategoryModel?> getCategoryById(String categoryId) {
@@ -59,7 +57,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
       throw Exception('Failed to get category by ID: $e');
     }
   }
-  
+
   @override
   Stream<List<CategoryModel>> getCategoriesWhere({
     required String field,
@@ -68,22 +66,22 @@ class CategoryRepositoryImpl implements CategoryRepository {
     try {
       return _firestoreDs.getCategoriesWhere(field: field, value: value).map(
             (dataList) => dataList
-                .map(
-                    (map) => CategoryModel.fromMap(map, map['docId'] as String?))
+                .map((map) =>
+                    CategoryModel.fromMap(map, map['docId'] as String?))
                 .toList(),
           );
     } catch (e) {
       throw Exception('Failed to get filtered categories: $e');
     }
   }
-  
+
   @override
   Stream<List<CategoryModel>> watchCategories() {
     try {
       return _firestoreDs.watchCategories().map(
             (dataList) => dataList
-                .map(
-                    (map) => CategoryModel.fromMap(map, map['docId'] as String?))
+                .map((map) =>
+                    CategoryModel.fromMap(map, map['docId'] as String?))
                 .toList(),
           );
     } catch (e) {
@@ -95,15 +93,15 @@ class CategoryRepositoryImpl implements CategoryRepository {
   Stream<CategoryModel?> watchCategoryById(String categoryId) {
     try {
       return _firestoreDs.watchCategoryById(categoryId).map(
-            (data) =>
-                data != null
-                    ? CategoryModel.fromMap(data, data['docId'] as String?)
-                    : null,
+            (data) => data != null
+                ? CategoryModel.fromMap(data, data['docId'] as String?)
+                : null,
           );
     } catch (e) {
       throw Exception('Failed to watch category: $e');
     }
   }
+
   @override
   Stream<List<CategoryModel>> searchCategories(String query) {
     try {
@@ -118,7 +116,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
       throw Exception('Failed to search categories: $e');
     }
   }
-  
+
   @override
   Stream<List<CategoryModel>> getActiveCategories() {
     try {
@@ -133,5 +131,4 @@ class CategoryRepositoryImpl implements CategoryRepository {
       throw Exception('Failed to get active categories: $e');
     }
   }
-  
 }

@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:sure_wholesaler/features/campaign/models/campaign_model.dart';
 import 'package:sure_wholesaler/features/campaign/widgets/layouts/campaign_layout_mixin.dart';
-import 'package:sure_wholesaler/widgets/image_builder.dart';
 
 import '../../../../widgets/Product_Card_Widget.dart';
 
@@ -41,13 +39,12 @@ class HeroCampaignCard extends StatelessWidget with CampaignLayoutMixin {
               if (style.backgroundImage.isNotEmpty)
                 Stack(
                   children: [
-                    ImageBuilder(
-                      url: style.backgroundImage,
+                    Image.network(
+                      style.backgroundImage,
                       height: 180.h,
                       width: double.infinity,
                       fit: BoxFit.cover,
-                      memCacheHeight: (180.h * 2).toInt(),
-                    ).animate().fadeIn(duration: 600.ms),
+                    ),
                     Container(
                       height: 180.h,
                       decoration: BoxDecoration(
@@ -76,7 +73,7 @@ class HeroCampaignCard extends StatelessWidget with CampaignLayoutMixin {
                               fontWeight: FontWeight.w900,
                               letterSpacing: -0.5,
                             ),
-                          ).animate().slideX(begin: -0.2, duration: 400.ms),
+                          ),
                           if (campaign.subtitle != null)
                             Text(
                               campaign.subtitle!,
@@ -85,7 +82,7 @@ class HeroCampaignCard extends StatelessWidget with CampaignLayoutMixin {
                                 fontSize: 14.sp,
                                 fontWeight: FontWeight.w500,
                               ),
-                            ).animate().fadeIn(delay: 200.ms),
+                            ),
                         ],
                       ),
                     ),
@@ -103,17 +100,15 @@ class HeroCampaignCard extends StatelessWidget with CampaignLayoutMixin {
                       scrollDirection: Axis.horizontal,
                       physics: const BouncingScrollPhysics(),
                       itemCount: campaign.productsIds.length,
-                      itemBuilder: (context, index) => buildProductItem(campaign.productsIds[index], heroSuffix: campaign.id)
-                          .animate(delay: (index * 100).ms)
-                          .fadeIn()
-                          .slideX(begin: 0.1),
+                      itemBuilder: (context, index) =>
+                          buildProductItem(campaign.productsIds[index]),
                     ),
                   ),
                 ),
               _buildActionFooter(context, style),
             ],
           ),
-        ).animate().fadeIn().scale(begin: const Offset(0.98, 0.98)),
+        ),
       ],
     );
   }
@@ -140,7 +135,8 @@ class HeroCampaignCard extends StatelessWidget with CampaignLayoutMixin {
               ),
             ),
             SizedBox(width: 8.w),
-            Icon(Icons.arrow_forward_rounded, color: style.titleColor, size: 18.sp),
+            Icon(Icons.arrow_forward_rounded,
+                color: style.titleColor, size: 18.sp),
           ],
         ),
       ),

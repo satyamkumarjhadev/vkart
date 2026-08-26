@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:sure_wholesaler/features/campaign/models/campaign_model.dart';
 import 'package:sure_wholesaler/features/campaign/widgets/layouts/campaign_layout_mixin.dart';
@@ -56,10 +55,7 @@ class BentoCampaignCard extends StatelessWidget with CampaignLayoutMixin {
                   flex: 3,
                   child: campaign.productsIds.isNotEmpty
                       ? buildProductItem(campaign.productsIds[0],
-                              width: double.infinity, heroSuffix: campaign.id)
-                          .animate()
-                          .fadeIn()
-                          .slideY(begin: 0.1)
+                              width: double.infinity)
                       : _buildPlaceholder(),
                 ),
                 SizedBox(width: 10.w),
@@ -70,20 +66,14 @@ class BentoCampaignCard extends StatelessWidget with CampaignLayoutMixin {
                       Expanded(
                         child: campaign.productsIds.length > 1
                             ? buildProductItem(campaign.productsIds[1],
-                                    width: double.infinity, heroSuffix: campaign.id)
-                                .animate(delay: 100.ms)
-                                .fadeIn()
-                                .slideX(begin: 0.1)
+                                    width: double.infinity)
                             : _buildPlaceholder(),
                       ),
                       SizedBox(height: 10.h),
                       Expanded(
                         child: campaign.productsIds.length > 2
                             ? buildProductItem(campaign.productsIds[2],
-                                    width: double.infinity, heroSuffix: campaign.id)
-                                .animate(delay: 200.ms)
-                                .fadeIn()
-                                .slideX(begin: 0.1)
+                                    width: double.infinity)
                             : _buildPlaceholder(),
                       ),
                     ],
@@ -94,7 +84,7 @@ class BentoCampaignCard extends StatelessWidget with CampaignLayoutMixin {
           ),
         ],
       ),
-    ).animate().fadeIn();
+    );
   }
 
   Widget _buildPlaceholder() {

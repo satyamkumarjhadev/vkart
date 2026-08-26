@@ -1,14 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
-import 'package:sure_wholesaler/core/constants/collections.dart'; 
+import 'package:sure_wholesaler/core/constants/collections.dart';
 import 'package:sure_wholesaler/core/data_push/catalog_seed_data.dart';
 
 class InventoryDataPush {
   final FirebaseFirestore _firestore;
 
   InventoryDataPush({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
+      : _firestore = firestore ?? FirebaseFirestore.instance;
 
   Future<void> pushInventories() async {
     await clearInventories();

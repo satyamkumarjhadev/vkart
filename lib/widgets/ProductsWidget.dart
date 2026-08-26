@@ -4,7 +4,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:sure_wholesaler/models/cart_model.dart';
-import 'package:sure_wholesaler/models/delivery_model.dart';
 import 'package:sure_wholesaler/models/pack_variant_model.dart';
 import 'package:sure_wholesaler/notifiers/cart_notifier.dart';
 
@@ -163,11 +162,11 @@ class _ProductsWidgetState extends ConsumerState<ProductsWidget> {
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 16,
-                      childAspectRatio: 0.7,
+                        SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 4,
+                      crossAxisSpacing: 8.w,
+                      mainAxisSpacing: 12.h,
+                      childAspectRatio: ProductCardWidget.gridWidth / ProductCardWidget.gridHeight,
                     ),
                     itemCount: displayedProducts.length,
                     itemBuilder: (_, index) {

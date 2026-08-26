@@ -1,6 +1,11 @@
+import 'dart:convert';
+import 'dart:math';
 import 'package:geocoding/geocoding.dart' as geocoding;
+import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:sure_wholesaler/utils/location_base_classes/location_utils.dart';
+import 'package:http/http.dart' as http;
+import 'package:sure_wholesaler/core/constants/app_credentials.dart';
+import 'package:sure_wholesaler/utils/location_base_classes/road_distance_service.dart';
 
 /// Result of geocoding operation
 class GeocodingResult {
@@ -40,9 +45,9 @@ class GeocodingService {
   factory GeocodingService() => _instance;
   GeocodingService._internal();
 
-  Stream<GeocodingResult> watchAddressToCoordinates(String address) {
-    return Stream.fromFuture(addressToCoordinates(address));
-  }
+  // Stream<GeocodingResult> watchAddressToCoordinates(String address) {
+  //   return Stream.fromFuture(RoadDistanceService.addressToCoordinates(address));
+  // }
 
   Stream<GeocodingResult> watchCoordinatesToAddress(LatLng coordinates) {
     return Stream.fromFuture(coordinatesToAddress(coordinates));
@@ -54,8 +59,17 @@ class GeocodingService {
 
   Stream<double?> watchRoadDistanceBetweenCoordinates(
       LatLng origin, LatLng destination) {
-    return Stream.fromFuture(
-        roadDistanceBetweenCoordinates(origin, destination));
+    return Stream.fromFuture(() async {
+      final roadDistance = await RoadDistanceService.distanceBetweenCoordinates(
+        origin.latitude,
+        origin.longitude,
+        destination.latitude,
+        destination.longitude,
+      );
+      return roadDistance ??
+          Geolocator.distanceBetween(origin.latitude, origin.longitude,
+              destination.latitude, destination.longitude);
+    }());
   }
 
   /// Convert coordinates to address using geocoding package
@@ -112,20 +126,20 @@ class GeocodingService {
     }
   }
 
-  /// Batch geocode multiple addresses
-  Future<List<GeocodingResult>> batchGeocode(List<String> addresses) async {
-    final results = <GeocodingResult>[];
+  // /// Batch geocode multiple addresses
+  // Future<List<GeocodingResult>> batchGeocode(List<String> addresses) async {
+  //   final results = <GeocodingResult>[];
 
-    for (final address in addresses) {
-      final result = await addressToCoordinates(address);
-      results.add(result);
+  //   for (final address in addresses) {
+  //     final result = await RoadDistanceService.addressToCoordinates(address);
+  //     results.add(result);
 
-      // Add small delay to avoid rate limiting
-      await Future.delayed(const Duration(milliseconds: 100));
-    }
+  //     // Add small delay to avoid rate limiting
+  //     await Future.delayed(const Duration(milliseconds: 100));
+  //   }
 
-    return results;
-  }
+  //   return results;
+  // }
 
   /// Format address from placemark
   String _formatAddressFromPlacemark(geocoding.Placemark place) {
@@ -162,59 +176,5 @@ class GeocodingService {
         coordinates.latitude <= 90 &&
         coordinates.longitude >= -180 &&
         coordinates.longitude <= 180;
-  }
-
-  /// Convert address to coordinates using geocoding package.
-  Future<GeocodingResult> addressToCoordinates(String address) async {
-    try {
-      if (address.trim().isEmpty) {
-        return GeocodingResult.failure('Address cannot be empty');
-      }
-
-      final locations = await geocoding.locationFromAddress(address.trim());
-
-      if (locations.isNotEmpty) {
-        final location = locations.first;
-        final latLng = LatLng(location.latitude, location.longitude);
-
-        final placemarks = await geocoding.placemarkFromCoordinates(
-          location.latitude,
-          location.longitude,
-        );
-
-        String formattedAddress = address;
-        if (placemarks.isNotEmpty) {
-          formattedAddress = _formatAddressFromPlacemark(placemarks.first);
-        }
-
-        return GeocodingResult.success(latLng, formattedAddress);
-      } else {
-        return GeocodingResult.failure('Location not found: $address');
-      }
-    } catch (e) {
-      return GeocodingResult.failure('Geocoding error: $e');
-    }
-  }
-
-  /// Calculate straight-line distance in meters between two coordinates.
-  Future<double?> roadDistanceBetweenCoordinates(
-      LatLng origin, LatLng destination) async {
-    return LocationUtils.distanceBetweenCoordinates(
-      origin.latitude,
-      origin.longitude,
-      destination.latitude,
-      destination.longitude,
-    );
-  }
-}
-
-// Backwards-compatible aliases (old names kept for callers that still use them)
-extension GeocodingServiceAliases on GeocodingService {
-  Stream<double?> watchDistanceBetweenCoordinates(LatLng origin, LatLng dest) {
-    return watchRoadDistanceBetweenCoordinates(origin, dest);
-  }
-
-  Future<double?> distanceBetweenCoordinates(LatLng origin, LatLng dest) {
-    return roadDistanceBetweenCoordinates(origin, dest);
   }
 }

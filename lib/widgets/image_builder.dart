@@ -1,5 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:fade_shimmer/fade_shimmer.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:sure_wholesaler/utils/image_url_utils.dart';
 import 'package:sure_wholesaler/widgets/app_loader.dart';
 
 /// Drop-in replacement for the old ImageBuilder.
@@ -20,13 +23,10 @@ class ImageBuilder extends StatelessWidget {
 
   final double? width;
   final double? height;
-  final int? memCacheWidth;
-  final int? memCacheHeight;
   final BoxFit fit;
   final double borderRadius;
   final Widget? placeholder;
   final Widget? errorWidget;
-  final FilterQuality filterQuality; // New field
 
   const ImageBuilder({
     super.key,
@@ -35,25 +35,18 @@ class ImageBuilder extends StatelessWidget {
     this.image,
     this.width,
     this.height,
-    this.memCacheWidth,
-    this.memCacheHeight,
     this.fit = BoxFit.cover,
     this.borderRadius = 0,
     this.placeholder,
     this.errorWidget,
-    this.filterQuality = FilterQuality.low, // Default to low for performance
-  }) : assert(
-          url != null || imageProvider != null || image != null,
-          'Provide url, imageProvider, or image.',
-        );
+  });
 
   // ── helpers ────────────────────────────────────────────────────────────────
 
   String? get _resolvedUrl {
-    if (url != null) return url;
-    final src = image;
-    if (src is NetworkImage) return src.url;
-    return null;
+    final candidate =
+        url ?? (image is NetworkImage ? (image as NetworkImage).url : null);
+    return sanitizeImageUrl(candidate);
   }
 
   ImageProvider? get _resolvedProvider {
@@ -80,20 +73,20 @@ class ImageBuilder extends StatelessWidget {
         imageUrl: networkUrl,
         width: width,
         height: height,
-        memCacheWidth: memCacheWidth,
-        memCacheHeight: memCacheHeight,
         fit: fit,
-        filterQuality: filterQuality,
+        // Adding a short fade-in for premium feel
+        fadeInDuration: const Duration(milliseconds: 300),
         placeholder: (_, __) =>
             placeholder ??
             Container(
               width: width,
               height: height,
-              color: scheme.surfaceContainerHighest,
+              color: scheme.surfaceContainerHighest.withValues(alpha: 0.3),
               child: Center(
                 child: AppLoader(
+                  size: 20,
                   strokeWidth: 2,
-                  color: scheme.primary,
+                  color: scheme.primary.withValues(alpha: 0.5),
                 ),
               ),
             ),
@@ -102,8 +95,14 @@ class ImageBuilder extends StatelessWidget {
             Container(
               width: width,
               height: height,
-              color: scheme.errorContainer,
-              child: Icon(Icons.broken_image_outlined, color: scheme.onErrorContainer),
+              color: scheme.surfaceContainerHighest.withValues(alpha: 0.3),
+              child: Center(
+                child: Icon(
+                  Icons.image_not_supported_outlined,
+                  size: (width != null && width! < 50) ? 16.sp : 24.sp,
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.4),
+                ),
+              ),
             ),
       );
     } else if (provider != null) {
@@ -113,17 +112,15 @@ class ImageBuilder extends StatelessWidget {
         width: width,
         height: height,
         fit: fit,
-        filterQuality: filterQuality,
         loadingBuilder: (_, child, progress) {
           if (progress == null) return child;
           return placeholder ??
-              Container(
-                width: width,
-                height: height,
-                color: scheme.surfaceContainerHighest,
-                child: const Center(
-                  child: AppLoader(strokeWidth: 2),
-                ),
+              FadeShimmer(
+                height: height!,
+                width: width!,
+                radius: 4,
+                highlightColor: Color(0xffF9F9FB),
+                baseColor: Color(0xffE6E8EB),
               );
         },
         errorBuilder: (_, __, ___) =>
@@ -132,11 +129,20 @@ class ImageBuilder extends StatelessWidget {
               width: width,
               height: height,
               color: scheme.errorContainer,
-              child: Icon(Icons.broken_image_outlined, color: scheme.onErrorContainer),
+              child: Icon(Icons.broken_image_outlined,
+                  color: scheme.onErrorContainer),
             ),
       );
     } else {
-      child = const SizedBox.shrink();
+      // ── fallback for no source ──────────────────────────────────────────
+      child = errorWidget ??
+          Container(
+            width: width,
+            height: height,
+            color: scheme.surfaceContainerHighest,
+            child: Icon(Icons.image_not_supported_outlined,
+                color: scheme.onSurfaceVariant),
+          );
     }
 
     // When no explicit dimensions are given, expand to fill the bounded parent.

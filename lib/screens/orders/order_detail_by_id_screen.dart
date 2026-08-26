@@ -68,4 +68,3 @@ class OrderDetailByIdScreen extends ConsumerWidget {
     );
   }
 }
-

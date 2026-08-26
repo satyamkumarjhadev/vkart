@@ -12,9 +12,8 @@ final stockAlertRepositoryProvider = Provider<StockAlertRepository>((ref) {
 });
 
 // ─── User's Stock Alerts (list screen) ───
-final userStockAlertsProvider =
-    StateNotifierProvider<UserStockAlertsNotifier, AsyncValue<List<StockAlertModel>>>(
-        (ref) {
+final userStockAlertsProvider = StateNotifierProvider<UserStockAlertsNotifier,
+    AsyncValue<List<StockAlertModel>>>((ref) {
   final repository = ref.read(stockAlertRepositoryProvider);
   return UserStockAlertsNotifier(repository);
 });

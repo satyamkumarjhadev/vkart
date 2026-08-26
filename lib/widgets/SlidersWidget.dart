@@ -1,5 +1,5 @@
+
 import 'dart:async';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -11,11 +11,10 @@ import 'package:sure_wholesaler/core/routing/app_routes.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:url_launcher/url_launcher.dart';
-
 import 'package:sure_wholesaler/state_management/providers/slider_provider.dart';
 import 'package:sure_wholesaler/widgets/ProductsWidget.dart';
 import '../models/slider_model.dart';
-import 'package:sure_wholesaler/widgets/app_loader.dart';
+import 'image_builder.dart';
 
 class SliderWidget extends ConsumerStatefulWidget {
   const SliderWidget({super.key});
@@ -29,7 +28,7 @@ class _SliderWidgetState extends ConsumerState<SliderWidget> {
   int _currentPage = 0;
   Timer? _timer;
 
-  final double sliderHeight = 150.h;  
+  final double sliderHeight = 200.h;
 
   @override
   void initState() {
@@ -66,7 +65,9 @@ class _SliderWidgetState extends ConsumerState<SliderWidget> {
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
-      margin: EdgeInsets.symmetric(horizontal: 4.w),
+      margin: EdgeInsets.symmetric(
+        horizontal: 4.w,
+      ),
       height: 8.h,
       width: isActive ? 24.w : 8.w,
       decoration: BoxDecoration(
@@ -83,27 +84,11 @@ class _SliderWidgetState extends ConsumerState<SliderWidget> {
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(20.r),
-      child: CachedNetworkImage(
-        imageUrl: item.imageUrl,
+      child: ImageBuilder(
+        url: item.imageUrl,
         width: 1.sw,
         height: sliderHeight,
-        memCacheWidth: (1.sw * 2).toInt(),
-        memCacheHeight: (sliderHeight * 2).toInt(),
         fit: BoxFit.cover,
-        errorWidget: (_, __, ___) => Container(
-          color: theme.colorScheme.errorContainer,
-          child: Icon(
-            Icons.broken_image,
-            color: theme.colorScheme.onErrorContainer,
-            size: 32.sp,
-          ),
-        ),
-        placeholder: (context, url) => Container(
-          color: theme.colorScheme.surface,
-          child: const Center(
-            child: AppLoader(strokeWidth: 2),
-          ),
-        ),
       ),
     );
   }
@@ -138,11 +123,13 @@ class _SliderWidgetState extends ConsumerState<SliderWidget> {
   }
 
   void _trackClick(String sliderId) {
-    FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store')
+    FirebaseFirestore.instanceFor(
+      app: Firebase.app(),
+      databaseId: 'vkart-store',
+    )
         .collection(Collections.sliders)
         .doc(sliderId)
-        .update({'clicks': FieldValue.increment(1)})
-        .catchError((_) {});
+        .update({'clicks': FieldValue.increment(1)}).catchError((_) {});
   }
 
   Future<void> _launchUrl(String raw) async {
@@ -160,12 +147,11 @@ class _SliderWidgetState extends ConsumerState<SliderWidget> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20.r)),
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
         title: Row(
           children: [
-            Icon(Icons.schedule_rounded,
-                color: scheme.primary, size: 22.sp),
+            Icon(Icons.schedule_rounded, color: scheme.primary, size: 22.sp),
             SizedBox(width: 8.w),
             Text('Coming Soon', style: theme.textTheme.titleLarge),
           ],
@@ -176,8 +162,7 @@ class _SliderWidgetState extends ConsumerState<SliderWidget> {
           children: [
             Text(item.title, style: theme.textTheme.titleMedium),
             SizedBox(height: 8.h),
-            Text('This offer goes live on',
-                style: theme.textTheme.bodyMedium),
+            Text('This offer goes live on', style: theme.textTheme.bodyMedium),
             SizedBox(height: 4.h),
             Text(start,
                 style: theme.textTheme.bodyMedium?.copyWith(
@@ -302,7 +287,8 @@ class _SliderWidgetState extends ConsumerState<SliderWidget> {
                 itemBuilder: (context, index) {
                   final item = sliders[index];
                   return Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 10.w),
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 10.w, vertical: 10.w),
                     child: GestureDetector(
                       onTap: () => _handleSlideTap(item, context),
                       child: _buildSlide(context, item),

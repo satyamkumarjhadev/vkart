@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:sure_wholesaler/features/campaign/models/campaign_model.dart';
 import 'package:sure_wholesaler/features/campaign/widgets/layouts/campaign_layout_mixin.dart';
 
+import '../../../../notifiers/product_notifier.dart';
 import '../../../../widgets/Product_Card_Widget.dart';
 
 class GridCampaignCard extends StatelessWidget with CampaignLayoutMixin {
@@ -63,22 +65,72 @@ class GridCampaignCard extends StatelessWidget with CampaignLayoutMixin {
             ],
           ),
           SizedBox(height: 12.h),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 4,
-              mainAxisSpacing: 8.h,
-              crossAxisSpacing: 8.w,
-              childAspectRatio:
-                  ProductCardWidget.gridWidth / ProductCardWidget.gridHeight,
+          if (campaign.productsIds.isEmpty)
+            _CategoryProductsGrid(categoryId: campaign.action.id)
+          else
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 4,
+                mainAxisSpacing: 8.h,
+                crossAxisSpacing: 8.w,
+                childAspectRatio:
+                    ProductCardWidget.gridWidth / ProductCardWidget.gridHeight,
+              ),
+              itemCount: campaign.productsIds.length.clamp(0, 8),
+              itemBuilder: (context, index) =>
+                  buildProductItem(campaign.productsIds[index]),
             ),
-            itemCount: campaign.productsIds.length.clamp(0, 8),
-            itemBuilder: (context, index) =>
-                buildProductItem(campaign.productsIds[index], heroSuffix: campaign.id),
-          ),
         ],
       ),
+    );
+  }
+}
+
+class _CategoryProductsGrid extends ConsumerWidget with CampaignLayoutMixin {
+  final String categoryId;
+  const _CategoryProductsGrid({required this.categoryId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final productsAsync = ref.watch(productsByCategoryStreamProvider(categoryId));
+    
+    return productsAsync.when(
+      data: (products) {
+        if (products.isEmpty) return const SizedBox.shrink();
+        final displayItems = products.take(4).toList();
+        
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 4,
+            mainAxisSpacing: 8.h,
+            crossAxisSpacing: 8.w,
+            childAspectRatio:
+                ProductCardWidget.gridWidth / ProductCardWidget.gridHeight,
+          ),
+          itemCount: displayItems.length,
+          itemBuilder: (context, index) => Padding(
+            padding: EdgeInsets.only(right: 8.w),
+            child: ProductCardWidget(
+              product: displayItems[index],
+              layout: ProductCardLayout.grid,
+              onAddToCart: () {
+                // Same add to cart logic as buildProductItem
+              },
+            ),
+          ),
+        );
+      },
+      loading: () => GridView.builder(
+        shrinkWrap: true,
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4),
+        itemCount: 4,
+        itemBuilder: (_, __) => buildShimmerLoading(width: 80),
+      ),
+      error: (_, __) => const SizedBox.shrink(),
     );
   }
 }

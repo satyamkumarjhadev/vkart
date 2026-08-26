@@ -1,21 +1,15 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:sure_wholesaler/firebase/product_firestore_ds.dart';
 import 'package:sure_wholesaler/firebase/variant_firestore_ds.dart';
-import 'package:sure_wholesaler/models/delivery_model.dart';
 import 'package:sure_wholesaler/models/pack_variant_model.dart';
 import 'package:sure_wholesaler/models/product_model.dart';
 
 abstract class ProductRepository {
   Stream<List<ProductModel>> getProducts({List<String>? warehouseIds});
-  Stream<ProductModel?> getProductById(String productId,
-      {List<String>? warehouseIds});
-  Stream<List<ProductModel>> getProductsByCategory(String categoryId,
-      {List<String>? warehouseIds});
-  Stream<List<ProductModel>> getProductsBySubcategory(
-      String categoryId, String subcategoryId,
-      {List<String>? warehouseIds});
-  Stream<List<ProductModel>> getProductsByCategories(List<String> categoryIds,
-      {List<String>? warehouseIds});
+  Stream<ProductModel?> getProductById(String productId, {List<String>? warehouseIds});
+  Stream<List<ProductModel>> getProductsByCategory(String categoryId, {List<String>? warehouseIds});
+  Stream<List<ProductModel>> getProductsBySubcategory(String categoryId, String subcategoryId, {List<String>? warehouseIds});
+  Stream<List<ProductModel>> getProductsByCategories(List<String> categoryIds, {List<String>? warehouseIds});
   Stream<List<ProductModel>> getProductsWhere({
     required String field,
     required dynamic value,
@@ -33,8 +27,7 @@ abstract class ProductRepository {
     DeliveryType? deliveryType,
     List<String>? warehouseIds,
   });
-  Stream<List<ProductModel>> searchProducts(String query,
-      {List<String>? warehouseIds});
+  Stream<List<ProductModel>> searchProducts(String query, {List<String>? warehouseIds});
   Future<ProductPaginatedResult> getProductsPaginated({
     required int limit,
     DocumentSnapshot? lastDocument,
@@ -43,25 +36,18 @@ abstract class ProductRepository {
     List<String>? warehouseIds,
   });
   Stream<List<ProductModel>> getLowStockProducts({List<String>? warehouseIds});
-  Stream<List<ProductModel>> getProductsWithOffers(
-      {List<String>? warehouseIds});
+  Stream<List<ProductModel>> getProductsWithOffers({List<String>? warehouseIds});
   Stream<List<ProductModel>> watchProducts({List<String>? warehouseIds});
-  Stream<ProductModel?> watchProductById(String productId,
-      {List<String>? warehouseIds});
-  Stream<List<ProductModel>> watchProductsByCategory(String categoryId,
-      {List<String>? warehouseIds});
-  Stream<List<ProductModel>> watchProductsByBrand(String brandId,
-      {List<String>? warehouseIds});
-  Stream<List<ProductModel>> watchProductsBySubcategory(
-      String categoryId, String subcategoryId,
-      {List<String>? warehouseIds});
+  Stream<ProductModel?> watchProductById(String productId, {List<String>? warehouseIds});
+  Stream<List<ProductModel>> watchProductsByCategory(String categoryId, {List<String>? warehouseIds});
+  Stream<List<ProductModel>> watchProductsByBrand(String brandId, {List<String>? warehouseIds});
+  Stream<List<ProductModel>> watchProductsByCategories(List<String> categoryIds, {List<String>? warehouseIds});
+  Stream<List<ProductModel>> watchProductsBySubcategory(String categoryId, String subcategoryId, {List<String>? warehouseIds});
   Future<void> updateStock(String productId, int newStock);
   Future<void> incrementStock(String productId, int delta);
   Stream<List<PackVariant>> getVariantsByProduct(String productId);
-  Stream<List<PackVariant>> getVariantsByDeliveryType(
-      String productId, DeliveryType deliveryType);
-  Stream<List<PackVariant>> getVariantsByProductAndWarehouse(
-      String productId, String warehouseId);
+  Stream<List<PackVariant>> getVariantsByDeliveryType(String productId, DeliveryType deliveryType);
+  Stream<List<PackVariant>> getVariantsByProductAndWarehouse(String productId, String warehouseId);
 }
 
 class ProductPaginatedResult {
@@ -94,12 +80,21 @@ class ProductRepositoryImpl implements ProductRepository {
     return ProductModel.fromMap(data, id);
   }
 
-  Future<List<ProductModel>> _attachVariants(
-      List<ProductModel> products) async {
+  Future<List<ProductModel>> _attachVariants(List<ProductModel> products) async {
     return Future.wait(products.map((product) async {
       if (product.id == null) return product;
-      final variants = await _variantDs.getVariantsByProduct(product.id!).first;
-      return product.withVariants(variants);
+
+      if (product.packVariants.isNotEmpty) {
+        return product;
+      }
+
+      try {
+        final variants = await _variantDs.getVariantsByProduct(product.id!).first;
+        if (variants.isEmpty) return product;
+        return product.withVariants(variants);
+      } catch (e) {
+        return product;
+      }
     }));
   }
 
@@ -107,81 +102,55 @@ class ProductRepositoryImpl implements ProductRepository {
     List<ProductModel> products,
     List<String>? warehouseIds,
   ) async {
-    if (warehouseIds == null || warehouseIds.isEmpty) {
-      return _attachVariants(products);
-    }
-
-    return Future.wait(products.map((product) async {
-      if (product.id == null) return product;
-      final variants = await _variantDs
-          .getVariantsByProductAndWarehouses(product.id!, warehouseIds)
-          .first;
-      return product.withVariants(variants);
-    }));
+    return _attachVariants(products);
   }
 
   List<ProductModel> _filterProductsForWarehouses(
     List<ProductModel> products,
     List<String>? warehouseIds,
   ) {
-    if (warehouseIds == null || warehouseIds.isEmpty) return products;
-    return products
-        .where((product) =>
-            product.packVariants.any((variant) => variant.stock > 0))
-        .toList();
+    return products;
   }
 
   @override
   Stream<List<ProductModel>> getProducts({List<String>? warehouseIds}) {
     return _firestoreDs.getProducts().asyncMap((data) async {
       final products = data.map(_mapToModel).toList();
-      final resolvedProducts =
-          await _attachVariantsForWarehouses(products, warehouseIds);
+      final resolvedProducts = await _attachVariantsForWarehouses(products, warehouseIds);
       return _filterProductsForWarehouses(resolvedProducts, warehouseIds);
     });
   }
 
   @override
-  Stream<ProductModel?> getProductById(String productId,
-      {List<String>? warehouseIds}) {
+  Stream<ProductModel?> getProductById(String productId, {List<String>? warehouseIds}) {
     return _firestoreDs.watchProductById(productId).asyncMap((data) async {
       if (data == null) return null;
       final product = _mapToModel(data);
-      final products =
-          await _attachVariantsForWarehouses([product], warehouseIds);
+      final products = await _attachVariantsForWarehouses([product], warehouseIds);
       return products.first;
     });
   }
 
   @override
-  Stream<List<ProductModel>> getProductsByCategory(String categoryId,
-      {List<String>? warehouseIds}) {
+  Stream<List<ProductModel>> getProductsByCategory(String categoryId, {List<String>? warehouseIds}) {
     return _firestoreDs.getProductsByCategory(categoryId).asyncMap((data) {
       final products = data.map(_mapToModel).toList();
-      return _attachVariantsForWarehouses(products, warehouseIds)
+      return _attachVariantsForWarehouses(products, warehouseIds).then((value) => _filterProductsForWarehouses(value, warehouseIds));
+    });
+  }
+
+  @override
+  Stream<List<ProductModel>> getProductsBySubcategory(String categoryId, String subcategoryId, {List<String>? warehouseIds}) {
+    return _firestoreDs.getProductsBySubcategory(categoryId, subcategoryId).asyncMap((data) {
+      return _attachVariantsForWarehouses(data.map(_mapToModel).toList(), warehouseIds)
           .then((value) => _filterProductsForWarehouses(value, warehouseIds));
     });
   }
 
   @override
-  Stream<List<ProductModel>> getProductsBySubcategory(
-      String categoryId, String subcategoryId,
-      {List<String>? warehouseIds}) {
-    return _firestoreDs
-        .getProductsBySubcategory(categoryId, subcategoryId)
-        .asyncMap((data) {
-      return _attachVariantsForWarehouses(
-              data.map(_mapToModel).toList(), warehouseIds)
-          .then((value) => _filterProductsForWarehouses(value, warehouseIds));
-    });
-  }
-
-  @override
-  Stream<List<ProductModel>> getProductsByCategories(List<String> categoryIds,
-      {List<String>? warehouseIds}) {
+  Stream<List<ProductModel>> getProductsByCategories(List<String> categoryIds, {List<String>? warehouseIds}) {
     return _firestoreDs.getProductsByCategories(categoryIds).asyncMap((data) {
-      return _attachVariantsForWarehouses(
-              data.map(_mapToModel).toList(), warehouseIds)
+      return _attachVariantsForWarehouses(data.map(_mapToModel).toList(), warehouseIds)
           .then((value) => _filterProductsForWarehouses(value, warehouseIds));
     });
   }
@@ -192,11 +161,8 @@ class ProductRepositoryImpl implements ProductRepository {
     required dynamic value,
     List<String>? warehouseIds,
   }) {
-    return _firestoreDs
-        .getProductsWhere(field: field, value: value)
-        .asyncMap((data) {
-      return _attachVariantsForWarehouses(
-              data.map(_mapToModel).toList(), warehouseIds)
+    return _firestoreDs.getProductsWhere(field: field, value: value).asyncMap((data) {
+      return _attachVariantsForWarehouses(data.map(_mapToModel).toList(), warehouseIds)
           .then((value) => _filterProductsForWarehouses(value, warehouseIds));
     });
   }
@@ -204,8 +170,7 @@ class ProductRepositoryImpl implements ProductRepository {
   @override
   Stream<List<ProductModel>> getActiveProducts({List<String>? warehouseIds}) {
     return _firestoreDs.getActiveProducts().asyncMap((data) {
-      return _attachVariantsForWarehouses(
-              data.map(_mapToModel).toList(), warehouseIds)
+      return _attachVariantsForWarehouses(data.map(_mapToModel).toList(), warehouseIds)
           .then((value) => _filterProductsForWarehouses(value, warehouseIds));
     });
   }
@@ -233,15 +198,12 @@ class ProductRepositoryImpl implements ProductRepository {
       descending: descending,
     )
         .asyncMap((data) async {
-      List<ProductModel> products = await _attachVariantsForWarehouses(
-          data.map(_mapToModel).toList(), warehouseIds);
+      List<ProductModel> products = await _attachVariantsForWarehouses(data.map(_mapToModel).toList(), warehouseIds);
 
       products = _filterProductsForWarehouses(products, warehouseIds);
 
       if (deliveryType != null) {
-        products = products
-            .where((p) => p.packVariants.any((v) => v.supports(deliveryType)))
-            .toList();
+        products = products.where((p) => p.packVariants.any((v) => v.supports(deliveryType))).toList();
       }
 
       return products;
@@ -249,11 +211,9 @@ class ProductRepositoryImpl implements ProductRepository {
   }
 
   @override
-  Stream<List<ProductModel>> searchProducts(String query,
-      {List<String>? warehouseIds}) {
+  Stream<List<ProductModel>> searchProducts(String query, {List<String>? warehouseIds}) {
     return _firestoreDs.searchProducts(query).asyncMap((data) {
-      return _attachVariantsForWarehouses(
-              data.map(_mapToModel).toList(), warehouseIds)
+      return _attachVariantsForWarehouses(data.map(_mapToModel).toList(), warehouseIds)
           .then((value) => _filterProductsForWarehouses(value, warehouseIds));
     });
   }
@@ -280,22 +240,19 @@ class ProductRepositoryImpl implements ProductRepository {
     }
 
     final rawProducts = dataList.map(_mapToModel).toList();
-    List<ProductModel> products =
-        warehouseIds != null && warehouseIds.isNotEmpty
-            ? await _attachVariantsForWarehouses(rawProducts, warehouseIds)
-            : await _attachVariants(rawProducts);
+    List<ProductModel> products = warehouseIds != null && warehouseIds.isNotEmpty
+        ? await _attachVariantsForWarehouses(rawProducts, warehouseIds)
+        : await _attachVariants(rawProducts);
 
     if (warehouseIds != null && warehouseIds.isNotEmpty) {
-      products = products
-          .where((p) => p.packVariants.any((v) => v.stock > 0))
-          .toList();
+      final warehouseFiltered = products.where((p) => p.packVariants.any((v) => v.inventory != null)).toList();
+      if (warehouseFiltered.isNotEmpty) products = warehouseFiltered;
     }
 
     if (deliveryType != null) {
       products = products.where((p) {
         if (p.packVariants.isEmpty) return true;
-        final hasDeliveryConfig =
-            p.packVariants.any((v) => v.availableDeliveryTypes.isNotEmpty);
+        final hasDeliveryConfig = p.packVariants.any((v) => v.availableDeliveryTypes.isNotEmpty);
         if (!hasDeliveryConfig) return true;
         return p.packVariants.any((v) => v.supports(deliveryType));
       }).toList();
@@ -311,18 +268,15 @@ class ProductRepositoryImpl implements ProductRepository {
   @override
   Stream<List<ProductModel>> getLowStockProducts({List<String>? warehouseIds}) {
     return _firestoreDs.getLowStockProducts().asyncMap((data) {
-      return _attachVariantsForWarehouses(
-              data.map(_mapToModel).toList(), warehouseIds)
+      return _attachVariantsForWarehouses(data.map(_mapToModel).toList(), warehouseIds)
           .then((value) => _filterProductsForWarehouses(value, warehouseIds));
     });
   }
 
   @override
-  Stream<List<ProductModel>> getProductsWithOffers(
-      {List<String>? warehouseIds}) {
+  Stream<List<ProductModel>> getProductsWithOffers({List<String>? warehouseIds}) {
     return _firestoreDs.getProductsWithOffers().asyncMap((data) {
-      return _attachVariantsForWarehouses(
-              data.map(_mapToModel).toList(), warehouseIds)
+      return _attachVariantsForWarehouses(data.map(_mapToModel).toList(), warehouseIds)
           .then((value) => _filterProductsForWarehouses(value, warehouseIds));
     });
   }
@@ -338,19 +292,16 @@ class ProductRepositoryImpl implements ProductRepository {
   }
 
   @override
-  Stream<ProductModel?> watchProductById(String productId,
-      {List<String>? warehouseIds}) {
+  Stream<ProductModel?> watchProductById(String productId, {List<String>? warehouseIds}) {
     return _firestoreDs.watchProductById(productId).asyncMap((data) async {
       if (data == null) return null;
-      final products =
-          await _attachVariantsForWarehouses([_mapToModel(data)], warehouseIds);
+      final products = await _attachVariantsForWarehouses([_mapToModel(data)], warehouseIds);
       return products.first;
     });
   }
 
   @override
-  Stream<List<ProductModel>> watchProductsByCategory(String categoryId,
-      {List<String>? warehouseIds}) {
+  Stream<List<ProductModel>> watchProductsByCategory(String categoryId, {List<String>? warehouseIds}) {
     return _firestoreDs.watchProductsByCategory(categoryId).asyncMap(
           (dataList) => _attachVariantsForWarehouses(
             dataList.map(_mapToModel).toList(),
@@ -360,12 +311,8 @@ class ProductRepositoryImpl implements ProductRepository {
   }
 
   @override
-  Stream<List<ProductModel>> watchProductsBySubcategory(
-      String categoryId, String subcategoryId,
-      {List<String>? warehouseIds}) {
-    return _firestoreDs
-        .watchProductsBySubcategory(categoryId, subcategoryId)
-        .asyncMap(
+  Stream<List<ProductModel>> watchProductsBySubcategory(String categoryId, String subcategoryId, {List<String>? warehouseIds}) {
+    return _firestoreDs.watchProductsBySubcategory(categoryId, subcategoryId).asyncMap(
           (dataList) => _attachVariantsForWarehouses(
             dataList.map(_mapToModel).toList(),
             warehouseIds,
@@ -384,9 +331,18 @@ class ProductRepositoryImpl implements ProductRepository {
   }
 
   @override
-  Stream<List<ProductModel>> watchProductsByBrand(String brandId,
-      {List<String>? warehouseIds}) {
+  Stream<List<ProductModel>> watchProductsByBrand(String brandId, {List<String>? warehouseIds}) {
     return _firestoreDs.watchProductsByBrand(brandId).asyncMap(
+          (dataList) => _attachVariantsForWarehouses(
+            dataList.map(_mapToModel).toList(),
+            warehouseIds,
+          ).then((value) => _filterProductsForWarehouses(value, warehouseIds)),
+        );
+  }
+
+  @override
+  Stream<List<ProductModel>> watchProductsByCategories(List<String> categoryIds, {List<String>? warehouseIds}) {
+    return _firestoreDs.watchProductsByCategories(categoryIds).asyncMap(
           (dataList) => _attachVariantsForWarehouses(
             dataList.map(_mapToModel).toList(),
             warehouseIds,
@@ -400,14 +356,12 @@ class ProductRepositoryImpl implements ProductRepository {
   }
 
   @override
-  Stream<List<PackVariant>> getVariantsByDeliveryType(
-      String productId, DeliveryType deliveryType) {
+  Stream<List<PackVariant>> getVariantsByDeliveryType(String productId, DeliveryType deliveryType) {
     return _variantDs.getVariantsByDeliveryType(productId, deliveryType);
   }
 
   @override
-  Stream<List<PackVariant>> getVariantsByProductAndWarehouse(
-      String productId, String warehouseId) {
+  Stream<List<PackVariant>> getVariantsByProductAndWarehouse(String productId, String warehouseId) {
     return _variantDs.getVariantsByProductAndWarehouses(
       productId,
       [warehouseId],

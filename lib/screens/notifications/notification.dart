@@ -37,7 +37,8 @@ class NotificationScreen extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.error_outline, size: 48, color: theme.colorScheme.error),
+                Icon(Icons.error_outline,
+                    size: 48, color: theme.colorScheme.error),
                 const SizedBox(height: 12),
                 Text(
                   'Failed to load notifications',
@@ -58,7 +59,8 @@ class NotificationScreen extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.notifications_none, size: 64, color: theme.disabledColor),
+                  Icon(Icons.notifications_none,
+                      size: 64, color: theme.disabledColor),
                   const SizedBox(height: 12),
                   Text(
                     'No notifications yet',
@@ -99,7 +101,8 @@ class _NotificationTile extends ConsumerWidget {
       tileColor: isUnread ? theme.colorScheme.primary.withOpacity(0.05) : null,
       leading: CircleAvatar(
         backgroundColor: _iconColor(notification.type).withOpacity(0.1),
-        child: Icon(_icon(notification.type), color: _iconColor(notification.type), size: 20),
+        child: Icon(_icon(notification.type),
+            color: _iconColor(notification.type), size: 20),
       ),
       title: Text(
         notification.title ?? '',
@@ -134,14 +137,54 @@ class _NotificationTile extends ConsumerWidget {
             )
           : null,
       onTap: () {
-        if (isUnread) {
-          ref.read(notificationNotifierProvider.notifier).markAsRead(notification.id!);
+        // Mark as read
+        if (notification.id != null) {
+          ref
+              .read(notificationNotifierProvider.notifier)
+              .markAsRead(notification.id!);
         }
-        if (notification.type == NotificationType.order && notification.orderId != null) {
-          context.push(AppRoutes.orderDetailByIdPath(notification.orderId!));
-        } else if (notification.type == NotificationType.product && notification.productId != null) {
-          context.push(AppRoutes.productDetailsPath(notification.productId!));
+
+        // Priority 1: Navigation by orderId
+        final orderId = notification.orderId ??
+            notification.data?['orderId'] ??
+            notification.data?['order_id'];
+
+        if (orderId != null && orderId.toString().isNotEmpty) {
+          context.push(AppRoutes.orderDetailByIdPath(orderId.toString()));
+
+          // context.pushNamed(RouteNames.orderDetailScreen, extra: orderId!);
+
+          return;
         }
+
+        // Priority 2: Navigation by productId
+        final productId = notification.productId ??
+            notification.data?['productId'] ??
+            notification.data?['product_id'];
+
+        if (productId != null && productId.toString().isNotEmpty) {
+          context.push(extra: orderId, AppRoutes.orderDetailById);
+          return;
+        }
+
+        // Priority 3: Fallback by type
+        if (notification.type == NotificationType.offer) {
+          context.push(AppRoutes.offers);
+          return;
+        }
+
+        if (notification.type == NotificationType.product) {
+          context.push(AppRoutes.category);
+          return;
+        }
+
+        // If no ID is found, just show a message if it's not a generic system notification
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Notification details not available"),
+            duration: Duration(seconds: 2),
+          ),
+        );
       },
     );
   }
@@ -194,4 +237,3 @@ class _NotificationTile extends ConsumerWidget {
     return DateFormat('dd MMM yyyy').format(dateTime);
   }
 }
-

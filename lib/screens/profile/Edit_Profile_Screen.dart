@@ -1,9 +1,11 @@
+import 'dart:io';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 
 import 'package:sure_wholesaler/models/UserModel.dart';
 import 'package:sure_wholesaler/notifiers/user_notifier.dart';
@@ -20,10 +22,13 @@ class _EditProfileFormWidgetState extends ConsumerState<EditProfileFormWidget> {
 
   final _userNameController = TextEditingController();
   final _emailController = TextEditingController();
+  File? _pickedImage;
   final _mobileController = TextEditingController();
 
   bool _isLoading = false;
+  final ImagePicker _picker = ImagePicker();
 
+  String userImgUrl = "";
   UserModel? currentUser;
 
   @override
@@ -33,7 +38,10 @@ class _EditProfileFormWidgetState extends ConsumerState<EditProfileFormWidget> {
   }
 
   Future<void> _loadUser() async {
-    final user = ref.read(userProvider).value;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+
+    final user = await ref.read(userProvider.notifier).getUserById(uid);
 
     if (user != null && mounted) {
       currentUser = user;
@@ -46,39 +54,59 @@ class _EditProfileFormWidgetState extends ConsumerState<EditProfileFormWidget> {
     }
   }
 
+  Future<void> _pickImage() async {
+    final file = await _picker.pickImage(source: ImageSource.gallery);
+    if (file == null) return;
+    setState(() => _pickedImage = File(file.path));
+  }
+
+  Future<void> _uploadImage(String userId) async {
+    if (_pickedImage == null) return;
+    final result = await ref.read(userProvider.notifier).uploadProfilePicture(
+          _pickedImage!,
+        );
+    if (result != null) {
+      userImgUrl = result;
+    } else {
+      throw Exception('Image upload returned no URL. Check Firebase Storage rules.');
+    }
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
 
-    final notifier = ref.read(userProvider.notifier);
+    try {
+      await _uploadImage(currentUser!.userId);
 
-    // ⚡ Performance Fix: Trigger the update but don't block the UI unnecessarily
-    // since we implemented Optimistic Updates in the Notifier.
-    final saveFuture = notifier.updateUser(
-      userName: _userNameController.text.trim(),
-      email: _emailController.text.trim(),
-      mobileNo: _mobileController.text.trim(),
-    );
+      await ref.read(userProvider.notifier).updateUser(
+            userImgUrl: userImgUrl.isNotEmpty ? userImgUrl : null,
+            userName: _userNameController.text.trim(),
+            email: _emailController.text.trim(),
+            mobileNo: _mobileController.text.trim(),
+          );
 
-    // Show success immediately (Optimistic UI)
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 2),
-          backgroundColor: Colors.green.shade800,
-          content: const Text("Profile updated successfully", style: TextStyle(fontWeight: FontWeight.bold)),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16.r),
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: const Text("Profile updated successfully"),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18.r),
+            ),
           ),
-        ),
-      );
-      Navigator.pop(context);
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
-
-    // Wait for actual network result in background to handle errors if any
-    await saveFuture;
   }
 
   @override
@@ -94,7 +122,7 @@ class _EditProfileFormWidgetState extends ConsumerState<EditProfileFormWidget> {
           /// APP BAR
           /// ─────────────────────────────────────────────
           SliverAppBar(
-            expandedHeight: 240.h,
+            expandedHeight: 250.h,
             pinned: true,
             elevation: 0,
             backgroundColor: scheme.surface,
@@ -103,79 +131,77 @@ class _EditProfileFormWidgetState extends ConsumerState<EditProfileFormWidget> {
               padding: EdgeInsets.only(left: 12.w),
               child: IconButton(
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                icon: Icon(
+                  Icons.arrow_back,
+                  color: scheme.onSurface,
+                ),
               ),
             ),
             flexibleSpace: FlexibleSpaceBar(
               collapseMode: CollapseMode.parallax,
-              background: Stack(
-                children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          scheme.primary.withValues(alpha: 0.1),
-                          scheme.secondary.withValues(alpha: 0.05),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.only(
-                        bottomLeft: Radius.circular(40.r),
-                        bottomRight: Radius.circular(40.r),
-                      ),
-                    ),
+              background: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      scheme.primary.withOpacity(0.08),
+                      scheme.primaryContainer.withOpacity(0.16),
+                    ],
                   ),
-                  SafeArea(
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            height: 80.w,
-                            width: 80.w,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: scheme.surface,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: scheme.primary.withValues(alpha: 0.1),
-                                  blurRadius: 20,
-                                  offset: const Offset(0, 8),
-                                )
+                  borderRadius: const BorderRadius.only(
+                    bottomLeft: Radius.circular(34),
+                    bottomRight: Radius.circular(34),
+                  ),
+                ),
+                child: SafeArea(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 20.w),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SizedBox(height: 10.h),
+
+                        /// Icon
+                        Center(
+                          child: GestureDetector(
+                            onTap: _pickImage,
+                            child: Stack(
+                              children: [
+                                CircleAvatar(
+                                  radius: 70.r,
+                                  backgroundColor: scheme.primary.withValues(alpha: 0.1),
+                                  backgroundImage: _pickedImage != null
+                                      ? FileImage(_pickedImage!) as ImageProvider
+                                      : (currentUser?.userImg != null && currentUser!.userImg.isNotEmpty
+                                          ? NetworkImage(currentUser!.userImg) as ImageProvider
+                                          : null),
+                                  child: (_pickedImage == null && (currentUser?.userImg == null || currentUser!.userImg.isEmpty))
+                                      ? const Icon(Icons.person_outline, size: 48)
+                                      : null,
+                                ),
+                                Positioned(
+                                  bottom: 10,
+                                  right: 10,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: BoxDecoration(
+                                      color: scheme.primary,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(Icons.camera_alt, size: 14.sp, color: scheme.onPrimary),
+                                  ),
+                                ),
                               ],
-                              border: Border.all(
-                                color: scheme.primary.withValues(alpha: 0.2),
-                                width: 2,
-                              ),
                             ),
-                            child: Icon(
-                              Icons.person_rounded,
-                              color: scheme.primary,
-                              size: 44.sp,
-                            ),
-                          ).animate().scale(curve: Curves.easeOutBack),
-                          SizedBox(height: 16.h),
-                          Text(
-                            "Edit Profile",
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -0.5,
-                            ),
-                          ).animate().fadeIn(delay: 200.ms),
-                          SizedBox(height: 4.h),
-                          Text(
-                            "Keep your details up to date",
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ).animate().fadeIn(delay: 300.ms),
-                        ],
-                      ),
+                          ),
+                        ),
+
+                        SizedBox(height: 22.h),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -183,9 +209,14 @@ class _EditProfileFormWidgetState extends ConsumerState<EditProfileFormWidget> {
           /// ─────────────────────────────────────────────
           /// FORM SECTION
           /// ─────────────────────────────────────────────
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(24.w, 32.h, 24.w, 40.h),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              18.w,
+              24.h,
+              18.w,
+              40.h,
+            ),
+            sliver: SliverToBoxAdapter(
               child: Form(
                 key: _formKey,
                 child: Column(
@@ -204,7 +235,7 @@ class _EditProfileFormWidgetState extends ConsumerState<EditProfileFormWidget> {
                       },
                     ),
 
-                    SizedBox(height: 20.h),
+                    SizedBox(height: 18.h),
 
                     _buildTextField(
                       label: 'Email Address',
@@ -212,10 +243,9 @@ class _EditProfileFormWidgetState extends ConsumerState<EditProfileFormWidget> {
                       enabled: true,
                       controller: _emailController,
                       icon: Icons.email_outlined,
-                      keyboardType: TextInputType.emailAddress,
                     ),
 
-                    SizedBox(height: 20.h),
+                    SizedBox(height: 18.h),
 
                     _buildTextField(
                       label: 'Mobile Number',
@@ -225,54 +255,52 @@ class _EditProfileFormWidgetState extends ConsumerState<EditProfileFormWidget> {
                       icon: Icons.phone_android_rounded,
                     ),
 
-                    SizedBox(height: 48.h),
+                    SizedBox(height: 34.h),
 
                     /// SAVE BUTTON
                     SizedBox(
                       width: double.infinity,
-                      height: 60.h,
+                      height: 56.h,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           elevation: 0,
                           backgroundColor: scheme.primary,
                           foregroundColor: scheme.onPrimary,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20.r),
+                            borderRadius: BorderRadius.circular(22.r),
                           ),
                         ),
                         onPressed: _isLoading ? null : _save,
                         child: _isLoading
-                            ? LoadingAnimationWidget.staggeredDotsWave(
+                            ? LoadingAnimationWidget.horizontalRotatingDots(
                                 color: scheme.onPrimary,
-                                size: 30,
+                                size: 28,
                               )
                             : Text(
                                 'Save Changes',
                                 style: TextStyle(
-                                  fontSize: 18.sp,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.5,
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
                       ),
-                    ).animate().fadeIn(delay: 400.ms).shimmer(delay: 2.seconds),
+                    ),
 
-                    SizedBox(height: 24.h),
+                    SizedBox(height: 18.h),
 
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
-                          Icons.shield,
-                          size: 18.sp,
-                          color: scheme.outline,
+                          Icons.lock_outline_rounded,
+                          size: 16.sp,
+                          color: scheme.onSurfaceVariant,
                         ),
-                        SizedBox(width: 8.w),
+                        SizedBox(width: 6.w),
                         Text(
-                          'Your data is always encrypted',
+                          'Your information is secure',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.outline,
-                            fontWeight: FontWeight.w600,
+                            color: scheme.onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -280,7 +308,7 @@ class _EditProfileFormWidgetState extends ConsumerState<EditProfileFormWidget> {
                   ],
                 ),
               ),
-            ).animate().fadeIn(delay: 400.ms).slideY(begin: 0.1),
+            ),
           ),
         ],
       ),
@@ -293,63 +321,61 @@ class _EditProfileFormWidgetState extends ConsumerState<EditProfileFormWidget> {
     required String hint,
     TextEditingController? controller,
     IconData? icon,
-    TextInputType? keyboardType,
     String? Function(String?)? validator,
   }) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: theme.textTheme.labelLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: enabled ? scheme.onSurface : scheme.outline,
+          style: TextStyle(
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w600,
           ),
         ),
-        SizedBox(height: 10.h),
+        SizedBox(height: 8.h),
         TextFormField(
           enabled: enabled,
           controller: controller,
           validator: validator,
-          keyboardType: keyboardType,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            fontWeight: FontWeight.w600,
-            color: enabled ? scheme.onSurface : scheme.outline,
-          ),
+          style: TextStyle(fontSize: 14.sp),
           decoration: InputDecoration(
             hintText: hint,
-            prefixIcon: icon != null ? Icon(icon, size: 22, color: enabled ? scheme.primary : scheme.outline) : null,
+            prefixIcon: icon != null
+                ? Icon(
+                    icon,
+                    color: scheme.primary,
+                  )
+                : null,
             filled: true,
-            fillColor:
-                enabled ? scheme.surfaceContainerHighest.withValues(alpha: 0.1) : scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+            fillColor: scheme.surfaceContainerHighest.withOpacity(0.45),
             contentPadding: EdgeInsets.symmetric(
-              horizontal: 20.w,
+              horizontal: 18.w,
               vertical: 18.h,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(20.r),
+              borderRadius: BorderRadius.circular(22.r),
               borderSide: BorderSide.none,
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(20.r),
+              borderRadius: BorderRadius.circular(22.r),
               borderSide: BorderSide(
-                color: scheme.outlineVariant.withValues(alpha: 0.4),
+                color: scheme.outlineVariant.withOpacity(0.4),
               ),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(20.r),
+              borderRadius: BorderRadius.circular(22.r),
               borderSide: BorderSide(
                 color: scheme.primary,
-                width: 2,
+                width: 1.8,
               ),
             ),
             disabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(20.r),
+              borderRadius: BorderRadius.circular(22.r),
               borderSide: BorderSide(
-                color: scheme.outlineVariant.withValues(alpha: 0.2),
+                color: scheme.outlineVariant.withOpacity(0.2),
               ),
             ),
           ),

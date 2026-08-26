@@ -330,21 +330,21 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     }
 
     final reachable = await isReachableAddress(selectedAddress);
-    if (!reachable) {
-      if (mounted) {
-        print(
-            'Address ${selectedAddress.address} is outside the delivery range of $_warehouseRadiusKm km.');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'This address is outside our ${_warehouseRadiusKm.toInt()} km delivery range.',
-            ),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
-      }
-      return;
-    }
+    // if (!reachable) {
+    //   if (mounted) {
+    //     print(
+    //         'Address ${selectedAddress.address} is outside the delivery range of $_warehouseRadiusKm km.');
+    //     ScaffoldMessenger.of(context).showSnackBar(
+    //       SnackBar(
+    //         content: Text(
+    //           'This address is outside our ${_warehouseRadiusKm.toInt()} km delivery range.',
+    //         ),
+    //         backgroundColor: Theme.of(context).colorScheme.error,
+    //       ),
+    //     );
+    //   }
+    //   return;
+    // }
 
     if (mounted) {
       context.pushNamed(

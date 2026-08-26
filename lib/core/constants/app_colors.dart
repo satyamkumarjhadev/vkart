@@ -4,8 +4,8 @@ class AppColors {
   AppColors._();
 
   // Brand
-  static const Color brandSeed = Color(0xFF3F51B5); // Indigo
-  static const Color brand100 = Color(0xFF1A237E); // Dark Indigo
+  static const Color brandSeed = Color(0xFF1565C0);
+  static const Color brand100 = Color(0xFF0D47A1);
 
   // Semantic
   static const Color success = Color(0xFF22C55E);
@@ -29,7 +29,7 @@ class AppColors {
   static const Color background = Colors.white;
   static const Color surface = Color(0xFFFFFFFF);
   static const Color surfaceVariant = Color(0xFFF5F5F5);
-  static const Color border = Color(0xFFC5CAE9); // Indigo 100
+  static const Color border = Color(0xFFBBDEFB);
 
   // Text
   static const Color textPrimary = Color(0xFF1C1917);
@@ -57,7 +57,7 @@ class AppColors {
   // Misc
   static const Color transparentColor = Colors.transparent;
   static const Color colorBlack = Colors.black;
-  static const Color shimmerBase = Color(0xFFC5CAE9);
+  static const Color shimmerBase = Color(0xFFBBDEFB);
 
   // Star / rating
   static const Color starColor = Color(0xFFFFC107); // amber
@@ -76,7 +76,7 @@ class AppColors {
   static const Color statusOutForDelivery = info;
   static const Color statusDelivered = success;
   static const Color statusCancelled = error;
-  static const Color statusDelayed = Color(0xFF5C6BC0); // Indigo 400
+  static const Color statusDelayed = Color(0xFF42A5F5);
 
   static const Map<String, Color> orderStatusColor = {
     'placed': statusPlaced,

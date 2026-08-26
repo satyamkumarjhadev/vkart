@@ -222,3 +222,49 @@ class AppSearchField extends StatelessWidget {
     );
   }
 }
+
+class SectionHeader extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final Color iconColor;
+  final VoidCallback? onSeeAll;
+
+  const SectionHeader({super.key, required this.title, required this.icon, required this.iconColor, this.onSeeAll});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+      child: Row(
+        children: [
+          Container(
+            padding: EdgeInsets.all(8.w),
+            decoration: BoxDecoration(color: iconColor.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12.r)),
+            child: Icon(icon, color: iconColor, size: 20.sp),
+          ),
+          SizedBox(width: 12.w),
+          Expanded(
+              child: Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1917), letterSpacing: -0.5))),
+          if (onSeeAll != null)
+            InkWell(
+              borderRadius: BorderRadius.circular(20.r),
+              onTap: onSeeAll,
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                decoration: BoxDecoration(color: const Color(0xFF1565C0).withValues(alpha: 0.08), borderRadius: BorderRadius.circular(16.r)),
+                child: Row(
+                  children: [
+                    Text('See all', style: TextStyle(color: const Color(0xFF1565C0), fontWeight: FontWeight.w700, fontSize: 12.sp)),
+                    Icon(Icons.chevron_right_rounded, color: const Color(0xFF1565C0), size: 16.sp),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

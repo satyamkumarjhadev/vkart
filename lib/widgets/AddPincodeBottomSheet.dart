@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 
-import 'package:sure_wholesaler/models/address_model.dart';
-import 'package:sure_wholesaler/notifiers/address_notifier.dart';
-import 'package:sure_wholesaler/widgets/AddNewAddressBottomSheet.dart';
+import '../models/address_model.dart';
+import '../notifiers/address_notifier.dart';
+import 'AddNewAddressBottomSheet.dart';
 
 class AddPincodeBottomSheet extends ConsumerStatefulWidget {
   const AddPincodeBottomSheet({super.key});

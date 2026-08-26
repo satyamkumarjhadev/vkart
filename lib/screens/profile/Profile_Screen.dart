@@ -336,12 +336,12 @@ class _MenuOptions extends StatelessWidget {
               subtitle: 'Your saved items',
               onTap: () => context.push(AppRoutes.favoriteProducts),
             ),
-            // _MenuTile(
-            //   icon: Icons.autorenew,
-            //   title: 'My Subscriptions',
-            //   subtitle: 'Manage your recurring orders',
-            //   onTap: () => context.push(AppRoutes.mySubscriptions),
-            // ),
+// _MenuTile(
+// icon: Icons.autorenew,
+// title: 'My Subscriptions',
+// subtitle: 'Manage your recurring orders',
+// onTap: () => context.push(AppRoutes.mySubscriptions),
+// ),
           ],
         ),
         MenuSection(
@@ -382,12 +382,12 @@ class _MenuOptions extends StatelessWidget {
               title: 'Log Out',
               subtitle: 'Sign out of your account',
             ),
-            // _MenuTile(
-            //   onTap: () => context.push(AppRoutes.dataPush),
-            //   icon: Icons.cloud_upload_outlined,
-            //   title: 'Data Seed (Admin)',
-            //   subtitle: 'Push new categories & products to Firestore',
-            // ),
+// _MenuTile(
+// onTap: () => context.push(AppRoutes.dataPush),
+// icon: Icons.cloud_upload_outlined,
+// title: 'Data Seed (Admin)',
+// subtitle: 'Push new categories & products to Firestore',
+// ),
           ],
         ),
       ],
@@ -616,12 +616,12 @@ class QuickActions extends ConsumerWidget {
             "Orders",
             AppRoutes.orders,
           ),
-          // _buildItem(
-          //   context,
-          //   Icons.account_balance_wallet_rounded,
-          //   "Wallet",
-          //   AppRoutes.walletHomeScreen,
-          // ),
+// _buildItem(
+// context,
+// Icons.account_balance_wallet_rounded,
+// "Wallet",
+// AppRoutes.walletHomeScreen,
+// ),
           _buildItem(
             context,
             Icons.location_on_rounded,

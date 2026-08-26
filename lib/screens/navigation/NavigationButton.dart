@@ -10,31 +10,29 @@ import 'package:sure_wholesaler/screens/categories/category_screen.dart';
 import 'package:sure_wholesaler/screens/home/home_screen.dart';
 import 'package:sure_wholesaler/screens/profile/Profile_Screen.dart';
 import 'package:sure_wholesaler/notifiers/cart_notifier.dart';
-import 'package:sure_wholesaler/notifiers/product_notifier.dart';
 
 final navIndexProvider = StateProvider<int>((ref) => 0);
 
 final regularCartCountProvider = Provider<int>((ref) {
   final cart = ref.watch(cartProvider).value;
   if (cart == null) return 0;
-  final activeWarehouseId =
-      ref.watch(selectedWarehousesProvider).firstOrNull ?? cart.warehouseId;
-  return _cartQuantity(
-    _visibleWarehouseItems(cart, activeWarehouseId)
-        .where((item) => !item.isSubscription),
-  );
+  
+  // Return total quantity of all items in cart (regardless of delivery type)
+  // as we bypassed warehouse filtering
+  return cart.totalQuantity;
 });
 
-final subscriptionCartCountProvider = Provider<int>((ref) {
-  final cart = ref.watch(cartProvider).value;
-  if (cart == null) return 0;
-  final activeWarehouseId =
-      ref.watch(selectedWarehousesProvider).firstOrNull ?? cart.warehouseId;
-  return _cartQuantity(
-    _visibleWarehouseItems(cart, activeWarehouseId)
-        .where((item) => item.isSubscription),
-  );
-});
+// Subscription cart count disabled project-wide.
+// final subscriptionCartCountProvider = Provider<int>((ref) {
+//   final cart = ref.watch(cartProvider).value;
+//   if (cart == null) return 0;
+//   final activeWarehouseId =
+//       ref.watch(selectedWarehousesProvider).firstOrNull ?? cart.warehouseId;
+//   return _cartQuantity(
+//     _visibleWarehouseItems(cart, activeWarehouseId)
+//         .where((item) => item.isSubscription),
+//   );
+// });
 
 int _cartQuantity(Iterable<CartItem> items) {
   return items.fold(0, (sum, item) => sum + item.quantity);
@@ -45,9 +43,7 @@ Iterable<CartItem> _visibleWarehouseItems(
   String? activeWarehouseId,
 ) {
   if (activeWarehouseId == null) return cart.items;
-  return cart.warehouseItems.entries
-      .where((entry) => entry.key == activeWarehouseId)
-      .expand((entry) => entry.value);
+  return cart.warehouseItems.entries.where((entry) => entry.key == activeWarehouseId).expand((entry) => entry.value);
 }
 
 class NavigationButton extends ConsumerStatefulWidget {
@@ -64,7 +60,6 @@ class _NavigationButtonState extends ConsumerState<NavigationButton> {
     HomeScreen(),
     CategoryScreen(),
     CartScreen(),
-    // CartScreen(subscriptionOnly: true),
     ProfileScreen(),
   ];
 
@@ -75,54 +70,39 @@ class _NavigationButtonState extends ConsumerState<NavigationButton> {
       icon: Icons.grid_view_outlined,
       activeIcon: Icons.grid_view_rounded,
     ),
-    _NavItem(
-        label: 'Cart',
-        icon: Icons.local_mall_outlined,
-        activeIcon: Icons.local_mall),
-    // _NavItem(
-    //     label: 'Subs',
-    //     icon: Icons.autorenew_outlined,
-    //     activeIcon: Icons.autorenew),
-    _NavItem(
-        label: 'Profile',
-        icon: Icons.account_circle_outlined,
-        activeIcon: Icons.account_circle),
+    _NavItem(label: 'Cart', icon: Icons.local_mall_outlined, activeIcon: Icons.local_mall),
+    _NavItem(label: 'Profile', icon: Icons.account_circle_outlined, activeIcon: Icons.account_circle),
   ];
 
   @override
   void initState() {
     super.initState();
     pageController = PageController();
-
-    // Sync PageController with navIndexProvider
-    Future.delayed(Duration.zero, () {
-      ref.listenManual(navIndexProvider, (prev, next) {
-        if (pageController.hasClients && pageController.page?.round() != next) {
-          pageController.animateToPage(
-            next,
-            duration: const Duration(milliseconds: 350),
-            curve: Curves.easeOutCubic,
-          );
-        }
-      });
-    });
   }
 
   void _onTap(int index) {
     HapticFeedback.lightImpact(); // 🔥 premium feel
 
     ref.read(navIndexProvider.notifier).state = index;
+    pageController.jumpToPage(index);
 
-    pageController.animateToPage(
-      index,
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeOutCubic,
-    );
+    // pageController.animateToPage(
+    //   index,
+    //   duration: const Duration(milliseconds: 30),
+    //   curve: Curves.,
+    // );
   }
 
   @override
   Widget build(BuildContext context) {
     final selectedIndex = ref.watch(navIndexProvider);
+
+    // Sync page controller when index changes from outside (e.g. Home categories)
+    ref.listen(navIndexProvider, (prev, next) {
+      if (pageController.hasClients && pageController.page?.round() != next) {
+        pageController.jumpToPage(next);
+      }
+    });
 
     return WillPopScope(
       onWillPop: () async {
@@ -175,8 +155,6 @@ class _FloatingNavBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final regularCartCount = ref.watch(regularCartCountProvider);
-    final subscriptionCartCount = ref.watch(subscriptionCartCountProvider);
-
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
@@ -211,9 +189,7 @@ class _FloatingNavBar extends ConsumerWidget {
                           Icon(
                             selected ? item.activeIcon : item.icon,
                             size: 24,
-                            color: selected
-                                ? scheme.primary
-                                : scheme.onSurfaceVariant,
+                            color: selected ? scheme.primary : scheme.onSurfaceVariant,
                           ),
                           if (index == 2 && regularCartCount > 0)
                             Positioned(
@@ -226,9 +202,7 @@ class _FloatingNavBar extends ConsumerWidget {
                                   shape: BoxShape.circle,
                                 ),
                                 child: Text(
-                                  regularCartCount > 99
-                                      ? '99+'
-                                      : regularCartCount.toString(),
+                                  regularCartCount > 99 ? '99+' : regularCartCount.toString(),
                                   style: const TextStyle(
                                     fontSize: 8,
                                     color: Colors.white,
@@ -237,28 +211,6 @@ class _FloatingNavBar extends ConsumerWidget {
                                 ),
                               ),
                             ),
-                          // if (index == 3 && subscriptionCartCount > 0)
-                          //   Positioned(
-                          //     right: -6,
-                          //     top: -4,
-                          //     child: Container(
-                          //       padding: const EdgeInsets.all(4),
-                          //       decoration: const BoxDecoration(
-                          //         color: AppColors.error,
-                          //         shape: BoxShape.circle,
-                          //       ),
-                          //       child: Text(
-                          //         subscriptionCartCount > 99
-                          //             ? '99+'
-                          //             : subscriptionCartCount.toString(),
-                          //         style: const TextStyle(
-                          //           fontSize: 8,
-                          //           color: Colors.white,
-                          //           fontWeight: FontWeight.bold,
-                          //         ),
-                          //       ),
-                          //     ),
-                          //   ),
                         ],
                       ),
                       const SizedBox(height: 4),

@@ -1,12 +1,14 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:smart_auth/smart_auth.dart';
 import 'package:sure_wholesaler/core/constants/app_constants.dart';
 import 'package:sure_wholesaler/core/routing/app_routes.dart';
-import 'package:sure_wholesaler/utils/location_base_classes/location_permissions.dart';
-import 'package:sure_wholesaler/services/auth_service.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -27,58 +29,23 @@ class _LoginScreenState extends State<LoginScreen> {
   void initState() {
     super.initState();
     _focusNode.addListener(() => setState(() => _isFocused = _focusNode.hasFocus));
-
-    // Check location permission when user reaches login screen
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _checkLocationRequirement();
-    });
+    _getPhoneNumberHint();
   }
 
-  Future<void> _checkLocationRequirement() async {
-    final status = await LocationPermissions.checkPermission();
-    if (status != LocationPermissionResult.granted) {
-      if (!mounted) return;
-
-      // Optionally show a small snackbar or non-blocking prompt
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text("Enable location to see products in your area"),
-          action: SnackBarAction(
-            label: "ENABLE",
-            onPressed: () => _requestLocation(),
-          ),
-          duration: const Duration(seconds: 5),
-        ),
-      );
+  Future<void> _getPhoneNumberHint() async {
+    try {
+      final res = await SmartAuth.instance.requestPhoneNumberHint();
+      if (res.hasData) {
+        String phone = res.requireData.replaceAll(RegExp(r'\D'), '');
+        if (phone.length > 10) {
+          phone = phone.substring(phone.length - 10);
+        }
+        _mobileController.text = phone;
+        if (mounted) setState(() {});
+      }
+    } catch (e) {
+      debugPrint('Error getting phone hint: $e');
     }
-  }
-
-  Future<void> _requestLocation() async {
-    final status = await LocationPermissions.requestPermission();
-    if (status == LocationPermissionResult.deniedForever) {
-      if (!mounted) return;
-      _showLocationSettingsDialog();
-    }
-  }
-
-  void _showLocationSettingsDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Location Access"),
-        content: const Text("Please enable location in settings to find nearby stores."),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text("CANCEL")),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              LocationPermissions.openAppSettings();
-            },
-            child: const Text("SETTINGS"),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
@@ -92,266 +59,131 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final textTheme = theme.textTheme;
 
     return Scaffold(
-      backgroundColor: scheme.surface,
+      backgroundColor: const Color(0xFFF8F9FD),
+      resizeToAvoidBottomInset: true,
       body: Stack(
         children: [
-          // Background Decor
+          // Background Circular Elements
           Positioned(
-            top: -100.h,
-            right: -100.w,
+            top: -120.h,
+            right: -80.w,
             child: Container(
-              width: 300.w,
-              height: 300.w,
+              width: 320.r,
+              height: 320.r,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: scheme.primary.withValues(alpha: 0.05),
+                color: scheme.primary.withOpacity(0.04),
               ),
             ),
-          ).animate().fadeIn(duration: 800.ms).scale(),
+          ),
           Positioned(
-            bottom: -50.h,
-            left: -50.w,
+            bottom: -100.h,
+            left: -80.w,
             child: Container(
-              width: 200.w,
-              height: 200.w,
+              width: 280.r,
+              height: 280.r,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: scheme.secondary.withValues(alpha: 0.05),
+                color: scheme.primary.withOpacity(0.04),
               ),
             ),
-          ).animate().fadeIn(duration: 800.ms, delay: 200.ms).scale(),
+          ),
 
           SafeArea(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24.w),
-              child: Center(
-                child: SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      // Logo/Illustration Area
-                      // Container(
-                      //   padding: EdgeInsets.all(20.w),
-                      //   decoration: BoxDecoration(
-                      //     shape: BoxShape.circle,
-                      //     color: scheme.primaryContainer.withValues(alpha: 0.2),
-                      //   ),
-                      //   child: Image.asset(
-                      //     AssetConstants.illuOnlineOrdering,
-                      //     height: 140.h,
-                      //     fit: BoxFit.contain,
-                      //   ),
-                      // ).animate().fadeIn(duration: 600.ms).scale(curve: Curves.easeOutBack),
-                      //
-                      SizedBox(height: 32.h),
-
-                      // Welcome Text
-                      Column(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: EdgeInsets.symmetric(horizontal: 24.w),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: IntrinsicHeight(
+                      child: Column(
                         children: [
+                          SizedBox(height: 80.h),
+                          // Brand Section
                           Text(
-                            AppConfig.appName,
-                            style: theme.textTheme.displaySmall?.copyWith(
+                            "VKart",
+                            style: textTheme.displaySmall?.copyWith(
+                              color: const Color(0xFF4C5B92),
                               fontWeight: FontWeight.w900,
-                              color: scheme.primary,
                               letterSpacing: -1,
                             ),
                           ),
-                          SizedBox(height: 8.h),
+                          SizedBox(height: 12.h),
                           Text(
-                            AppConfig.tagline,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w500,
+                            "Fresh. Green. Delivered.",
+                            style: textTheme.titleMedium?.copyWith(
+                              color: Colors.black,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w400,
                             ),
                           ),
+
+                          const Spacer(flex: 1),
+
+                          // Login Card
+                          Container(
+                            padding: EdgeInsets.all(32.r),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(32.r),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.03),
+                                  blurRadius: 20,
+                                  offset: const Offset(0, 10),
+                                ),
+                              ],
+                            ),
+                            child: Form(
+                              key: _formKey,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    "Login",
+                                    style: textTheme.headlineMedium?.copyWith(
+                                      fontWeight: FontWeight.w900,
+                                      color: const Color(0xFF1A1C1E),
+                                    ),
+                                  ),
+                                  SizedBox(height: 8.h),
+                                  Text(
+                                    "Enter your mobile number to get started",
+                                    style: textTheme.bodyMedium?.copyWith(
+                                      color: Colors.grey.shade600,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  SizedBox(height: 32.h),
+                                  _buildPhoneInput(scheme, theme),
+                                  SizedBox(height: 32.h),
+                                  _buildSubmitButton(scheme),
+                                ],
+                              ),
+                            ),
+                          ),
+
+                          const Spacer(flex: 1),
+                          _buildFooterLinks(scheme),
+                          const Spacer(flex: 1),
                         ],
-                      ).animate().fadeIn(delay: 300.ms).slideY(begin: 0.2),
-
-                      SizedBox(height: 48.h),
-
-                      // Input Card
-                      Form(
-                        key: _formKey,
-                        child: Container(
-                          width: double.infinity,
-                          constraints: BoxConstraints(maxWidth: 400.w),
-                          padding: EdgeInsets.all(28.w),
-                          decoration: BoxDecoration(
-                            color: scheme.surface,
-                            borderRadius: BorderRadius.circular(32.r),
-                            border: Border.all(
-                              color: scheme.outlineVariant.withValues(alpha: 0.3),
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: scheme.shadow.withValues(alpha: 0.05),
-                                blurRadius: 40,
-                                offset: const Offset(0, 16),
-                              ),
-                            ],
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                "Login",
-                                style: theme.textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              SizedBox(height: 8.h),
-                              Text(
-                                "Enter your mobile number to get started",
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                              SizedBox(height: 32.h),
-                              _buildPhoneInput(scheme, theme),
-                              SizedBox(height: 32.h),
-                              _buildSubmitButton(scheme),
-                            ],
-                          ),
-                        ),
-                      ).animate().fadeIn(delay: 450.ms).slideY(begin: 0.1),
-
-                      SizedBox(height: 40.h),
-
-                      // Footer Links
-                      _buildFooterLinks(scheme),
-
-                      SizedBox(height: 20.h),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPhoneInput(ColorScheme scheme, ThemeData theme) {
-    return AnimatedContainer(
-      duration: 300.ms,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20.r),
-        boxShadow: _isFocused
-            ? [
-                BoxShadow(
-                  color: scheme.primary.withValues(alpha: 0.1),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : [],
-      ),
-      child: TextFormField(
-        controller: _mobileController,
-        focusNode: _focusNode,
-        keyboardType: TextInputType.phone,
-        maxLength: 10,
-        style: theme.textTheme.titleMedium?.copyWith(
-          fontWeight: FontWeight.bold,
-          letterSpacing: 1.5,
-        ),
-        inputFormatters: [
-          FilteringTextInputFormatter.digitsOnly,
-          _FirstDigitAllowedFormatter(),
-        ],
-        decoration: _buildInputDecoration(scheme, theme),
-        validator: (value) => (value?.length != 10) ? 'Enter a valid 10-digit number' : null,
-      ),
-    );
-  }
-
-  InputDecoration _buildInputDecoration(ColorScheme scheme, ThemeData theme) {
-    return InputDecoration(
-      hintText: 'Mobile Number',
-      counterText: '',
-      prefixIcon: Container(
-        padding: EdgeInsets.symmetric(horizontal: 16.w),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              AppConfig.phonePrefix,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w900,
-                color: scheme.primary,
-              ),
-            ),
-            SizedBox(width: 12.w),
-            Container(width: 1.5, height: 24, color: scheme.outlineVariant),
-          ],
-        ),
-      ),
-      filled: true,
-      fillColor: _isFocused ? scheme.surface : scheme.surfaceContainerHighest.withValues(alpha: 0.2),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(20.r),
-        borderSide: BorderSide.none,
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(20.r),
-        borderSide: BorderSide(
-          color: scheme.outlineVariant.withValues(alpha: 0.3),
-        ),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(20.r),
-        borderSide: BorderSide(color: scheme.primary, width: 2),
-      ),
-      contentPadding: EdgeInsets.symmetric(vertical: 18.h, horizontal: 20.w),
-    );
-  }
-
-  Widget _buildSubmitButton(ColorScheme scheme) {
-    return SizedBox(
-      width: double.infinity,
-      height: 60.h,
-      child: ElevatedButton(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: scheme.primary,
-          foregroundColor: scheme.onPrimary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20.r),
-          ),
-          elevation: 0,
-        ),
-        onPressed: _isLoading ? null : _handleLogin,
-        child: _isLoading
-            ? SizedBox(
-                height: 24.w,
-                width: 24.w,
-                child: CircularProgressIndicator(
-                  strokeWidth: 3,
-                  color: scheme.onPrimary,
-                ),
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: const [
-                  Text(
-                    'Get OTP',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1,
+                      ),
                     ),
                   ),
-                  SizedBox(width: 8),
-                  Icon(Icons.arrow_forward_rounded, size: 20),
-                ],
-              ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
-    ).animate(target: _isLoading ? 0 : 1).shimmer(
-          duration: 2.seconds,
-          color: scheme.onPrimary.withValues(alpha: 0.2),
-        );
+    );
   }
 
   Widget _buildFooterLinks(ColorScheme scheme) {
@@ -363,7 +195,7 @@ class _LoginScreenState extends State<LoginScreen> {
         _footerAction(Icons.description_outlined, "Privacy", scheme, () => context.push(AppRoutes.privacyPolicy)),
         _footerAction(Icons.privacy_tip_outlined, "Terms", scheme, () => context.push(AppRoutes.privacyPolicy)),
       ],
-    ).animate().fadeIn(delay: 1.seconds);
+    );
   }
 
   Widget _footerAction(IconData icon, String label, ColorScheme scheme, VoidCallback onTap) {
@@ -373,6 +205,135 @@ class _LoginScreenState extends State<LoginScreen> {
       label: Text(
         label,
         style: TextStyle(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+
+  Widget _footerItem(IconData icon, String label, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Row(
+        children: [
+          Icon(icon, size: 20.sp, color: const Color(0xFF4C5B92)),
+          SizedBox(width: 6.w),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 14.sp,
+              color: Colors.grey.shade700,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _launchUrl(String url) async {
+    final uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  Widget _buildPhoneInput(ColorScheme scheme, ThemeData theme) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16.r),
+        color: const Color(0xFFF5F7FF),
+      ),
+      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 4.h),
+      child: TextFormField(
+        onTap: () {
+          if (_mobileController.text.isEmpty) _getPhoneNumberHint();
+        },
+        controller: _mobileController,
+        focusNode: _focusNode,
+        keyboardType: TextInputType.phone,
+        textInputAction: TextInputAction.done,
+        onFieldSubmitted: (_) => _handleLogin(),
+        maxLength: 10,
+        style: theme.textTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.bold,
+          color: const Color(0xFF1A1C1E),
+          letterSpacing: 1,
+        ),
+        inputFormatters: [
+          FilteringTextInputFormatter.digitsOnly,
+          _FirstDigitAllowedFormatter(),
+        ],
+        decoration: InputDecoration(
+          hintText: 'Mobile Number',
+          hintStyle: TextStyle(
+            fontSize: 19,
+            color: Colors.grey.shade500,
+            letterSpacing: 0,
+            fontWeight: FontWeight.w600,
+          ),
+          counterText: '',
+          prefixIcon: IntrinsicHeight(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(width: 16.w),
+                Text(
+                  "+91",
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    color: const Color(0xFF4C5B92),
+                  ),
+                ),
+                SizedBox(width: 12.w),
+                VerticalDivider(
+                  color: Colors.grey.shade300,
+                  thickness: 1,
+                  indent: 12.h,
+                  endIndent: 12.h,
+                ),
+                SizedBox(width: 8.w),
+              ],
+            ),
+          ),
+          border: InputBorder.none,
+          contentPadding: EdgeInsets.symmetric(vertical: 18.h),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSubmitButton(ColorScheme scheme) {
+    return SizedBox(
+      width: double.infinity,
+      height: 58.h,
+      child: ElevatedButton(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF4C5B92),
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+        ),
+        onPressed: _isLoading ? null : _handleLogin,
+        child: _isLoading
+            ? const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'Get OTP',
+                    style: TextStyle(
+                      fontSize: 19.sp,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  SizedBox(width: 8.w),
+                  Icon(Icons.arrow_forward_rounded, size: 20.sp),
+                ],
+              ),
       ),
     );
   }
@@ -391,7 +352,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (mobile.startsWith('0')) {
       mobile = mobile.substring(1);
     }
-    
+
     final fullNumber = '${AppConfig.phonePrefix}$mobile';
 
     try {
@@ -414,6 +375,49 @@ class _LoginScreenState extends State<LoginScreen> {
           SnackBar(content: Text(e.toString().replaceAll('Exception: ', ''))),
         );
       }
+    }
+  }
+
+  Future<void> _sendOTP() async {
+    setState(() => _isLoading = true);
+    final mobile = _mobileController.text.trim();
+
+    try {
+      await FirebaseAuth.instance.verifyPhoneNumber(
+        phoneNumber: '${AppConfig.phonePrefix}$mobile',
+        verificationCompleted: (_) {
+          if (mounted) setState(() => _isLoading = false);
+        },
+        verificationFailed: (e) {
+          if (mounted) {
+            setState(() => _isLoading = false);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(e.message ?? 'Verification failed'),
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
+              ),
+            );
+          }
+        },
+        codeSent: (verificationId, _) {
+          if (mounted) {
+            setState(() => _isLoading = false);
+            context.pushReplacement(
+              AppRoutes.otpVerification,
+              extra: {
+                'mobileNumber': mobile,
+                'verificationId': verificationId,
+              },
+            );
+          }
+        },
+        codeAutoRetrievalTimeout: (_) {
+          if (mounted) setState(() => _isLoading = false);
+        },
+      );
+    } catch (e) {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 }

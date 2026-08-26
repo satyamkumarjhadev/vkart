@@ -20,11 +20,10 @@ class Collections {
   static const String fevorites = AppCollections.favorites;
   static const String subscriptions = AppCollections.subscriptions;
   static const String flashSales = AppCollections.flashSales;
-  static const String wallets = AppCollections.wallets;
-  static const String walletTransactions = AppCollections.walletTransactions;
   static const String creditConfig = AppCollections.creditConfig;
   static const String creditPackages = AppCollections.creditPackages;
   static const String productReviews = AppCollections.productReviews;
   static const String searchLogs = AppCollections.searchLogs;
   static const String popularSearches = AppCollections.popularSearches;
+  static final String credentials = AppCollections.credentials;
 }

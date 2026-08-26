@@ -3,7 +3,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:sure_wholesaler/core/constants/collections.dart';
 import 'package:sure_wholesaler/generics/generic_firestore.dart';
 import 'package:sure_wholesaler/models/warehouse_model.dart';
-import 'package:sure_wholesaler/utils/location_base_classes/location_manager.dart';
+import 'package:sure_wholesaler/utils/locationProviders.dart' as loc;
 import 'package:sure_wholesaler/utils/location_base_classes/location_utils.dart';
 
 class WarehouseService {
@@ -14,13 +14,11 @@ class WarehouseService {
 
   Stream<List<Warehouse>> streamAllWarehouses() => _repo.streamAll();
 
-  Stream<List<Warehouse>> streamActiveWarehouses() => _repo
-      .streamQuery((q) => q.where('serviceConfig.isActive', isEqualTo: true));
+  Stream<List<Warehouse>> streamActiveWarehouses() => _repo.streamQuery((q) => q.where('isActive', isEqualTo: true));
 
   Stream<Warehouse?> streamWarehouseById(String id) => _repo.streamById(id);
 
-  Stream<List<WarehouseDistance>> streamWarehousesInRange(
-      double userLat, double userLng) {
+  Stream<List<WarehouseDistance>> streamWarehousesInRange(double userLat, double userLng) {
     return streamActiveWarehouses().asyncMap((warehouses) async {
       final inRange = <WarehouseDistance>[];
       for (final warehouse in warehouses) {
@@ -30,9 +28,10 @@ class WarehouseService {
           warehouse.latitude,
           warehouse.longitude,
         );
+
+        print("this is the distance $distance");
         if (distance != null && distance <= warehouse.scheduledDeliveryRadius) {
-          inRange.add(
-              WarehouseDistance(warehouse: warehouse, distanceKm: distance));
+          inRange.add(WarehouseDistance(warehouse: warehouse, distanceKm: distance));
         }
       }
       inRange.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
@@ -41,8 +40,7 @@ class WarehouseService {
   }
 
   Stream<Warehouse?> streamNearestWarehouse(double userLat, double userLng) {
-    return streamWarehousesInRange(userLat, userLng)
-        .map((list) => list.isEmpty ? null : list.first.warehouse);
+    return streamWarehousesInRange(userLat, userLng).map((list) => list.isEmpty ? null : list.first.warehouse);
   }
 }
 
@@ -53,42 +51,39 @@ class WarehouseDistance {
   WarehouseDistance({required this.warehouse, required this.distanceKm});
 
   @override
-  String toString() =>
-      '${warehouse.name} (${distanceKm.toStringAsFixed(1)} km)';
+  String toString() => '${warehouse.name} (${distanceKm.toStringAsFixed(1)} km)';
 }
 
-final warehouseServiceProvider =
-    Provider<WarehouseService>((ref) => WarehouseService());
+final warehouseServiceProvider = Provider<WarehouseService>((ref) => WarehouseService());
 
 final nearestWarehouseProvider = StreamProvider<Warehouse?>((ref) {
-  final locationManager = LocationManager();
+  final locationData = ref.watch(loc.effectiveLocationProvider);
   final service = ref.read(warehouseServiceProvider);
 
-  return locationManager
-      .getCurrentLocationWithAddress()
-      .asyncExpand((locationData) {
-    if (locationData == null) return Stream.value(null);
-    return service.streamNearestWarehouse(
-      locationData.latitude,
-      locationData.longitude,
-    );
-  });
+  if (locationData == null) return Stream.value(null);
+  
+  return service.streamNearestWarehouse(
+    locationData.latitude,
+    locationData.longitude,
+  ).timeout(
+    const Duration(seconds: 15),
+    onTimeout: (sink) => sink.add(null),
+  );
 });
 
-final warehousesInRangeProvider =
-    StreamProvider<List<WarehouseDistance>>((ref) {
-  final locationManager = LocationManager();
+final warehousesInRangeProvider = StreamProvider<List<WarehouseDistance>>((ref) {
+  final locationData = ref.watch(loc.effectiveLocationProvider);
   final service = ref.read(warehouseServiceProvider);
 
-  return locationManager
-      .getCurrentLocationWithAddress()
-      .asyncExpand((locationData) {
-    if (locationData == null) return Stream.value(<WarehouseDistance>[]);
-    return service.streamWarehousesInRange(
-      locationData.latitude,
-      locationData.longitude,
-    );
-  });
+  if (locationData == null) return Stream.value(<WarehouseDistance>[]);
+  
+  return service.streamWarehousesInRange(
+    locationData.latitude,
+    locationData.longitude,
+  ).timeout(
+    const Duration(seconds: 15),
+    onTimeout: (sink) => sink.add(<WarehouseDistance>[]),
+  );
 });
 
 final allWarehousesProvider = StreamProvider<List<Warehouse>>(

@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:sure_wholesaler/firebase/cart_firestore_ds.dart';
@@ -35,7 +35,10 @@ final cartItemsProvider =
 
   if (cart == null || cart.items.isEmpty) return {};
 
-  final firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
+  final firestore = FirebaseFirestore.instanceFor(
+    app: Firebase.app(),
+    databaseId: 'vkart-store',
+  );
   final variantDs = VariantFirestoreDsImpl();
   final productIds = cart.items.map((e) => e.productId).toSet().toList();
 
@@ -47,14 +50,12 @@ final cartItemsProvider =
         .map((id) => firestore.collection(Collections.products).doc(id).get()),
   );
 
-  // Fetch variants for each product in parallel, attach to product
   final Map<String, ProductModel> products = {};
-  await Future.wait(snapshots.map((doc) async {
-    if (!doc.exists || doc.data() == null) return;
-    final product = ProductModel.fromFirestore(doc);
-    final variants = await variantDs.getVariantsByProduct(doc.id).first;
-    products[doc.id] = product.withVariants(variants);
-  }));
+  for (var doc in snapshots) {
+    if (doc.exists && doc.data() != null) {
+      products[doc.id] = ProductModel.fromFirestore(doc);
+    }
+  }
 
   return products;
 });
@@ -73,7 +74,9 @@ final cartTotalProvider = Provider<double>((ref) {
     final product = products[item.productId];
     if (product != null) {
       final variant = product.getPackVariant(item.packVariantId);
-      final price = variant?.price ?? product.price;
+      final price = variant != null
+          ? variant.priceForQuantity(item.quantity)
+          : product.price;
       total += price * item.quantity;
     }
   }
@@ -170,39 +173,7 @@ class CartNotifier extends StateNotifier<AsyncValue<CartItemModel>> {
   }
 
   Future<void> addToCart(CartItem item) async {
-    final previous = state;
-    try {
-      final current = state.value;
-      if (current == null) return await _repository.addToCart(item);
-
-      // Build updated warehouseItems map
-      final updatedWarehouseItems =
-          Map<String, List<CartItem>>.from(current.warehouseItems);
-      final list =
-          List<CartItem>.from(updatedWarehouseItems[item.warehouseId] ?? []);
-      final idx = list.indexWhere((i) =>
-          i.productId == item.productId &&
-          i.packVariantId == item.packVariantId &&
-          i.warehouseId == item.warehouseId);
-      if (idx != -1) {
-        final existing = list[idx];
-        list[idx] = existing.copyWith(
-            quantity: existing.quantity + item.quantity,
-            selectedDeliveryType: item.selectedDeliveryType,
-            isSubscription: item.isSubscription);
-      } else {
-        list.add(item);
-      }
-      updatedWarehouseItems[item.warehouseId] = list;
-
-      state = AsyncValue.data(
-          current.copyWith(warehouseItems: updatedWarehouseItems));
-
-      await _repository.addToCart(item);
-    } catch (e) {
-      state = previous;
-      rethrow;
-    }
+    await _repository.addToCart(item);
   }
 
   Future<void> setActiveWarehouse(String? warehouseId) async {
@@ -214,61 +185,11 @@ class CartNotifier extends StateNotifier<AsyncValue<CartItemModel>> {
   }
 
   Future<void> removeFromCart(CartItem item) async {
-    final previous = state;
-    try {
-      final current = state.value;
-      if (current == null) return await _repository.removeFromCart(item);
-
-      final updatedWarehouseItems =
-          Map<String, List<CartItem>>.from(current.warehouseItems);
-      final list =
-          List<CartItem>.from(updatedWarehouseItems[item.warehouseId] ?? []);
-      list.removeWhere((i) =>
-          i.productId == item.productId &&
-          i.packVariantId == item.packVariantId &&
-          i.warehouseId == item.warehouseId);
-      if (list.isEmpty) {
-        updatedWarehouseItems.remove(item.warehouseId);
-      } else {
-        updatedWarehouseItems[item.warehouseId] = list;
-      }
-
-      state = AsyncValue.data(
-          current.copyWith(warehouseItems: updatedWarehouseItems));
-
-      await _repository.removeFromCart(item);
-    } catch (e) {
-      state = previous;
-      rethrow;
-    }
+    await _repository.removeFromCart(item);
   }
 
   Future<void> updateQuantity(CartItem item) async {
-    final previous = state;
-    try {
-      final current = state.value;
-      if (current == null) return await _repository.updateQuantity(item);
-
-      final updatedWarehouseItems =
-          Map<String, List<CartItem>>.from(current.warehouseItems);
-      final list =
-          List<CartItem>.from(updatedWarehouseItems[item.warehouseId] ?? []);
-      final idx = list.indexWhere((i) =>
-          i.productId == item.productId &&
-          i.packVariantId == item.packVariantId &&
-          i.warehouseId == item.warehouseId);
-      if (idx != -1) {
-        list[idx] = item;
-        updatedWarehouseItems[item.warehouseId] = list;
-        state = AsyncValue.data(
-            current.copyWith(warehouseItems: updatedWarehouseItems));
-      }
-
-      await _repository.updateQuantity(item);
-    } catch (e) {
-      state = previous;
-      rethrow;
-    }
+    await _repository.updateQuantity(item);
   }
 
   Future<bool> updateDeliveryType(CartItem item) async {
@@ -299,72 +220,11 @@ class CartNotifier extends StateNotifier<AsyncValue<CartItemModel>> {
   }
 
   Future<void> incrementQuantity(CartItem item) async {
-    final previous = state;
-    try {
-      final current = state.value;
-      if (current == null) return await _repository.incrementQuantity(item);
-
-      final updatedWarehouseItems =
-          Map<String, List<CartItem>>.from(current.warehouseItems);
-      final list =
-          List<CartItem>.from(updatedWarehouseItems[item.warehouseId] ?? []);
-      final idx = list.indexWhere((i) =>
-          i.productId == item.productId &&
-          i.packVariantId == item.packVariantId &&
-          i.warehouseId == item.warehouseId);
-      if (idx != -1) {
-        final existing = list[idx];
-        list[idx] = existing.copyWith(quantity: existing.quantity + 1);
-        updatedWarehouseItems[item.warehouseId] = list;
-        state = AsyncValue.data(
-            current.copyWith(warehouseItems: updatedWarehouseItems));
-      }
-
-      await _repository.incrementQuantity(item);
-    } catch (e) {
-      state = previous;
-      rethrow;
-    }
+    await _repository.incrementQuantity(item);
   }
 
   Future<void> decrementQuantity(CartItem item) async {
-    final previous = state;
-    try {
-      final current = state.value;
-      if (current == null) return await _repository.decrementQuantity(item);
-
-      final updatedWarehouseItems =
-          Map<String, List<CartItem>>.from(current.warehouseItems);
-      final list =
-          List<CartItem>.from(updatedWarehouseItems[item.warehouseId] ?? []);
-      final idx = list.indexWhere((i) =>
-          i.productId == item.productId &&
-          i.packVariantId == item.packVariantId &&
-          i.warehouseId == item.warehouseId);
-      if (idx != -1) {
-        final existing = list[idx];
-        final newQty = existing.quantity - 1;
-        if (newQty <= 0) {
-          list.removeAt(idx);
-        } else {
-          list[idx] = existing.copyWith(quantity: newQty);
-        }
-
-        if (list.isEmpty) {
-          updatedWarehouseItems.remove(item.warehouseId);
-        } else {
-          updatedWarehouseItems[item.warehouseId] = list;
-        }
-
-        state = AsyncValue.data(
-            current.copyWith(warehouseItems: updatedWarehouseItems));
-      }
-
-      await _repository.decrementQuantity(item);
-    } catch (e) {
-      state = previous;
-      rethrow;
-    }
+    await _repository.decrementQuantity(item);
   }
 
   Future<void> clearCart() async {

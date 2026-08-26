@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:sure_wholesaler/core/constants/collections.dart';
-import 'package:sure_wholesaler/models/delivery_model.dart';
 import 'package:sure_wholesaler/models/inventory_model.dart';
 import 'package:sure_wholesaler/models/pack_variant_model.dart';
 
@@ -43,9 +42,16 @@ abstract class VariantFirestoreDs {
 }
 
 class VariantFirestoreDsImpl implements VariantFirestoreDs {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
+  final FirebaseFirestore _firestore;
   final String _collection = Collections.variants;
   final String _inventoryCollection = Collections.inventories;
+
+  VariantFirestoreDsImpl({FirebaseFirestore? firestore})
+      : _firestore = firestore ??
+            FirebaseFirestore.instanceFor(
+              app: Firebase.app(),
+              databaseId: 'vkart-store',
+            );
 
   CollectionReference get _variantCollection =>
       _firestore.collection(_collection);

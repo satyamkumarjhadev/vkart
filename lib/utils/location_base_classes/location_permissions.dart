@@ -72,17 +72,37 @@ class LocationPermissions {
   /// Check and request permission in one call
   /// Returns true if permission is granted, false otherwise
   static Future<bool> ensurePermission() async {
-    final result = await checkPermission();
+    LocationPermissionResult result = await checkPermission();
 
-    switch (result) {
-      case LocationPermissionResult.granted:
-        return true;
-      case LocationPermissionResult.denied:
-        final requestResult = await requestPermission();
-        return requestResult == LocationPermissionResult.granted;
-      case LocationPermissionResult.deniedForever:
-      case LocationPermissionResult.servicesDisabled:
-        return false;
+    if (result == LocationPermissionResult.servicesDisabled) {
+      final enabled = await Geolocator.openLocationSettings();
+      if (!enabled) return false;
+      result = await checkPermission();
+    }
+
+    if (result == LocationPermissionResult.granted) {
+      return true;
+    }
+
+    if (result == LocationPermissionResult.denied) {
+      final requestResult = await requestPermission();
+      return requestResult == LocationPermissionResult.granted;
+    }
+
+    if (result == LocationPermissionResult.deniedForever) {
+      // Permission is permanently denied, we cannot request it again.
+      // We can only return false and let the caller decide if they want to show a message or open settings.
+      return false;
+    }
+
+    return false;
+  }
+
+  /// Force open app settings if permission is permanently denied
+  static Future<void> handleDeniedForever() async {
+    final result = await checkPermission();
+    if (result == LocationPermissionResult.deniedForever) {
+      await openAppSettings();
     }
   }
 

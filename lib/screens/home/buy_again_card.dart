@@ -1,3 +1,5 @@
+import 'package:sure_wholesaler/widgets/app_shimmer.dart';
+import 'package:fade_shimmer/fade_shimmer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -10,7 +12,8 @@ import 'package:sure_wholesaler/notifiers/product_notifier.dart';
 import 'package:sure_wholesaler/screens/home/home_screen.dart';
 import 'package:sure_wholesaler/widgets/Product_Card_Widget.dart';
 
-import '../../widgets/image_builder.dart';
+import '../../core/constants/app_constants.dart';
+import '../../widgets/components.dart';
 
 class BuyAgainSliver extends ConsumerWidget {
   const BuyAgainSliver({super.key});
@@ -26,16 +29,24 @@ class BuyAgainSliver extends ConsumerWidget {
         sliver: SliverToBoxAdapter(
           child: SizedBox(
             height: 190.h,
-            child: const Center(
-              child: CircularProgressIndicator(strokeWidth: 2),
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.only(right: 16.w),
+              itemCount: 4,
+              separatorBuilder: (_, __) => SizedBox(width: 12.w),
+              itemBuilder: (_, __) => AppShimmer.productSkeleton(
+                width: 140.w,
+                height: 190.h,
+              ),
             ),
           ),
         ),
       );
     }
 
-    if (items.isEmpty)
+    if (items.isEmpty) {
       return const SliverToBoxAdapter(child: SizedBox.shrink());
+    }
 
     return SliverMainAxisGroup(
       slivers: [
@@ -64,8 +75,6 @@ class BuyAgainSliver extends ConsumerWidget {
   }
 }
 
-
- 
 class BuyAgainCard extends StatelessWidget {
   final BuyAgainItem item;
   const BuyAgainCard({required this.item});
@@ -109,10 +118,14 @@ class BuyAgainCard extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     imageUrl != null
-                        ? ImageBuilder(
-                            url: imageUrl,
+                        ? Image.network(
+                            imageUrl,
                             fit: BoxFit.cover,
-                            memCacheHeight: (100.h * 2).toInt(),
+                            errorBuilder: (_, __, ___) => Container(
+                              color: AppColors.border.withValues(alpha: 0.3),
+                              child: Icon(Icons.image_not_supported_outlined,
+                                  color: AppColors.border, size: 26.sp),
+                            ),
                           )
                         : Container(
                             color: AppColors.border.withValues(alpha: 0.3),
@@ -172,20 +185,19 @@ class BuyAgainCard extends StatelessWidget {
                       Row(
                         children: [
                           Text(
-                            '₹${detail.pricePerPack.toStringAsFixed(0)}',
+                            AppConfig.formatPrice(detail.pricePerPack),
                             style: TextStyle(
-                              fontSize: 12.sp,
+                              fontSize: 11.sp, // Reduced to fit Rs 100.00
                               fontWeight: FontWeight.w800,
                               color: AppColors.price,
                             ),
                           ),
-                          if (detail.mrpPerPack != null &&
-                              detail.mrpPerPack! > detail.pricePerPack) ...[
+                          if (detail.mrpPerPack != null && detail.mrpPerPack! > detail.pricePerPack) ...[
                             SizedBox(width: 4.w),
                             Text(
-                              '₹${detail.mrpPerPack!.toStringAsFixed(0)}',
+                              AppConfig.formatPrice(detail.mrpPerPack!),
                               style: TextStyle(
-                                fontSize: 9.sp,
+                                fontSize: 8.sp,
                                 color: AppColors.priceStrikethrough,
                                 decoration: TextDecoration.lineThrough,
                               ),

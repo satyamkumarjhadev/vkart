@@ -1,14 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:sure_wholesaler/core/constants/collections.dart';
-import 'package:sure_wholesaler/models/slider_model.dart'; 
+import 'package:sure_wholesaler/models/slider_model.dart';
 
 class SliderDataPush {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
-
 
   List<SliderModel> _generateInitialData(String uid) {
     return [
@@ -16,7 +14,7 @@ class SliderDataPush {
         id: _firestore.collection(Collections.sliders).doc().id,
         title: 'Mega Electronics Sale',
         imageUrl:
-            'https://images.pexels.com/photos/356056/pexels-photo-356056.jpeg?auto=compress&cs=tinysrgb&w=1200',
+            'https://images.unsplash.com/photo-1498049794561-7780e7231661?w=1200',
         category: ['Electronics'],
         clicks: 0,
         status: 'active',
@@ -30,7 +28,7 @@ class SliderDataPush {
         id: _firestore.collection(Collections.sliders).doc().id,
         title: 'New Fashion Collection',
         imageUrl:
-            'https://images.pexels.com/photos/1884581/pexels-photo-1884581.jpeg?auto=compress&cs=tinysrgb&w=1200',
+            'https://images.unsplash.com/photo-1445205170230-053b83016050?w=1200',
         category: ['Fashion'],
         clicks: 0,
         status: 'active',
@@ -44,7 +42,7 @@ class SliderDataPush {
         id: _firestore.collection(Collections.sliders).doc().id,
         title: 'Home & Living Deals',
         imageUrl:
-            'https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1200',
+            'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=1200',
         category: ['Home'],
         clicks: 0,
         status: 'active',
@@ -58,7 +56,7 @@ class SliderDataPush {
         id: _firestore.collection(Collections.sliders).doc().id,
         title: 'Beauty Essentials',
         imageUrl:
-            'https://images.pexels.com/photos/3373739/pexels-photo-3373739.jpeg?auto=compress&cs=tinysrgb&w=1200',
+            'https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=1200',
         category: ['Beauty'],
         clicks: 0,
         status: 'active',
@@ -72,7 +70,7 @@ class SliderDataPush {
         id: _firestore.collection(Collections.sliders).doc().id,
         title: 'Big Discount Offers',
         imageUrl:
-            'https://images.pexels.com/photos/5632386/pexels-photo-5632386.jpeg?auto=compress&cs=tinysrgb&w=1200',
+            'https://images.unsplash.com/photo-1607083206968-13611e3d76db?w=1200',
         category: ['Offers'],
         clicks: 0,
         status: 'active',

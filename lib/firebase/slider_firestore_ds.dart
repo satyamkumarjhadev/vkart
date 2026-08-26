@@ -34,7 +34,11 @@ class SliderFirestoreDsImpl implements SliderFirestoreDs {
   final String _collectionName = Collections.sliders;
 
   SliderFirestoreDsImpl({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
+      : _firestore = firestore ??
+            FirebaseFirestore.instanceFor(
+              app: Firebase.app(),
+              databaseId: 'vkart-store',
+            );
 
   CollectionReference get _sliderCollection =>
       _firestore.collection(_collectionName);

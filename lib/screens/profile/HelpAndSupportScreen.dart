@@ -98,12 +98,12 @@ class _HelpAndSupportState extends ConsumerState<HelpAndSupportScreen> {
   /// Contact Card
   /// =========================
   Widget _actionCard(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
+      BuildContext context, {
+        required IconData icon,
+        required String title,
+        required String subtitle,
+        required VoidCallback onTap,
+      }) {
     final textTheme = Theme.of(context).textTheme;
 
     return Card(
@@ -136,7 +136,7 @@ class _HelpAndSupportState extends ConsumerState<HelpAndSupportScreen> {
         shape: const RoundedRectangleBorder(side: BorderSide.none),
         title: Text(title),
         childrenPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         children: [
           Text(body),
         ],

@@ -113,7 +113,7 @@ class Inventory {
       id: map['id'] as String? ?? '',
       warehouseId: map['warehouseId'] as String,
       variantId: map['variantId'] as String,
-      stock: (map['stock'] as num?)?.toInt() ?? 0,
+      stock: (map['stock'] as num? ?? 0).toInt(),
       isAvailable: map['isAvailable'] as bool? ?? false,
       minStockAlert: (map['minStockAlert'] as num?)?.toInt() ?? 0,
       availableDeliveryTypes: availableTypes,

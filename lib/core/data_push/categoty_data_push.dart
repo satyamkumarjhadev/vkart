@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sure_wholesaler/core/constants/collections.dart';
 import 'package:sure_wholesaler/core/data_push/catalog_seed_data.dart';
@@ -9,11 +8,15 @@ class CategoryDataPush {
   final now = DateTime.now();
 
   int _categoryCount(String categoryDocId) {
-    return CatalogSeedData.products.where((p) => p.categoryId == categoryDocId).length;
+    return CatalogSeedData.products
+        .where((p) => p.categoryId == categoryDocId)
+        .length;
   }
 
   int _subcategoryCount(String subCategoryDocId) {
-    return CatalogSeedData.products.where((p) => p.subCategoryId == subCategoryDocId).length;
+    return CatalogSeedData.products
+        .where((p) => p.subCategoryId == subCategoryDocId)
+        .length;
   }
 
   CategoryModel _sub({
@@ -50,7 +53,8 @@ class CategoryDataPush {
           name: 'Electronics',
           description: 'Latest gadgets, devices & accessories',
           status: 'active',
-          imageUrl: 'https://images.pexels.com/photos/356056/pexels-photo-356056.jpeg?auto=compress&cs=tinysrgb&w=400',
+          imageUrl:
+              'https://images.unsplash.com/photo-1498049794561-7780e7231661?w=400',
           sortOrder: 1,
           productCount: _categoryCount('cat_electronics'),
           parentId: null,
@@ -68,7 +72,8 @@ class CategoryDataPush {
               parentId: 'cat_electronics',
               parentName: 'Electronics',
               sortOrder: 1,
-              imageUrl: 'https://images.pexels.com/photos/788946/pexels-photo-788946.jpeg?auto=compress&cs=tinysrgb&w=300',
+              imageUrl:
+                  'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=300',
             ),
             _sub(
               docId: 'sub_laptops',
@@ -78,7 +83,8 @@ class CategoryDataPush {
               parentId: 'cat_electronics',
               parentName: 'Electronics',
               sortOrder: 2,
-              imageUrl: 'https://images.pexels.com/photos/18105/pexels-photo.jpg?auto=compress&cs=tinysrgb&w=300',
+              imageUrl:
+                  'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=300',
             ),
             _sub(
               docId: 'sub_accessories',
@@ -88,7 +94,8 @@ class CategoryDataPush {
               parentId: 'cat_electronics',
               parentName: 'Electronics',
               sortOrder: 3,
-              imageUrl: 'https://images.pexels.com/photos/3587478/pexels-photo-3587478.jpeg?auto=compress&cs=tinysrgb&w=300',
+              imageUrl:
+                  'https://images.unsplash.com/photo-1588423771073-b8903fbb85b5?w=300',
             ),
             _sub(
               docId: 'sub_wearables',
@@ -98,7 +105,8 @@ class CategoryDataPush {
               parentId: 'cat_electronics',
               parentName: 'Electronics',
               sortOrder: 4,
-              imageUrl: 'https://images.pexels.com/photos/437037/pexels-photo-437037.jpeg?auto=compress&cs=tinysrgb&w=300',
+              imageUrl:
+                  'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=300',
             ),
           ],
         ),
@@ -110,7 +118,8 @@ class CategoryDataPush {
           name: 'Fashion',
           description: 'Trendy clothes, shoes & accessories',
           status: 'active',
-          imageUrl: 'https://images.pexels.com/photos/1884581/pexels-photo-1884581.jpeg?auto=compress&cs=tinysrgb&w=400',
+          imageUrl:
+              'https://images.unsplash.com/photo-1445205170230-053b83016050?w=400',
           sortOrder: 2,
           productCount: _categoryCount('cat_fashion'),
           parentId: null,
@@ -128,7 +137,8 @@ class CategoryDataPush {
               parentId: 'cat_fashion',
               parentName: 'Fashion',
               sortOrder: 1,
-              imageUrl: 'https://images.pexels.com/photos/1043474/pexels-photo-1043474.jpeg?auto=compress&cs=tinysrgb&w=300',
+              imageUrl:
+                  'https://images.unsplash.com/photo-1617137968427-85924c800a22?w=300',
             ),
             _sub(
               docId: 'sub_women',
@@ -138,7 +148,8 @@ class CategoryDataPush {
               parentId: 'cat_fashion',
               parentName: 'Fashion',
               sortOrder: 2,
-              imageUrl: 'https://images.pexels.com/photos/1154861/pexels-photo-1154861.jpeg?auto=compress&cs=tinysrgb&w=300',
+              imageUrl:
+                  'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=300',
             ),
             _sub(
               docId: 'sub_footwear',
@@ -148,7 +159,8 @@ class CategoryDataPush {
               parentId: 'cat_fashion',
               parentName: 'Fashion',
               sortOrder: 3,
-              imageUrl: 'https://images.pexels.com/photos/19090/pexels-photo.jpg?auto=compress&cs=tinysrgb&w=300',
+              imageUrl:
+                  'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=300',
             ),
           ],
         ),
@@ -160,7 +172,8 @@ class CategoryDataPush {
           name: 'Home & Living',
           description: 'Furniture and home essentials',
           status: 'active',
-          imageUrl: 'https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=400',
+          imageUrl:
+              'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400',
           sortOrder: 3,
           productCount: _categoryCount('cat_home'),
           parentId: null,
@@ -178,7 +191,8 @@ class CategoryDataPush {
               parentId: 'cat_home',
               parentName: 'Home & Living',
               sortOrder: 1,
-              imageUrl: 'https://images.pexels.com/photos/1866149/pexels-photo-1866149.jpeg?auto=compress&cs=tinysrgb&w=300',
+              imageUrl:
+                  'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=300',
             ),
             _sub(
               docId: 'sub_decor',
@@ -188,7 +202,8 @@ class CategoryDataPush {
               parentId: 'cat_home',
               parentName: 'Home & Living',
               sortOrder: 2,
-              imageUrl: 'https://images.pexels.com/photos/1090638/pexels-photo-1090638.jpeg?auto=compress&cs=tinysrgb&w=300',
+              imageUrl:
+                  'https://images.unsplash.com/photo-1524758631624-e2822e304c36?w=300',
             ),
           ],
         ),
@@ -200,7 +215,8 @@ class CategoryDataPush {
           name: 'Beauty',
           description: 'Cosmetics and personal care',
           status: 'active',
-          imageUrl: 'https://images.pexels.com/photos/3373739/pexels-photo-3373739.jpeg?auto=compress&cs=tinysrgb&w=400',
+          imageUrl:
+              'https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=400',
           sortOrder: 4,
           productCount: _categoryCount('cat_beauty'),
           parentId: null,
@@ -218,66 +234,15 @@ class CategoryDataPush {
               parentId: 'cat_beauty',
               parentName: 'Beauty',
               sortOrder: 1,
-              imageUrl: 'https://images.pexels.com/photos/3616956/pexels-photo-3616956.jpeg?auto=compress&cs=tinysrgb&w=300',
-            ),
-          ],
-        ),
-
-        /// 5 — DAIRY
-        CategoryModel(
-          docId: 'cat_dairy',
-          id: 'dairy',
-          name: 'Dairy',
-          description: 'Fresh milk, cheese, butter and eggs',
-          status: 'active',
-          imageUrl: 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?q=80&w=600',
-          sortOrder: 5,
-          productCount: _categoryCount('cat_dairy'),
-          parentId: null,
-          parentName: null,
-          isStoryItem: true,
-          createdAt: now,
-          updatedAt: now,
-          level: 0,
-          children: [
-            _sub(
-              docId: 'sub_milk',
-              id: 'milk',
-              name: 'Milk',
-              description: 'Fresh and organic milk',
-              parentId: 'cat_dairy',
-              parentName: 'Dairy',
-              sortOrder: 1,
               imageUrl:
-                  'https://as1.ftcdn.net/jpg/18/80/59/42/1000_F_1880594218_XjaqI69EekKCqJy2UN5GMVeqo0QGSvFp.jpg'
+                  'https://images.unsplash.com/photo-1556228578-8c89e6adf883?w=300',
             ),
-            _sub(
-              docId: 'sub_cheese',
-              id: 'cheese',
-              name: 'Cheese',
-              description: 'Various types of gourmet cheese',
-              parentId: 'cat_dairy',
-              parentName: 'Dairy',
-              sortOrder: 2,
-              imageUrl:
-                  'https://encrypted-tbn0.gstatic.com/shopping?q=tbn:ANd9GcSPfR3YUf8PAkNmx9U9fVWpcF9B5VKoJOhAcPiRcP2Xnk7KKjuWNtBbcpePM9IH09_ZiVj-RC53ePrHTM1kbDCq6bp2H29Qug',
-            ),
-            _sub(
-                docId: 'sub_butter',
-                id: 'butter',
-                name: 'Butter & Ghee',
-                description: 'Pure butter and organic ghee',
-                parentId: 'cat_dairy',
-                parentName: 'Dairy',
-                sortOrder: 3,
-                imageUrl:
-                    'https://media.istockphoto.com/id/1339866458/photo/homemade-ghee-in-container-on-a-table.jpg?s=2048x2048&w=is&k=20&c=DXpiSvrKzFrNtq0qYZAK6kG8xkOOQ_kgYhSqSC2yATc='),
           ],
         ),
       ];
 
   Future<void> pushCategories() async {
-    final firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
+    final firestore = FirebaseFirestore.instance;
     final batch = firestore.batch();
 
     await clearCategories();
@@ -286,7 +251,8 @@ class CategoryDataPush {
     for (final category in categories) {
       if (category.docId.isEmpty) continue;
 
-      final docRef = firestore.collection(Collections.categories).doc(category.docId);
+      final docRef =
+          firestore.collection(Collections.categories).doc(category.docId);
       batch.set(docRef, {
         ...category.toFirestore(),
         'createdAt': Timestamp.fromDate(category.createdAt ?? now),
@@ -297,7 +263,8 @@ class CategoryDataPush {
         for (final child in category.children!) {
           if (child.docId.isEmpty) continue;
 
-          final childRef = firestore.collection(Collections.categories).doc(child.docId);
+          final childRef =
+              firestore.collection(Collections.categories).doc(child.docId);
           batch.set(childRef, {
             ...child.toFirestore(),
             'createdAt': Timestamp.fromDate(child.createdAt ?? now),
@@ -312,13 +279,14 @@ class CategoryDataPush {
   }
 
   Future<void> clearCategories() async {
-    final firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
+    final firestore = FirebaseFirestore.instance;
     final snap = await firestore.collection(Collections.categories).get();
 
     const chunkSize = 400;
     for (var i = 0; i < snap.docs.length; i += chunkSize) {
       final batch = firestore.batch();
-      final end = (i + chunkSize > snap.docs.length) ? snap.docs.length : i + chunkSize;
+      final end =
+          (i + chunkSize > snap.docs.length) ? snap.docs.length : i + chunkSize;
       for (final doc in snap.docs.sublist(i, end)) {
         batch.delete(doc.reference);
       }

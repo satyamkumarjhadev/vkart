@@ -6,8 +6,7 @@ class SubscriptionCartScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const CartScreen(
-      subscriptionOnly: true,
-    );
+    // Subscription cart flow disabled project-wide.
+    return const CartScreen();
   }
 }

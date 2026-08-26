@@ -4,7 +4,7 @@ import 'package:sure_wholesaler/core/constants/collections.dart';
 import 'package:sure_wholesaler/models/warehouse_model.dart';
 
 abstract class WarehouseFirestoreDs {
-  Stream<List<Warehouse>> watchWarehouses(); 
+  Stream<List<Warehouse>> watchWarehouses();
   Stream<List<Warehouse>> watchActiveWarehouses();
   Stream<Warehouse?> watchWarehouseById(String warehouseId);
   Future<Warehouse?> getWarehouseById(String warehouseId);
@@ -15,7 +15,14 @@ abstract class WarehouseFirestoreDs {
 }
 
 class WarehouseFirestoreDsImpl implements WarehouseFirestoreDs {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
+  final FirebaseFirestore _firestore;
+
+  WarehouseFirestoreDsImpl({FirebaseFirestore? firestore})
+      : _firestore = firestore ??
+            FirebaseFirestore.instanceFor(
+              app: Firebase.app(),
+              databaseId: 'vkart-store',
+            );
 
   CollectionReference get _col => _firestore.collection(Collections.warehouses);
 
@@ -33,8 +40,6 @@ class WarehouseFirestoreDsImpl implements WarehouseFirestoreDs {
         .snapshots()
         .map((snap) => snap.docs.map(_fromDoc).toList());
   }
-
- 
 
   @override
   Stream<Warehouse?> watchWarehouseById(String warehouseId) {

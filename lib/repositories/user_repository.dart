@@ -15,6 +15,7 @@ abstract class UserRepository {
     String userId, {
     required String userName,
     required String mobileNo,
+    String? userImg,
     required String email,
   });
 
@@ -65,12 +66,14 @@ class UserRepositoryImpl implements UserRepository {
     required String userName,
     required String mobileNo,
     required String email,
+    String? userImg,
   }) async {
     try {
       return await _firestoreDs.updateUser(userId, {
         'userName': userName,
         'mobileNo': mobileNo,
         'email': email,
+        if (userImg != null) 'userImg': userImg,
       });
     } catch (e) {
       throw Exception('Failed to update user: $e');
@@ -90,6 +93,7 @@ class UserRepositoryImpl implements UserRepository {
       throw Exception('Failed to watch user: $e');
     }
   }
+
   @override
   Future<String?> uploadProfilePicture(String userId, File imageFile) async {
     try {
@@ -98,7 +102,7 @@ class UserRepositoryImpl implements UserRepository {
       throw Exception('Failed to upload profile picture: $e');
     }
   }
-  
+
   @override
   String? getCurrentUserId() {
     return _firestoreDs.getCurrentUserId();

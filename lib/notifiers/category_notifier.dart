@@ -51,6 +51,9 @@ final selectedCategoryProvider = StateProvider<CategoryModel?>((ref) => null);
 final selectedSubcategoryProvider =
     StateProvider<CategoryModel?>((ref) => null);
 
+/// Currently selected root category index in Categories page
+final selectedRootCategoryIndexProvider = StateProvider<int>((ref) => 0);
+
 /// Category search query
 final categorySearchQueryProvider = StateProvider<String>((ref) => '');
 
@@ -83,7 +86,8 @@ final categoryTreeProvider = Provider<List<CategoryModel>>((ref) {
       .toList()
     ..sort((a, b) => (a.sortOrder ?? 0).compareTo(b.sortOrder ?? 0));
 
-  final hasEmbeddedChildren = roots.any((c) => c.children != null && c.children!.isNotEmpty);
+  final hasEmbeddedChildren =
+      roots.any((c) => c.children != null && c.children!.isNotEmpty);
 
   if (hasEmbeddedChildren) {
     return roots
@@ -108,7 +112,8 @@ final categoryTreeProvider = Provider<List<CategoryModel>>((ref) {
   }
 
   final tree = buildTree(roots, 0);
-  return tree.where((r) => r.children != null && r.children!.isNotEmpty).toList();
+  // Fixed: Do NOT filter out categories without children, so they show in tabs
+  return tree;
 });
 
 /// Get category by ID
@@ -170,10 +175,12 @@ class CategoryNotifier extends StateNotifier<AsyncValue<List<CategoryModel>>> {
   }
 
   Future<List<CategoryModel>> getSubcategories(String parentId) async {
-    return await _repository.getCategoriesWhere(
-      field: 'parentId',
-      value: parentId,
-    ).first;
+    return await _repository
+        .getCategoriesWhere(
+          field: 'parentId',
+          value: parentId,
+        )
+        .first;
   }
 
   @override

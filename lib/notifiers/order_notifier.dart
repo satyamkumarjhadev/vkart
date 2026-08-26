@@ -1,14 +1,16 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:sure_wholesaler/core/constants/collections.dart';
 import 'package:sure_wholesaler/firebase/order_firestore_ds.dart';
 import 'package:sure_wholesaler/models/order_model.dart';
 import 'package:sure_wholesaler/repositories/order_repository.dart';
+
+import '../core/constants/app_status.dart';
 
 /// Repository provider
 final orderRepositoryProvider = Provider<OrderRepository>((ref) {
@@ -20,16 +22,13 @@ final orderProvider = AsyncNotifierProvider<OrderNotifier, List<OrderModel>>(
   OrderNotifier.new,
 );
 
-/// Toggle: when true the Orders tab shows subscription orders only.
-final showSubscriptionOrdersProvider = StateProvider<bool>((ref) => false);
+// Subscription order toggle disabled project-wide.
+// final showSubscriptionOrdersProvider = StateProvider<bool>((ref) => false);
 
-/// Base list that respects the subscription toggle.
+/// Base list for regular orders only.
 final _ordersBaseProvider = Provider<List<OrderModel>>((ref) {
   final orders = ref.watch(orderProvider).value ?? [];
-  final showSub = ref.watch(showSubscriptionOrdersProvider);
-  return showSub 
-      ? orders.where((o) => o.isSubscriptionOrder).toList() 
-      : orders.where((o) => !o.isSubscriptionOrder).toList();
+  return orders.where((o) => !o.isSubscriptionOrder).toList();
 });
 
 /// Only regular (non-subscription) orders — used by the Orders tab.
@@ -45,18 +44,17 @@ final pendingOrdersProvider = Provider<List<OrderModel>>((ref) {
 
 final confirmedOrdersProvider = Provider<List<OrderModel>>((ref) {
   final orders = ref.watch(_ordersBaseProvider);
-  // Include processing orders in the confirmed tab for better UX
-  return orders.where((o) => o.isConfirmed || o.isProcessing).toList();
+  return orders.where((o) => o.isConfirmed).toList();
 });
 
 final processingOrdersProvider = Provider<List<OrderModel>>((ref) {
   final orders = ref.watch(_ordersBaseProvider);
-  return orders.where((o) => o.isProcessing).toList();
+  return orders.where((o) => o.status == OrderStatus.packed).toList();
 });
 
 final shippedOrdersProvider = Provider<List<OrderModel>>((ref) {
   final orders = ref.watch(_ordersBaseProvider);
-  return orders.where((o) => o.isShipped || o.isOutForDelivery).toList();
+  return orders.where((o) => o.status == OrderStatus.outForDelivery).toList();
 });
 
 final deliveredOrdersProvider = Provider<List<OrderModel>>((ref) {
@@ -79,7 +77,10 @@ final ordersForSubscriptionProvider = StreamProvider.family<List<OrderModel>, St
   final uid = FirebaseAuth.instance.currentUser?.uid;
   if (uid == null) return const Stream.empty();
 
-  return FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store')
+  return FirebaseFirestore.instanceFor(
+    app: Firebase.app(),
+    databaseId: 'vkart-store',
+  )
       .collection(Collections.orders)
       .where('subscriptionId', isEqualTo: subscriptionId)
       .where('userId', isEqualTo: uid)
@@ -124,38 +125,39 @@ final filteredOrdersProvider = Provider<List<OrderModel>>((ref) {
 });
 
 class OrderNotifier extends AsyncNotifier<List<OrderModel>> {
+  OrderRepository get _repository => ref.read(orderRepositoryProvider);
+
   @override
   Future<List<OrderModel>> build() async {
-    final repository = ref.read(orderRepositoryProvider);
+    final repository = _repository;
+    final completer = Completer<List<OrderModel>>();
 
-    // Initial load
-    final initialOrders = await repository.getOrders().first;
-    
-    // Set up real-time stream
-    repository.watchOrders().listen(
+    final subscription = repository.watchOrders().listen(
       (orders) {
+        if (!completer.isCompleted) completer.complete(orders);
         state = AsyncValue.data(orders);
       },
       onError: (error, stackTrace) {
+        if (!completer.isCompleted) completer.completeError(error, stackTrace);
         state = AsyncValue.error(error, stackTrace);
       },
     );
 
-    return initialOrders;
+    ref.onDispose(() => subscription.cancel());
+
+    return completer.future;
   }
 
   Future<void> refresh() async {
     state = const AsyncLoading();
-    final repository = ref.read(orderRepositoryProvider);
     state = await AsyncValue.guard(
-      () => repository.getOrders().first,
+      () => _repository.getOrders().first,
     );
   }
 
   Future<String?> createOrder(OrderModel order) async {
     try {
-      final repository = ref.read(orderRepositoryProvider);
-      return await repository.createOrder(order);
+      return await _repository.createOrder(order);
     } catch (_) {
       return null;
     }
@@ -163,8 +165,7 @@ class OrderNotifier extends AsyncNotifier<List<OrderModel>> {
 
   Future<bool> updateOrderStatus(String orderId, String status) async {
     try {
-      final repository = ref.read(orderRepositoryProvider);
-      return await repository.updateOrderStatus(orderId, status);
+      return await _repository.updateOrderStatus(orderId, status);
     } catch (_) {
       return false;
     }
@@ -172,25 +173,21 @@ class OrderNotifier extends AsyncNotifier<List<OrderModel>> {
 
   Future<bool> cancelOrder(String orderId) async {
     try {
-      final repository = ref.read(orderRepositoryProvider);
-      return await repository.cancelOrder(orderId);
+      return await _repository.cancelOrder(orderId);
     } catch (_) {
       return false;
     }
   }
 
   Future<OrderModel?> getOrderById(String orderId) async {
-    final repository = ref.read(orderRepositoryProvider);
-    return await repository.getOrderById(orderId).first;
+    return await _repository.getOrderById(orderId).first;
   }
 
   Future<List<OrderModel>> getOrdersByStatus(String status) async {
-    final repository = ref.read(orderRepositoryProvider);
-    return await repository.getOrdersByStatus(status).first;
+    return await _repository.getOrdersByStatus(status).first;
   }
 
   Future<String> generateOrderNumber() async {
-    final repository = ref.read(orderRepositoryProvider);
-    return await repository.generateOrderNumber();
+    return await _repository.generateOrderNumber();
   }
 }

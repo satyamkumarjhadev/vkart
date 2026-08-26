@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_app_installations/firebase_app_installations.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sure_wholesaler/core/constants/app_constants.dart';
@@ -14,7 +14,7 @@ import 'package:sure_wholesaler/core/routing/app_router.dart';
 class NotificationService {
   static final FirebaseMessaging _messaging = FirebaseMessaging.instance;
 
-  /// INIT
+  /// init
   static Future<void> init() async {
     await _requestPermission();
     await _getToken();
@@ -33,8 +33,7 @@ class NotificationService {
 
   /// Handle notification tap — works for foreground and background states.
   @pragma('vm:entry-point')
-  static Future<void> onActionReceivedMethod(
-      ReceivedAction receivedAction) async {
+  static Future<void> onActionReceivedMethod(ReceivedAction receivedAction) async {
     final payload = receivedAction.payload;
     if (kDebugMode == true) debugPrint("Notification tapped: $payload");
 
@@ -150,15 +149,19 @@ class NotificationService {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
 
-    await FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store').collection(Collections.users).doc(uid).update({
+    await FirebaseFirestore.instanceFor(
+      app: Firebase.app(),
+      databaseId: 'vkart-store',
+    ).collection(Collections.users).doc(uid).update({
       'fcmToken': token,
-      'updatedAt': FieldValue.serverTimestamp(),
+      'updatedAt': DateTime.now().toIso8601String(),
     });
   }
 
   /// Show local notification with payload data for navigation
   static Future<void> _showLocalNotification(RemoteMessage message) async {
     final data = message.data;
+
     final notification = message.notification;
 
     await AwesomeNotifications().createNotification(
@@ -169,9 +172,7 @@ class NotificationService {
         body: notification?.body ?? data['body'],
         icon: AppConfig.launcherIconResource,
         payload: data.map((k, v) => MapEntry(k, v.toString())),
-        notificationLayout: data['image'] != null
-            ? NotificationLayout.BigPicture
-            : NotificationLayout.Default,
+        notificationLayout: data['image'] != null ? NotificationLayout.BigPicture : NotificationLayout.Default,
         bigPicture: data['image'],
         largeIcon: data['image'],
       ),
@@ -183,7 +184,10 @@ class NotificationService {
       final token = await _getToken();
 
       if (token != null && token.isNotEmpty && userId.isNotEmpty) {
-        await FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store').collection(Collections.users).doc(userId).set({
+        await FirebaseFirestore.instanceFor(
+          app: Firebase.app(),
+          databaseId: 'vkart-store',
+        ).collection(Collections.users).doc(userId).set({
           'fcmToken': token,
           'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
           'plateform': Platform.operatingSystem,

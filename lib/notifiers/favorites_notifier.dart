@@ -2,17 +2,20 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sure_wholesaler/core/constants/collections.dart';
+import 'package:sure_wholesaler/firebase/variant_firestore_ds.dart';
 import 'package:sure_wholesaler/generics/generic_firestore.dart';
 import 'package:sure_wholesaler/models/favorite_item_model.dart';
 import 'package:sure_wholesaler/models/pack_variant_model.dart';
 import 'package:sure_wholesaler/models/product_model.dart';
+import 'package:sure_wholesaler/notifiers/product_notifier.dart';
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
 List<List<T>> _chunks<T>(List<T> list, int size) {
   final result = <List<T>>[];
   for (var i = 0; i < list.length; i += size) {
-    result.add(list.sublist(i, (i + size) > list.length ? list.length : i + size));
+    result.add(
+        list.sublist(i, (i + size) > list.length ? list.length : i + size));
   }
   return result;
 }
@@ -58,10 +61,12 @@ final favoriteIdsProvider = StreamProvider<List<String>>((ref) {
       .map((items) => items.map((e) => e.id).toList());
 });
 
-/// Real-time stream of full ProductModel objects for all favorites (with variants).
+/// Real-time stream of full ProductModel objects for all favorites (with variants and inventory).
 final favoriteProductsProvider = StreamProvider<List<ProductModel>>((ref) {
   final uid = ref.watch(_currentUidProvider);
   if (uid == null) return Stream.value([]);
+
+  final warehouseIds = ref.watch(resolvedWarehouseProvider);
 
   return ref
       .watch(favoritesRepoProvider(uid))
@@ -70,6 +75,7 @@ final favoriteProductsProvider = StreamProvider<List<ProductModel>>((ref) {
     final ids = items.map((e) => e.id).toList();
     if (ids.isEmpty) return <ProductModel>[];
 
+    // Fetch products
     final productResults = await Future.wait(
       _chunks(ids, 30).map(
         (chunk) => _productRepo.query(
@@ -79,38 +85,27 @@ final favoriteProductsProvider = StreamProvider<List<ProductModel>>((ref) {
     );
     final allProducts = productResults.expand((l) => l).toList();
 
-    final variantIds = allProducts
-        .expand((p) => p.variantIds)
-        .where((id) => id.isNotEmpty)
-        .toList();
+    // Fetch variants with warehouse-aware inventory in parallel
+    final variantDs = VariantFirestoreDsImpl();
+    final updatedProducts = await Future.wait(allProducts.map((p) async {
+      if (p.id == null) return p;
 
-    if (variantIds.isNotEmpty) {
-      final variantResults = await Future.wait(
-        _chunks(variantIds, 30).map(
-          (chunk) => _variantRepo.query(
-            (q) => q.where(FieldPath.documentId, whereIn: chunk),
-          ),
-        ),
-      );
-      final allVariants = variantResults.expand((l) => l).toList();
+      final variants = warehouseIds.isEmpty
+          ? await variantDs.getVariantsByProduct(p.id!).first
+          : await variantDs
+              .getVariantsByProductAndWarehouses(p.id!, warehouseIds)
+              .first;
 
-      for (var i = 0; i < allProducts.length; i++) {
-        final p = allProducts[i];
-        final pVariants =
-            allVariants.where((v) => v.productId == p.id).toList();
-        if (pVariants.isNotEmpty) {
-          allProducts[i] = p.withVariants(pVariants);
-        }
-      }
-    }
+      return variants.isNotEmpty ? p.withVariants(variants) : p;
+    }));
 
-    allProducts.sort((a, b) {
+    updatedProducts.sort((a, b) {
       final ai = ids.indexOf(a.id ?? '');
       final bi = ids.indexOf(b.id ?? '');
       return ai.compareTo(bi);
     });
 
-    return allProducts;
+    return updatedProducts;
   });
 });
 

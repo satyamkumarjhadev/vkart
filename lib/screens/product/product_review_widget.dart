@@ -14,12 +14,11 @@ class ProductReviewWidget extends ConsumerStatefulWidget {
   const ProductReviewWidget({
     super.key,
     required this.productId,
-    this.onlyMyReview = false,
+    this.onlyMyReview = true,
   });
 
   @override
-  ConsumerState<ProductReviewWidget> createState() =>
-      _ProductReviewWidgetState();
+  ConsumerState<ProductReviewWidget> createState() => _ProductReviewWidgetState();
 }
 
 class _ProductReviewWidgetState extends ConsumerState<ProductReviewWidget> {
@@ -28,30 +27,26 @@ class _ProductReviewWidgetState extends ConsumerState<ProductReviewWidget> {
     final theme = Theme.of(context);
 
     final productReviews = ref.watch(
-      widget.onlyMyReview
-          ? myProductReviewsProvider(widget.productId)
-          : productReviewsProvider(widget.productId),
+      widget.onlyMyReview ? myProductReviewsProvider(widget.productId) : productReviewsProvider(widget.productId),
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Customer Reviews',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        SizedBox(height: 12.h),
+    return productReviews.when(
+      data: (reviews) {
+        if (reviews.isEmpty) {
+          return const SizedBox.shrink();
+        }
 
-        /// 🔥 Handle states
-        productReviews.when(
-          data: (reviews) {
-            if (reviews.isEmpty) {
-              return _emptyState(theme);
-            }
-
-            return ListView.builder(
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Customer Reviews',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            SizedBox(height: 12.h),
+            ListView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: reviews.length,
@@ -71,7 +66,7 @@ class _ProductReviewWidgetState extends ConsumerState<ProductReviewWidget> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      /// ⭐ Rating + Title
+
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -79,9 +74,7 @@ class _ProductReviewWidgetState extends ConsumerState<ProductReviewWidget> {
                           Row(
                             children: List.generate(5, (i) {
                               return Icon(
-                                i < review.rating.round()
-                                    ? Icons.star
-                                    : Icons.star_border,
+                                i < review.rating.round() ? Icons.star : Icons.star_border,
                                 size: 16.sp,
                                 color: AppColors.starColor,
                               );
@@ -93,10 +86,7 @@ class _ProductReviewWidgetState extends ConsumerState<ProductReviewWidget> {
                           Expanded(
                             child: Text(
                               review.title,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleSmall
-                                  ?.copyWith(
+                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
                                     fontWeight: FontWeight.w600,
                                   ),
                             ),
@@ -125,9 +115,7 @@ class _ProductReviewWidgetState extends ConsumerState<ProductReviewWidget> {
                           ),
                           const Spacer(),
                           Text(
-                            review.createdAt != null
-                                ? "${review.createdAt!.day}/${review.createdAt!.month}/${review.createdAt!.year}"
-                                : "",
+                            review.createdAt != null ? "${review.createdAt!.day}/${review.createdAt!.month}/${review.createdAt!.year}" : "",
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ],
@@ -136,33 +124,16 @@ class _ProductReviewWidgetState extends ConsumerState<ProductReviewWidget> {
                   ),
                 );
               },
-            );
-          },
-          loading: () => const Center(
-            child: AppLoader(),
-          ),
-          error: (e, _) {
-            AppDebug.log(e);
-
-            return Column(
-              children: [
-                Text(
-                  'Failed to load reviews',
-                  style: theme.textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 8),
-                ElevatedButton(
-                  onPressed: () {
-                    ref.refresh(productReviewsProvider(widget.productId));
-                  },
-                  child: const Text('Retry'),
-                ),
-              ],
-            );
-          },
-        ),
-        SizedBox(height: 16.h),
-      ],
+            ),
+            SizedBox(height: 16.h),
+          ],
+        );
+      },
+      loading: () => const SizedBox.shrink(),
+      error: (e, _) {
+        AppDebug.log(e);
+        return const SizedBox.shrink();
+      },
     );
   }
 
@@ -176,9 +147,7 @@ class _ProductReviewWidgetState extends ConsumerState<ProductReviewWidget> {
       ),
       child: Center(
         child: Text(
-          widget.onlyMyReview
-              ? 'You haven\'t reviewed this product yet.'
-              : 'No reviews yet. Be the first to review this product!',
+          widget.onlyMyReview ? 'You haven\'t reviewed this product yet.' : 'No reviews yet. Be the first to review this product!',
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -188,4 +157,3 @@ class _ProductReviewWidgetState extends ConsumerState<ProductReviewWidget> {
     );
   }
 }
-

@@ -1,14 +1,18 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart';
 import 'package:sure_wholesaler/core/constants/collections.dart';
-
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
+import 'package:firebase_core/firebase_core.dart';
 import '../../models/brand_model.dart';
 
 class BrandDataPush {
   final FirebaseFirestore _firestore;
 
-  BrandDataPush({FirebaseFirestore? firestore}) : _firestore = firestore ?? FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
+  BrandDataPush({FirebaseFirestore? firestore})
+      : _firestore = firestore ??
+            FirebaseFirestore.instanceFor(
+              app: Firebase.app(),
+              databaseId: 'vkart-store',
+            );
 
   // IDs must match _toBrandId() logic in CatalogSeedData
   final List<BrandModel> brands = [
@@ -17,28 +21,24 @@ class BrandDataPush {
       'brand_apple',
       'Apple',
       'Premium smartphones, laptops and accessories',
-      logoUrl: 'https://img.icons8.com/color/512/apple-logo.png',
     ),
 
     _b(
       'brand_samsung',
       'Samsung',
       'Smartphones, TVs and electronic products',
-      logoUrl: 'https://img.icons8.com/color/512/samsung.png',
     ),
 
     _b(
       'brand_sony',
       'Sony',
       'Audio, gaming and entertainment devices',
-      logoUrl: 'https://img.icons8.com/color/512/sony.png',
     ),
 
     _b(
       'brand_bose',
       'Bose',
       'Premium audio headphones and speakers',
-      logoUrl: 'https://img.icons8.com/color/512/bose.png',
     ),
 
     // ── Fashion ──
@@ -46,28 +46,24 @@ class BrandDataPush {
       'brand_nike',
       'Nike',
       'Sportswear, shoes and lifestyle products',
-      logoUrl: 'https://img.icons8.com/color/512/nike.png',
     ),
 
     _b(
       'brand_adidas',
       'Adidas',
       'Sports shoes and apparel',
-      logoUrl: 'https://img.icons8.com/color/512/adidas-trefoil.png',
     ),
 
     _b(
       'brand_puma',
       'Puma',
       'Footwear and fashion accessories',
-      logoUrl: 'https://img.icons8.com/color/512/puma.png',
     ),
 
     _b(
       'brand_zara',
       'Zara',
       'Modern fashion and clothing',
-      logoUrl: 'https://img.icons8.com/color/512/zara.png',
     ),
 
     // ── Home & Living ──
@@ -75,14 +71,12 @@ class BrandDataPush {
       'brand_ikea',
       'IKEA',
       'Furniture and home essentials',
-      logoUrl: 'https://img.icons8.com/color/512/ikea.png',
     ),
 
     _b(
       'brand_dyson',
       'Dyson',
       'Home appliances and technology',
-      logoUrl: 'https://img.icons8.com/color/512/dyson.png',
     ),
 
     // ── Beauty ──
@@ -90,14 +84,12 @@ class BrandDataPush {
       'brand_loreal',
       'L\'Oreal',
       'Beauty and personal care products',
-      logoUrl: 'https://img.icons8.com/color/512/loreal.png',
     ),
 
     _b(
       'brand_nivea',
       'Nivea',
       'Skin care and personal care products',
-      logoUrl: 'https://img.icons8.com/color/512/nivea.png',
     ),
 
     // ── General Marketplace ──
@@ -105,29 +97,19 @@ class BrandDataPush {
       'brand_amazon',
       'Amazon Basics',
       'Everyday essentials and accessories',
-      logoUrl: 'https://img.icons8.com/color/512/amazon.png',
     ),
 
     _b(
       'brand_boat',
       'boAt',
       'Affordable audio and smart accessories',
-      logoUrl: 'https://img.icons8.com/color/512/boat.png',
-    ),
-
-    _b(
-      'brand_amul',
-      'Amul',
-      'The Taste of India - Pure dairy products',
-      logoUrl: 'https://www.amul.com/files/images/amul-logo.png',
     ),
   ];
 
-  static BrandModel _b(String id, String name, String description, {String? logoUrl}) => BrandModel(
+  static BrandModel _b(String id, String name, String description) => BrandModel(
         id: id,
         name: name,
         description: description,
-        logoUrl: logoUrl,
         isActive: true,
       );
 

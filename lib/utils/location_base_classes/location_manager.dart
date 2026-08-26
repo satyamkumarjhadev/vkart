@@ -38,7 +38,8 @@ class LocationManager {
         if (position == null) return null;
 
         final coordinates = LatLng(position.latitude, position.longitude);
-        final geocodeResult = await _geocodingService.coordinatesToAddress(coordinates);
+        final geocodeResult =
+            await _geocodingService.coordinatesToAddress(coordinates);
 
         return LocationData(
           latitude: position.latitude,
@@ -80,7 +81,9 @@ class LocationManager {
 
   /// Reverse geocode coordinates to address
   Stream<String?> reverseGeocode(LatLng coordinates) {
-    return _geocodingService.watchCoordinatesToAddress(coordinates).map((result) => result.success ? result.address : null);
+    return _geocodingService
+        .watchCoordinatesToAddress(coordinates)
+        .map((result) => result.success ? result.address : null);
   }
 
   Stream<String?> watchReverseGeocode(LatLng coordinates) {
@@ -88,9 +91,10 @@ class LocationManager {
   }
 
   /// Check if a location is within radius of another
-  Stream<bool> isWithinRadius(LocationData center, LocationData point, double radiusMeters) {
-    return Stream.fromFuture(
-        LocationUtils.isWithinRadius(center.latitude, center.longitude, point.latitude, point.longitude, radiusMeters));
+  Stream<bool> isWithinRadius(
+      LocationData center, LocationData point, double radiusMeters) {
+    return Stream.fromFuture(LocationUtils.isWithinRadius(center.latitude,
+        center.longitude, point.latitude, point.longitude, radiusMeters));
   }
 
   /// Start location tracking for delivery
@@ -117,41 +121,20 @@ class LocationManager {
 
   /// Check if location services are available and permissions granted
   Stream<bool> isLocationAvailable() {
-    return Stream.fromFuture(LocationPermissions.checkPermission())
-        .map((permissionResult) => permissionResult == LocationPermissionResult.granted);
+    return Stream.fromFuture(LocationPermissions.checkPermission()).map(
+        (permissionResult) =>
+            permissionResult == LocationPermissionResult.granted);
   }
 
   /// Request location permissions with user-friendly messaging
-  Stream<bool> requestLocationPermissions() async* {
-    final result = await LocationPermissions.requestPermission();
-    if (result == LocationPermissionResult.granted) {
-      yield true;
-    } else if (result == LocationPermissionResult.servicesDisabled) {
-      await LocationPermissions.openLocationSettings();
-      yield false;
-    } else if (result == LocationPermissionResult.deniedForever) {
-      await LocationPermissions.openAppSettings();
-      yield false;
-    } else {
-      yield false;
-    }
-  }
-
-  /// One-tap fix for all location issues (GPS Off, Permission Denied, etc.)
-  Future<void> intelligentFix() async {
-    final status = await LocationPermissions.checkPermission();
-
-    if (status == LocationPermissionResult.servicesDisabled) {
-      await LocationPermissions.openLocationSettings();
-    } else if (status == LocationPermissionResult.denied) {
-      await LocationPermissions.requestPermission();
-    } else if (status == LocationPermissionResult.deniedForever) {
-      await LocationPermissions.openAppSettings();
-    }
+  Stream<bool> requestLocationPermissions() {
+    return Stream.fromFuture(LocationPermissions.requestPermission())
+        .map((result) => result == LocationPermissionResult.granted);
   }
 
   /// Create delivery location from order data
-  Stream<DeliveryLocation?> createDeliveryLocation(Map<String, dynamic> orderData) {
+  Stream<DeliveryLocation?> createDeliveryLocation(
+      Map<String, dynamic> orderData) {
     try {
       return Stream.value(DeliveryLocation.fromOrderData(orderData));
     } catch (e) {
@@ -185,12 +168,15 @@ class LocationManager {
 
   /// Normalize coordinates to valid ranges
   Stream<LatLng> normalizeCoordinates(double latitude, double longitude) {
-    return Stream.value(LocationUtils.normalizeCoordinates(latitude, longitude));
+    return Stream.value(
+        LocationUtils.normalizeCoordinates(latitude, longitude));
   }
 
   /// Create bounding box around a point
-  Stream<LatLngBounds> createBoundingBox(double centerLat, double centerLng, double radiusMeters) {
-    return Stream.value(LocationUtils.createBoundingBox(centerLat, centerLng, radiusMeters));
+  Stream<LatLngBounds> createBoundingBox(
+      double centerLat, double centerLng, double radiusMeters) {
+    return Stream.value(
+        LocationUtils.createBoundingBox(centerLat, centerLng, radiusMeters));
   }
 
   /// Check if point is in bounds
@@ -209,7 +195,9 @@ class LocationManager {
   }
 
   /// Filter locations within radius
-  Stream<List<LatLng>> filterByRadius(LatLng center, List<LatLng> points, double radiusMeters) {
-    return Stream.fromFuture(LocationUtils.filterByRadius(center, points, radiusMeters));
+  Stream<List<LatLng>> filterByRadius(
+      LatLng center, List<LatLng> points, double radiusMeters) {
+    return Stream.fromFuture(
+        LocationUtils.filterByRadius(center, points, radiusMeters));
   }
 }

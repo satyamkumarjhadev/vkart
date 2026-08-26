@@ -1,3 +1,9 @@
+import 'package:sure_wholesaler/models/inventory_model.dart';
+import 'package:sure_wholesaler/models/pack_variant_model.dart';
+import 'package:sure_wholesaler/models/product_model.dart';
+import 'package:sure_wholesaler/models/stock_alert_model.dart';
+import 'package:sure_wholesaler/models/warehouse_model.dart';
+
 // ---------------------------------------------------------------------------
 // CatalogSeedData — Expanded Grocery Catalog (by Brand & Category)
 //
@@ -10,13 +16,6 @@
 // Brands:
 //   Fortune, Amul, Tata, Britannia, Aashirvaad
 // ---------------------------------------------------------------------------
-
-import 'package:sure_wholesaler/models/delivery_model.dart';
-import 'package:sure_wholesaler/models/inventory_model.dart';
-import 'package:sure_wholesaler/models/pack_variant_model.dart';
-import 'package:sure_wholesaler/models/product_model.dart';
-import 'package:sure_wholesaler/models/stock_alert_model.dart';
-import 'package:sure_wholesaler/models/warehouse_model.dart';
 
 class CatalogSeedData {
   CatalogSeedData._();
@@ -103,81 +102,30 @@ class CatalogSeedData {
   // ── Image URLs ─────────────────────────────────────────────────────────────
 // ───────────────── IMAGE URLS ─────────────────
 
-  static const String _iphoneImg = 'https://images.pexels.com/photos/788946/pexels-photo-788946.jpeg?auto=compress&cs=tinysrgb&w=400';
+  static const String _iphoneImg =
+      'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=400';
 
-  static const String _laptopImg = 'https://images.pexels.com/photos/18105/pexels-photo.jpg?auto=compress&cs=tinysrgb&w=400';
+  static const String _laptopImg =
+      'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=400';
 
-  static const String _headphoneImg = 'https://images.pexels.com/photos/3587478/pexels-photo-3587478.jpeg?auto=compress&cs=tinysrgb&w=400';
+  static const String _headphoneImg =
+      'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400';
 
-  static const String _shoeImg = 'https://images.pexels.com/photos/19090/pexels-photo.jpg?auto=compress&cs=tinysrgb&w=400';
+  static const String _shoeImg =
+      'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400';
 
-  static const String _watchImg = 'https://images.pexels.com/photos/437037/pexels-photo-437037.jpeg?auto=compress&cs=tinysrgb&w=400';
+  static const String _watchImg =
+      'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400';
 
-  static const String _chairImg = 'https://images.pexels.com/photos/1866149/pexels-photo-1866149.jpeg?auto=compress&cs=tinysrgb&w=400';
+  static const String _chairImg =
+      'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400';
 
-  static const String _faceImg = 'https://images.pexels.com/photos/3616956/pexels-photo-3616956.jpeg?auto=compress&cs=tinysrgb&w=400';
-
-  static const String _milkImg = 'https://as1.ftcdn.net/jpg/18/80/59/42/1000_F_1880594218_XjaqI69EekKCqJy2UN5GMVeqo0QGSvFp.jpg';
-
-  static const String _cheeseImg =
-      'https://encrypted-tbn0.gstatic.com/shopping?q=tbn:ANd9GcSPfR3YUf8PAkNmx9U9fVWpcF9B5VKoJOhAcPiRcP2Xnk7KKjuWNtBbcpePM9IH09_ZiVj-RC53ePrHTM1kbDCq6bp2H29Qug';
-
-  static const String _gheeImg =
-      'https://media.istockphoto.com/id/1339866458/photo/homemade-ghee-in-container-on-a-table.jpg?s=2048x2048&w=is&k=20&c=DXpiSvrKzFrNtq0qYZAK6kG8xkOOQ_kgYhSqSC2yATc=';
+  static const String _faceImg =
+      'https://images.unsplash.com/photo-1556228578-8c89e6adf883?w=400';
 
 // ───────────────── VARIANTS ─────────────────
 
   static final List<PackVariant> variants = [
-    // Amul Milk
-    _v(
-      'milk_500ml',
-      'prod_milk',
-      'MILK-500',
-      {'size': '500ml'},
-      32,
-      35,
-      500,
-      1,
-      _milkImg,
-    ),
-    _v(
-      'milk_1l',
-      'prod_milk',
-      'MILK-1L',
-      {'size': '1L'},
-      64,
-      68,
-      1000,
-      1,
-      _milkImg,
-    ),
-
-    // Amul Cheese
-    _v(
-      'cheese_200g',
-      'prod_cheese',
-      'CHEESE-200',
-      {'weight': '200g'},
-      120,
-      135,
-      200,
-      1,
-      _cheeseImg,
-    ),
-
-    // Amul Ghee
-    _v(
-      'ghee_500ml',
-      'prod_ghee',
-      'GHEE-500',
-      {'size': '500ml'},
-      350,
-      380,
-      500,
-      1,
-      _gheeImg,
-    ),
-
     // Apple iPhone
     _v(
       'iphone_128',
@@ -306,7 +254,7 @@ class CatalogSeedData {
       name: 'Apple iPhone 15',
       sku: 'IPH15',
       cat: 'cat_electronics',
-      sub: 'sub_mobiles',
+      sub: 'mobiles',
       brandId: 'brand_apple',
       brandName: 'Apple',
       desc: 'Latest Apple smartphone.',
@@ -316,8 +264,8 @@ class CatalogSeedData {
         'storage': ['128GB', '256GB'],
         'color': ['Black', 'Blue']
       },
-      categoryName: 'Electronics',
-      subCategoryName: 'Mobiles',
+      categoryName: 'cat_electronics',
+      subCategoryName: 'mobile',
     ),
 
 // Electronics > Laptop > Samsung
@@ -327,7 +275,7 @@ class CatalogSeedData {
       name: 'Samsung Galaxy Book',
       sku: 'GALBOOK',
       cat: 'cat_electronics',
-      sub: 'sub_laptops',
+      sub: 'laptops',
       brandId: 'brand_samsung',
       brandName: 'Samsung',
       desc: 'Premium performance laptop.',
@@ -337,8 +285,8 @@ class CatalogSeedData {
         'ram': ['8GB', '16GB'],
         'storage': ['512GB', '1TB']
       },
-      categoryName: 'Electronics',
-      subCategoryName: 'Laptops',
+      categoryName: 'electronics',
+      subCategoryName: 'laptops',
     ),
 
 // Electronics > Accessories > Sony
@@ -348,7 +296,7 @@ class CatalogSeedData {
       name: 'Sony Wireless Headphone',
       sku: 'SONY-WH',
       cat: 'cat_electronics',
-      sub: 'sub_accessories',
+      sub: 'accessories',
       brandId: 'brand_sony',
       brandName: 'Sony',
       desc: 'Noise cancellation headphones.',
@@ -368,7 +316,7 @@ class CatalogSeedData {
       name: 'Nike Air Shoes',
       sku: 'NIKE-AIR',
       cat: 'cat_fashion',
-      sub: 'sub_footwear',
+      sub: 'footwear',
       brandId: 'brand_nike',
       brandName: 'Nike',
       desc: 'Sports running shoes.',
@@ -388,7 +336,7 @@ class CatalogSeedData {
       name: 'Samsung Smart Watch',
       sku: 'SM-WATCH',
       cat: 'cat_electronics',
-      sub: 'sub_wearables',
+      sub: 'wearables',
       brandId: 'brand_samsung',
       brandName: 'Samsung',
       desc: 'Smart health watch.',
@@ -428,7 +376,7 @@ class CatalogSeedData {
       name: 'Loreal Face Wash',
       sku: 'LOR-FACE',
       cat: 'cat_beauty',
-      sub: 'sub_skincare',
+      sub: 'skincare',
       brandId: 'brand_loreal',
       brandName: 'L’Oreal',
       desc: 'Daily skincare cleanser.',
@@ -439,63 +387,6 @@ class CatalogSeedData {
       },
       categoryName: 'Beauty',
       subCategoryName: 'Skincare',
-    ),
-
-    // Dairy > Milk > Amul
-    _p(
-      id: 'prod_milk',
-      name: 'Amul Taaza Fresh Milk',
-      sku: 'AMUL-MILK',
-      cat: 'cat_dairy',
-      sub: 'sub_milk',
-      brandId: 'brand_amul',
-      brandName: 'Amul',
-      desc: 'Homogenized toned milk, fresh and pure from the house of Amul.',
-      img: _milkImg,
-      tags: ['milk', 'dairy', 'amul', 'fresh'],
-      opts: {
-        'size': ['500ml', '1L']
-      },
-      categoryName: 'Dairy',
-      subCategoryName: 'Milk',
-    ),
-
-    // Dairy > Cheese > Amul
-    _p(
-      id: 'prod_cheese',
-      name: 'Amul Cheese Blocks',
-      sku: 'AMUL-CHEESE',
-      cat: 'cat_dairy',
-      sub: 'sub_cheese',
-      brandId: 'brand_amul',
-      brandName: 'Amul',
-      desc: 'Deliciously creamy and rich processed cheese blocks.',
-      img: _cheeseImg,
-      tags: ['cheese', 'dairy', 'amul', 'cheese block'],
-      opts: {
-        'weight': ['200g']
-      },
-      categoryName: 'Dairy',
-      subCategoryName: 'Cheese',
-    ),
-
-    // Dairy > Butter & Ghee > Amul
-    _p(
-      id: 'prod_ghee',
-      name: 'Amul Pure Cow Ghee',
-      sku: 'AMUL-GHEE',
-      cat: 'cat_dairy',
-      sub: 'sub_butter',
-      brandId: 'brand_amul',
-      brandName: 'Amul',
-      desc: 'Pure cow ghee with rich aroma and granular texture.',
-      img: _gheeImg,
-      tags: ['ghee', 'dairy', 'amul', 'pure'],
-      opts: {
-        'size': ['500ml']
-      },
-      categoryName: 'Dairy',
-      subCategoryName: 'Butter & Ghee',
     ),
   ];
 
@@ -570,7 +461,8 @@ class CatalogSeedData {
         tags: tags,
         specifications: const {'Shelf Life': '6 Months', 'Origin': 'India'},
         selectableOptions: opts,
-        variantIds: variants.where((v) => v.productId == id).map((v) => v.id).toList(),
+        variantIds:
+            variants.where((v) => v.productId == id).map((v) => v.id).toList(),
         packVariants: const [],
         createdAt: _now,
         updatedAt: _now,
@@ -580,7 +472,8 @@ class CatalogSeedData {
 
   static final List<Inventory> inventories = [
     for (final whEntry in _warehouseDeliveryTypes.entries)
-      for (final variant in variants) _inventoryFor(variant.id, whEntry.key, deliveryTypes: whEntry.value),
+      for (final variant in variants)
+        _inventoryFor(variant.id, whEntry.key, deliveryTypes: whEntry.value),
   ];
 
   static Inventory _inventoryFor(

@@ -8,17 +8,16 @@ abstract class DeliveryAgentRepository {
 }
 
 class DeliveryAgentRepositoryImpl implements DeliveryAgentRepository {
-  final FirebaseFirestore firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
+  final FirebaseFirestore firestore = FirebaseFirestore.instanceFor(
+    app: Firebase.app(),
+    databaseId: 'vkart-store',
+  );
 
   static const String _collection = 'delivery_agents';
 
   @override
   Stream<DeliveryAgentModel> getDeliveryAgent(String agentId) {
-    return firestore
-        .collection(_collection)
-        .doc(agentId)
-        .snapshots()
-        .map((snapshot) {
+    return firestore.collection(_collection).doc(agentId).snapshots().map((snapshot) {
       if (!snapshot.exists) {
         throw Exception('Delivery agent not found');
       }

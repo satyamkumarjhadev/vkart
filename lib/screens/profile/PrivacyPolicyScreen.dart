@@ -19,6 +19,7 @@ class _PrivacypolicyscreenState extends ConsumerState<Privacypolicyscreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text("Privacy Policy"),
+        centerTitle: true,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -30,87 +31,121 @@ class _PrivacypolicyscreenState extends ConsumerState<Privacypolicyscreen> {
               children: [
                 Text(
                   "Privacy Policy",
-                  style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                  style: textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  "Last updated: May 26, 2026",
+                  style: textTheme.bodySmall,
                 ),
                 const SizedBox(height: 12),
-
+                Text(
+                  "This Privacy Policy applies to the Surewholesaler application and related services operated by Indian Developers. By using our application, you agree to the collection and use of information in accordance with this policy.",
+                  style: textTheme.bodyMedium?.copyWith(height: 1.4),
+                ),
+                const SizedBox(height: 16),
                 _section(
                   context,
-                  "1. Information We Collect",
-                  "To provide our grocery and subscription services, we collect:\n"
-                  "• Personal Details: Your full name and profile picture to personalize your experience.\n"
-                  "• Contact Information: Mobile number for secure OTP-based authentication and email address for generating official bills and invoices.\n"
-                  "• Delivery Addresses: We allow you to manage multiple addresses for your convenience.\n"
-                  "• Location Data: We access your location to verify if you are within our 15 km service radius and to show deliverable products in your area.\n"
-                  "• Wallet Information: We track your wallet balance and transaction history for quick delivery payments and subscription reserves.",
+                  "Information We Collect",
+                  "We may collect the following information from users:\n\n"
+                      "• PAN Card Photo\n"
+                      "• PAN Number\n"
+                      "• GST Number\n"
+                      "• GST Photo\n"
+                      "• GST Bill\n"
+                      "• GST Certificate\n"
+                      "• Shop Address Proof\n"
+                      "• Shop Address\n"
+                      "• Shop Coordinates (Latitude & Longitude)\n"
+                      "• Phone Number\n"
+                      "• Email Address",
                 ),
-
                 _section(
                   context,
-                  "2. How We Use Data",
-                  "• Order Fulfillment: Processing quick, scheduled, and daily subscription deliveries.\n"
-                  "• Subscriptions: Managing your daily product buckets, tracking recurring deliveries, and handling 50% advance payments.\n"
-                  "• Verification: Using OTP at the time of delivery to ensure secure order confirmation.\n"
-                  "• Communication: We use the Facebook API to send digital invoices and order updates via WhatsApp, as well as email notifications.",
+                  "Why We Collect This Information",
+                  "The collected information is used for:\n\n"
+                      "• Business verification\n"
+                      "• GST and PAN validation\n"
+                      "• Preventing fraud and fake registrations\n"
+                      "• Customer support and communication\n"
+                      "• Improving our services",
                 ),
-
                 _section(
                   context,
-                  "3. Third-Party Services",
-                  "We may use third-party services to enhance our platform:\n"
-                  "• Facebook API: Used specifically for integrating WhatsApp business services to send you automated bills, invoices, and order confirmations.\n"
-                  "• Payment Gateways: To process wallet top-ups and subscription payments securely.",
+                  "Document Uploads",
+                  "Users may upload business-related documents including GST certificates, PAN cards, bills, and address proof for verification purposes. These documents are securely stored and are not shared publicly.",
                 ),
-
                 _section(
                   context,
-                  "4. Delivery & Availability",
-                  "We use your data to filter products based on stock availability and regional deliverability within our 15 km service radius. If a product is out of stock or undeliverable in your area, it will be hidden from the Quick Delivery catalog.",
+                  "Location Information",
+                  "We may collect shop coordinates and location details to verify business addresses and improve delivery or service availability.",
                 ),
-
                 _section(
                   context,
-                  "5. Data Security",
-                  "Your personal information is protected using modern encryption and secure authentication practices. Wallet details are handled with strict security protocols. We may reserve funds in your wallet for 1 week or up to 1 month for scheduled subscription deliveries to ensure seamless fulfillment.",
+                  "Data Security",
+                  "We implement appropriate security measures to protect your personal information and uploaded documents from unauthorized access, misuse, or disclosure.",
                 ),
-
                 _section(
                   context,
-                  "6. Contact Us",
-                  "If you have any questions regarding your privacy, please contact our support team at ${AppConfig.supportEmail}.",
+                  "Third-Party Services",
+                  "Our application may use trusted third-party services such as Firebase Analytics, Crashlytics, or notification services to improve app performance and user experience.",
                 ),
-
-                const Divider(height: 32),
-
                 _section(
                   context,
-                  "Online Documents",
-                  "For more detailed information, you can view our full legal documents online:",
+                  "User Rights",
+                  "Users may request correction or deletion of their personal information by contacting us through the email provided below.",
+                ),
+                _section(
+                  context,
+                  "Children's Privacy",
+                  "Our services are not intended for children under 18 years of age. We do not knowingly collect personal information from minors.",
+                ),
+                _section(
+                  context,
+                  "Changes to This Policy",
+                  "We may update this Privacy Policy from time to time. Any changes will be posted on this page with an updated effective date.",
+                ),
+                _section(
+                  context,
+                  "Contact Us",
+                  "If you have any questions regarding this Privacy Policy, you can contact us at:\n\nEmail: surewholesaler@gmail.com",
+                ),
+// link to privacy policy document
+
+                Text(
+                  "For more details, please refer to our full Privacy Policy document available on our website.",
+                  style: textTheme.bodyMedium?.copyWith(height: 1.4),
                 ),
 
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.privacy_tip_outlined, color: Colors.indigo),
-                  title: const Text("Detailed Privacy Policy"),
-                  subtitle: const Text("Open in browser"),
-                  trailing: const Icon(Icons.open_in_new, size: 20),
-                  onTap: () => _launchUrl(AppConfig.privacyPolicyUrl),
+                SizedBox(height: 12),
+                Center(
+                  child: ElevatedButton(
+                    onPressed: () => _launchUrl(AppConfig.privacyPolicyUrl),
+                    child: const Text('View Full Privacy Policy'),
+                  ),
                 ),
 
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.description_outlined, color: Colors.indigo),
-                  title: const Text("Terms of Service"),
-                  subtitle: const Text("Open in browser"),
-                  trailing: const Icon(Icons.open_in_new, size: 20),
-                  onTap: () => _launchUrl(AppConfig.termsOfServiceUrl),
+                SizedBox(height: 12),
+                Center(
+                  child: ElevatedButton(
+                    onPressed: () => _launchUrl(AppConfig.termsOfServiceUrl),
+                    child: const Text('View Full Terms of Service'),
+                  ),
                 ),
-
-                const SizedBox(height: 20),
-
+                const SizedBox(height: 8),
+                Center(
+                  child: TextButton.icon(
+                    onPressed: () =>
+                        _launchUrl('mailto:surewholesaler@gmail.com'),
+                    icon: const Icon(Icons.email_outlined, size: 18),
+                    label: const Text('surewholesaler@gmail.com'),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 Center(
                   child: Text(
-                    "Last updated: May 2026",
+                    "Last updated: May 26, 2026",
                     style: textTheme.bodySmall,
                   ),
                 ),
@@ -123,17 +158,12 @@ class _PrivacypolicyscreenState extends ConsumerState<Privacypolicyscreen> {
   }
 
   Future<void> _launchUrl(String url) async {
-    final Uri uri = Uri.parse(url);
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not launch $url')),
-        );
-      }
+    final uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
   }
 
-  /// Reusable section widget
   Widget _section(BuildContext context, String title, String body) {
     final textTheme = Theme.of(context).textTheme;
 
@@ -142,7 +172,9 @@ class _PrivacypolicyscreenState extends ConsumerState<Privacypolicyscreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+          Text(title,
+              style:
+                  textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
           const SizedBox(height: 6),
           Text(body, style: textTheme.bodyMedium?.copyWith(height: 1.4)),
         ],

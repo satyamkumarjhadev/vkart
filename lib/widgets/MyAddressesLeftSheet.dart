@@ -15,8 +15,7 @@ class MyAddressesLeftSheet extends ConsumerStatefulWidget {
       _MyAddressesLeftSheetState();
 }
 
-class _MyAddressesLeftSheetState
-    extends ConsumerState<MyAddressesLeftSheet> {
+class _MyAddressesLeftSheetState extends ConsumerState<MyAddressesLeftSheet> {
   int _selectedAddressIndex = 0;
 
   @override
@@ -100,10 +99,9 @@ class _MyAddressesLeftSheetState
                   ),
                 ),
                 data: (addresses) {
-                  if (addresses.isNotEmpty &&
-                      _selectedAddressIndex == 0) {
-                    final defaultIndex = addresses
-                        .indexWhere((a) => a.isDefault);
+                  if (addresses.isNotEmpty && _selectedAddressIndex == 0) {
+                    final defaultIndex =
+                        addresses.indexWhere((a) => a.isDefault);
                     if (defaultIndex != -1) {
                       _selectedAddressIndex = defaultIndex;
                     }
@@ -141,19 +139,16 @@ class _MyAddressesLeftSheetState
                       itemCount: addresses.length,
                       itemBuilder: (context, index) {
                         final address = addresses[index];
-                        final isSelected =
-                            _selectedAddressIndex == index;
+                        final isSelected = _selectedAddressIndex == index;
 
                         return Container(
                           margin: EdgeInsets.only(bottom: 16.h),
                           padding: EdgeInsets.all(12.w),
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? theme.colorScheme
-                                    .secondaryContainer
+                                ? theme.colorScheme.secondaryContainer
                                 : theme.colorScheme.surface,
-                            borderRadius:
-                                BorderRadius.circular(12.r),
+                            borderRadius: BorderRadius.circular(12.r),
                             border: Border.all(
                               color: isSelected
                                   ? theme.colorScheme.secondary
@@ -167,8 +162,7 @@ class _MyAddressesLeftSheetState
                               });
                             },
                             child: Row(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Radio<int>(
                                   value: index,
@@ -190,29 +184,24 @@ class _MyAddressesLeftSheetState
                                           Expanded(
                                             child: Text(
                                               address.name,
-                                              style: theme
-                                                  .textTheme.titleMedium,
+                                              style:
+                                                  theme.textTheme.titleMedium,
                                             ),
                                           ),
                                           if (address.isDefault)
                                             _Tag(
                                               text: 'DEFAULT',
                                               background: theme
-                                                  .colorScheme
-                                                  .primaryContainer,
-                                              foreground: theme
-                                                  .colorScheme
+                                                  .colorScheme.primaryContainer,
+                                              foreground: theme.colorScheme
                                                   .onPrimaryContainer,
                                             ),
-                                          if (isSelected &&
-                                              !address.isDefault)
+                                          if (isSelected && !address.isDefault)
                                             _Tag(
                                               text: 'SELECTED',
-                                              background: theme
-                                                  .colorScheme
+                                              background: theme.colorScheme
                                                   .secondaryContainer,
-                                              foreground: theme
-                                                  .colorScheme
+                                              foreground: theme.colorScheme
                                                   .onSecondaryContainer,
                                             ),
                                         ],
@@ -220,18 +209,15 @@ class _MyAddressesLeftSheetState
                                       SizedBox(height: 8.h),
                                       Text(
                                         address.address,
-                                        style: theme
-                                            .textTheme.bodyMedium,
+                                        style: theme.textTheme.bodyMedium,
                                       ),
                                       Text(
                                         '${address.city} - ${address.pinCode}',
-                                        style: theme
-                                            .textTheme.bodyMedium,
+                                        style: theme.textTheme.bodyMedium,
                                       ),
                                       Text(
                                         address.state,
-                                        style: theme
-                                            .textTheme.bodyMedium,
+                                        style: theme.textTheme.bodyMedium,
                                       ),
                                       SizedBox(height: 8.h),
                                       Row(
@@ -239,32 +225,27 @@ class _MyAddressesLeftSheetState
                                           Icon(
                                             Icons.phone,
                                             size: 14.sp,
-                                            color: theme
-                                                .colorScheme.outline,
+                                            color: theme.colorScheme.outline,
                                           ),
                                           SizedBox(width: 4.w),
                                           Text(
                                             address.phone,
-                                            style: theme
-                                                .textTheme.bodyMedium
+                                            style: theme.textTheme.bodyMedium
                                                 ?.copyWith(
-                                                  fontWeight:
-                                                      FontWeight.w600,
-                                                ),
+                                              fontWeight: FontWeight.w600,
+                                            ),
                                           ),
                                         ],
                                       ),
                                       if (!address.isDefault)
                                         Align(
-                                          alignment:
-                                              Alignment.centerRight,
+                                          alignment: Alignment.centerRight,
                                           child: TextButton(
                                             onPressed: () {
                                               ref
-                                                  .read(addressProvider
-                                                      .notifier)
-                                                  .deleteAddress(
-                                                      address.id!);
+                                                  .read(
+                                                      addressProvider.notifier)
+                                                  .deleteAddress(address.id!);
                                               Navigator.pop(context);
                                             },
                                             child: const Text('Delete'),

@@ -124,15 +124,15 @@ class _CheckoutScreenState extends ConsumerState<AddressScreen> {
         slivers: [
           SliverAppBar(
             title: const Text("Checkout"),
-            actions: [
-              IconButton(
-                onPressed: () async {
-                  await context.push(AppRoutes.addressOnMap);
-                },
-                icon: const Icon(Icons.add_location_alt_outlined),
-                tooltip: 'Add New Address',
-              ),
-            ],
+            // actions: [
+            //   IconButton(
+            //     onPressed: () async {
+            //       await context.push(AppRoutes.addressOnMap);
+            //     },
+            //     icon: const Icon(Icons.add_location_alt_outlined),
+            //     tooltip: 'Add New Address',
+            //   ),
+            // ],
             centerTitle: true,
             floating: true,
           ),
@@ -202,8 +202,8 @@ class _CheckoutScreenState extends ConsumerState<AddressScreen> {
                 childCount: addresses.length,
               ),
             ),
-            loading: () => const SliverToBoxAdapter(
-                child: Center(child: AppLoader())),
+            loading: () =>
+                const SliverToBoxAdapter(child: Center(child: AppLoader())),
             error: (e, _) =>
                 SliverToBoxAdapter(child: Center(child: Text("Error: $e"))),
           ),
@@ -349,4 +349,3 @@ class _AddressTile extends StatelessWidget {
     );
   }
 }
-

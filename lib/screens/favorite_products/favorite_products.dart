@@ -4,7 +4,6 @@ import 'package:sure_wholesaler/core/constants/app_colors.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:sure_wholesaler/core/routing/app_router.dart';
 import 'package:sure_wholesaler/models/cart_model.dart';
-import 'package:sure_wholesaler/models/delivery_model.dart';
 import 'package:sure_wholesaler/models/pack_variant_model.dart';
 import 'package:sure_wholesaler/models/product_model.dart';
 import 'package:sure_wholesaler/notifiers/cart_notifier.dart';
@@ -76,19 +75,18 @@ class FavoriteProductsScreen extends ConsumerWidget {
     return Consumer(
       builder: (context, ref, child) {
         return GridView.builder(
-          padding: EdgeInsets.all(16.w),
+          padding: EdgeInsets.fromLTRB(12.w, 16.h, 12.w, 20.h),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
-            childAspectRatio: 0.72,
+            mainAxisSpacing: 16.h,
             crossAxisSpacing: 12.w,
-            mainAxisSpacing: 12.h,
+            childAspectRatio: 0.72,
           ),
           itemCount: products.length,
           itemBuilder: (context, index) {
             final product = products[index];
             return ProductCardWidget(
               product: product,
-              heroSuffix: 'favorites',
               onAddToCart: () => _onAddToCart(context, ref, product),
             );
           },
@@ -147,27 +145,39 @@ class FavoriteButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isFav = ref.watch(isFavoriteProvider(productId));
+    final favoriteIdsAsync = ref.watch(favoriteIdsProvider);
 
-    return IconButton(
-      onPressed: () async {
-        await ref.read(favoritesNotifierProvider.notifier).toggle(productId);
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            content: Text(
-              isFav ? 'Removed from favorites' : 'Added to favorites',
+    return favoriteIdsAsync.when(
+      data: (ids) {
+        final isFav = ids.contains(productId);
+        return InkWell(
+          onTap: () async {
+            await ref.read(favoritesNotifierProvider.notifier).toggle(productId);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  isFav ? 'Removed from favorites' : 'Added to favorites',
+                ),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          },
+          child: Container(
+            padding: EdgeInsets.all(4.w),
+            child: Icon(
+              isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              color: isFav ? AppColors.error : AppColors.grey500,
+              size: size ?? 24.sp,
             ),
-            duration: const Duration(seconds: 2),
           ),
         );
       },
-      icon: Icon(
-        isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-        color: isFav ? Colors.red : (color ?? Colors.grey),
-        size: size ?? 24.sp,
+      loading: () => SizedBox(
+        width: size ?? 24,
+        height: size ?? 24,
+        child: const AppLoader(strokeWidth: 2),
       ),
+      error: (_, __) => const Icon(Icons.favorite_border),
     );
   }
 }

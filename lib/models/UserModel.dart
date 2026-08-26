@@ -4,12 +4,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 class UserModel {
   final String userId;
+  final String userImg;
 
   /* ------------------ BASIC ------------------ */
   final String userName;
   final String email;
-  final String mobileNo; 
-  final String city;
+  final String mobileNo;
 
   /* ------------------ TOKENS ------------------ */
   final List<String> fcmTokens;
@@ -27,8 +27,8 @@ class UserModel {
     required this.userId,
     required this.userName,
     required this.email,
-    required this.mobileNo, 
-    required this.city,
+    required this.mobileNo,
+    required this.userImg,
     required this.fcmTokens,
     required this.usedCoupons,
     required this.createdAt,
@@ -42,17 +42,16 @@ class UserModel {
 
   factory UserModel.fromMap(Map<String, dynamic> m, String id) {
     return UserModel(
-      userId: id,
-      userName: m['userName'] ?? m['name'] ?? '',
+      userId: m['uid'] ?? id,
+      userName: m['displayName'] ?? m['userName'] ?? m['name'] ?? '',
       email: m['email'] ?? '',
-      mobileNo: m['mobileNo'] ?? '',
-     
-      city: m['city'] ?? '',
-      isProfileCreated: m['isProfileCreated'] ?? false,
+      mobileNo: m['phoneNumber'] ?? m['mobileNo'] ?? '',
+      userImg: m['photoURL'] ?? m['userImg'] ?? '',
+      isProfileCreated: m['isProfileCreated'] ?? (m['status'] == 'active'),
       fcmTokens: List<String>.from(m['fcmTokens'] ?? []),
       usedCoupons: Map<String, int>.from(
         (m['usedCoupons'] as Map?)?.map(
-              (k, v) => MapEntry(k as String, (v as num).toInt()),
+              (k, v) => MapEntry(k as String, (v as num? ?? 0).toInt()),
             ) ??
             {},
       ),
@@ -74,25 +73,18 @@ class UserModel {
 
   Map<String, dynamic> toMap() {
     return {
-      'userId': userId,
-      'userName': userName,
+      'uid': userId,
+      'displayName': userName,
       'email': email,
-      'mobileNo': mobileNo,
-      
-      'city': city,
+      'phoneNumber': mobileNo,
+      'photoURL': userImg,
       'fcmTokens': fcmTokens,
       'usedCoupons': usedCoupons,
-
-      /// ✅ fixed correct key
       'isProfileCreated': isProfileCreated,
-
-      /// ⚡ Prefer server timestamp when writing
-      'createdAt': Timestamp.fromDate(createdAt),
-
-      /// ✅ safe null handling
-      'updatedAt': updatedAt != null
-          ? Timestamp.fromDate(updatedAt!)
-          : FieldValue.serverTimestamp(),
+      'status': isProfileCreated ? 'active' : 'pending',
+      'role': 'retail_customer',
+      'createdAt': createdAt.toIso8601String(),
+      'updatedAt': updatedAt?.toIso8601String() ?? DateTime.now().toIso8601String(),
     };
   }
 
@@ -103,11 +95,10 @@ class UserModel {
   factory UserModel.empty() {
     return UserModel(
       userId: '',
+      userImg: '',
       userName: '',
       email: '',
       mobileNo: '',
-      
-      city: '',
       fcmTokens: const [],
       usedCoupons: const {},
       createdAt: DateTime.now(),
@@ -122,8 +113,7 @@ class UserModel {
 
   UserModel copyWith({
     String? userName,
-    String? email,
-    String? mobileNo,
+    String? userImg,
     String? city,
     List<String>? fcmTokens,
     Map<String, int>? usedCoupons,
@@ -133,9 +123,9 @@ class UserModel {
     return UserModel(
       userId: userId,
       userName: userName ?? this.userName,
-      email: email ?? this.email,
-      mobileNo: mobileNo ?? this.mobileNo,
-      city: city ?? this.city,
+      email: email,
+      userImg: userImg ?? this.userImg,
+      mobileNo: mobileNo,
       fcmTokens: fcmTokens ?? this.fcmTokens,
       usedCoupons: usedCoupons ?? this.usedCoupons,
       createdAt: createdAt,

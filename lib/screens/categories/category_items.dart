@@ -16,7 +16,6 @@ import 'package:sure_wholesaler/widgets/app_loader.dart';
 import 'package:sure_wholesaler/widgets/components.dart';
 
 import '../../core/constants/app_constants.dart';
-import '../../models/delivery_model.dart';
 import '../../services/warehouse_service.dart';
 
 enum ProductSort {
@@ -34,12 +33,7 @@ class ProductFilter {
   bool expressDelivery = false;
   List<String> selectedBrands = [];
 
-  bool get hasActiveFilters =>
-      priceRange != null ||
-      minDiscount != null ||
-      inStock ||
-      expressDelivery ||
-      selectedBrands.isNotEmpty;
+  bool get hasActiveFilters => priceRange != null || minDiscount != null || inStock || expressDelivery || selectedBrands.isNotEmpty;
 
   void reset() {
     priceRange = null;
@@ -110,22 +104,23 @@ class _CategoryItemsState extends ConsumerState<CategoryItems> {
   @override
   Widget build(BuildContext context) {
     if (kDebugMode) {
-      debugPrint(
-          'CategoryItems → brandId: ${widget.brandId}, categoryId: ${widget.categoryId}');
+      debugPrint('CategoryItems → brandId: ${widget.brandId}, categoryId: ${widget.categoryId}');
     }
 
     final productsAsync = widget.brandId != null
         ? ref.watch(productsByBrandStreamProvider(widget.brandId!))
-        : _selectedSubcategoryId != null
-            ? ref.watch(
-                productsBySubcategoryStreamProvider(
-                  SubcategoryParams(
-                    categoryId: widget.categoryId,
-                    subcategoryId: _selectedSubcategoryId!,
-                  ),
-                ),
-              )
-            : ref.watch(productsByCategoryStreamProvider(widget.categoryId));
+        : widget.categoryId == 'all'
+            ? ref.watch(allActiveProductsStreamProvider)
+            : _selectedSubcategoryId != null
+                ? ref.watch(
+                    productsBySubcategoryStreamProvider(
+                      SubcategoryParams(
+                        categoryId: widget.categoryId,
+                        subcategoryId: _selectedSubcategoryId!,
+                      ),
+                    ),
+                  )
+                : ref.watch(productsByCategoryStreamProvider(widget.categoryId));
 
     return Scaffold(
       body: productsAsync.when(
@@ -143,13 +138,12 @@ class _CategoryItemsState extends ConsumerState<CategoryItems> {
             slivers: [
               _buildAppBar(context),
               _buildFilterBar(context, sortedProducts.length, products),
-
+              _buildActiveFilters(context),
               SubCategoryChips(
                 categoryId: widget.categoryId,
                 selectedSubcategoryId: _selectedSubcategoryId,
                 onSelected: (id) => setState(() => _selectedSubcategoryId = id),
               ),
-
               if (sortedProducts.isEmpty)
                 const SliverFillRemaining(
                   child: Center(
@@ -159,9 +153,7 @@ class _CategoryItemsState extends ConsumerState<CategoryItems> {
               else
                 SliverPadding(
                   padding: EdgeInsets.all(8.w),
-                  sliver: _isGridView
-                      ? _buildGridView(sortedProducts)
-                      : _buildListView(sortedProducts),
+                  sliver: _isGridView ? _buildGridView(sortedProducts) : _buildListView(sortedProducts),
                 ),
             ],
           );
@@ -208,8 +200,7 @@ class _CategoryItemsState extends ConsumerState<CategoryItems> {
   }
 
   // ================= FILTER BAR =================
-  SliverToBoxAdapter _buildFilterBar(
-      BuildContext context, int count, List<ProductModel> allProducts) {
+  SliverToBoxAdapter _buildFilterBar(BuildContext context, int count, List<ProductModel> allProducts) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
@@ -224,12 +215,15 @@ class _CategoryItemsState extends ConsumerState<CategoryItems> {
         ),
         child: Row(
           children: [
-            Text(
-              '$count Products',
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
+            Expanded(
+              flex: 2,
+              child: Text(
+                '$count Products',
+                style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, fontSize: 13.sp),
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-            const Spacer(),
+            SizedBox(width: 8.w),
             _buildFilterButton(context, allProducts),
             SizedBox(width: 8.w),
             _buildSortDropdown(context),
@@ -239,16 +233,16 @@ class _CategoryItemsState extends ConsumerState<CategoryItems> {
     );
   }
 
-  Widget _buildFilterButton(
-      BuildContext context, List<ProductModel> allProducts) {
-    final scheme = Theme.of(context).colorScheme;
+  Widget _buildFilterButton(BuildContext context, List<ProductModel> allProducts) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final hasFilters = _filter.hasActiveFilters;
 
     return InkWell(
       onTap: () => _showFilterBottomSheet(context, allProducts),
       borderRadius: BorderRadius.circular(8.r),
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
         decoration: BoxDecoration(
           border: Border.all(
             color: hasFilters ? scheme.primary : scheme.outlineVariant,
@@ -261,14 +255,15 @@ class _CategoryItemsState extends ConsumerState<CategoryItems> {
           children: [
             Icon(
               Icons.filter_list_rounded,
-              size: 18.sp,
+              size: 16.sp,
               color: hasFilters ? scheme.primary : null,
             ),
             SizedBox(width: 4.w),
             Text(
               'Filter',
-              style: TextStyle(
-                fontWeight: FontWeight.w500,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                fontSize: 12.sp,
                 color: hasFilters ? scheme.primary : null,
               ),
             ),
@@ -293,41 +288,141 @@ class _CategoryItemsState extends ConsumerState<CategoryItems> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12.w),
-      decoration: BoxDecoration(
-        border: Border.all(color: scheme.outlineVariant),
-        borderRadius: BorderRadius.circular(8.r),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: _sortBy,
-          isDense: true,
-          icon: Icon(Icons.keyboard_arrow_down, size: 20.sp),
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w500,
+    return Flexible(
+      flex: 3,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 8.w),
+        decoration: BoxDecoration(
+          border: Border.all(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(8.r),
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<String>(
+            value: _sortBy,
+            isDense: true,
+            isExpanded: true,
+            icon: Icon(Icons.keyboard_arrow_down, size: 18.sp),
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              fontSize: 11.sp,
+              color: scheme.onSurface,
+            ),
+            items: const [
+              'Popularity',
+              'Newest',
+              'Price: Low to High',
+              'Price: High to Low',
+              'Discount: High to Low',
+            ]
+                .map(
+                  (e) => DropdownMenuItem(
+                    value: e,
+                    child: Text(
+                      e,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                )
+                .toList(),
+            onChanged: (value) {
+              if (value != null) {
+                setState(() => _sortBy = value);
+              }
+            },
           ),
-          items: const [
-            'Popularity',
-            'Newest',
-            'Price: Low to High',
-            'Price: High to Low',
-            'Discount: High to Low',
-          ]
-              .map(
-                (e) => DropdownMenuItem(
-                  value: e,
-                  child: Text(e),
+        ),
+      ),
+    );
+  }
+
+  // ================= ACTIVE FILTERS =================
+  SliverToBoxAdapter _buildActiveFilters(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final activeChips = <Widget>[];
+
+    if (_filter.priceRange != null) {
+      activeChips.add(_activeFilterChip(
+        '${AppConfig.currencySymbol}${_filter.priceRange!.start.round()} - ${AppConfig.currencySymbol}${_filter.priceRange!.end.round()}',
+        () => setState(() => _filter.priceRange = null),
+      ));
+    }
+
+    if (_filter.minDiscount != null) {
+      activeChips.add(_activeFilterChip(
+        '${_filter.minDiscount}%+ Discount',
+        () => setState(() => _filter.minDiscount = null),
+      ));
+    }
+
+    if (_filter.inStock) {
+      activeChips.add(_activeFilterChip(
+        'In Stock',
+        () => setState(() => _filter.inStock = false),
+      ));
+    }
+
+    if (_filter.expressDelivery) {
+      activeChips.add(_activeFilterChip(
+        'Express',
+        () => setState(() => _filter.expressDelivery = false),
+      ));
+    }
+
+    for (final brand in _filter.selectedBrands) {
+      activeChips.add(_activeFilterChip(
+        brand,
+        () => setState(() => _filter.selectedBrands.remove(brand)),
+      ));
+    }
+
+    if (activeChips.isEmpty) return const SliverToBoxAdapter(child: SizedBox.shrink());
+
+    return SliverToBoxAdapter(
+      child: Container(
+        height: 40.h,
+        margin: EdgeInsets.only(top: 10.h),
+        child: ListView.separated(
+          padding: EdgeInsets.symmetric(horizontal: 16.w),
+          scrollDirection: Axis.horizontal,
+          itemCount: activeChips.length + 1,
+          separatorBuilder: (_, __) => SizedBox(width: 8.w),
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return Center(
+                child: InkWell(
+                  onTap: () => setState(() => _filter.reset()),
+                  child: Text(
+                    'Clear All',
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      fontWeight: FontWeight.bold,
+                      color: scheme.error,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
                 ),
-              )
-              .toList(),
-          onChanged: (value) {
-            if (value != null) {
-              setState(() => _sortBy = value);
+              );
             }
+            return activeChips[index - 1];
           },
         ),
       ),
+    );
+  }
+
+  Widget _activeFilterChip(String label, VoidCallback onDelete) {
+    final scheme = Theme.of(context).colorScheme;
+    return Chip(
+      label: Text(label, style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w500)),
+      deleteIcon: Icon(Icons.close_rounded, size: 14.sp),
+      onDeleted: onDelete,
+      backgroundColor: scheme.primary.withOpacity(0.1),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+      side: BorderSide(color: scheme.primary.withOpacity(0.2)),
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      labelPadding: EdgeInsets.only(left: 4.w, right: 0),
+      padding: EdgeInsets.symmetric(horizontal: 4.w),
     );
   }
 
@@ -335,17 +430,16 @@ class _CategoryItemsState extends ConsumerState<CategoryItems> {
   Widget _buildGridView(List<ProductModel> products) {
     return SliverGrid(
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 4,
-        mainAxisSpacing: 8.h,
-        crossAxisSpacing: 8.w,
-        childAspectRatio: ProductCardWidget.gridWidth / ProductCardWidget.gridHeight,
+        crossAxisCount: 2, // Changed from 4 to 2 to show products clearly
+        mainAxisSpacing: 12.h,
+        crossAxisSpacing: 12.w,
+        childAspectRatio: 0.72, // Optimized ratio for 2 columns
       ),
       delegate: SliverChildBuilderDelegate(
         (context, index) {
           final product = products[index];
           return ProductCardWidget(
             product: product,
-            heroSuffix: 'category_${widget.categoryId}',
             onTap: () => _onProductTap(product),
             onAddToCart: () => _onAddToCart(product),
           );
@@ -365,7 +459,6 @@ class _CategoryItemsState extends ConsumerState<CategoryItems> {
             padding: EdgeInsets.only(bottom: 2.h),
             child: ProductCardWidget(
               product: product,
-              heroSuffix: 'category_list_${widget.categoryId}',
               onTap: () => _onProductTap(product),
               onAddToCart: () => _onAddToCart(product),
               layout: ProductCardLayout.list,
@@ -385,19 +478,17 @@ class _CategoryItemsState extends ConsumerState<CategoryItems> {
       final variants = p.activePackVariants;
       if (variants.isEmpty) return false;
 
-      // Price Filter: Using displayPrice (price of the first/default variant)
+      // Price Filter: Using cleanPrice (human-readable price)
       if (_filter.priceRange != null) {
-        final price = p.displayPrice;
-        if (price < _filter.priceRange!.start ||
-            price > _filter.priceRange!.end) {
+        final price = p.cleanPrice;
+        if (price < _filter.priceRange!.start || price > _filter.priceRange!.end) {
           return false;
         }
       }
 
       // Discount Filter: Check if any active variant meets the minimum discount
       if (_filter.minDiscount != null) {
-        final hasEnoughDiscount = variants
-            .any((v) => (v.discountPercent ?? 0) >= _filter.minDiscount!);
+        final hasEnoughDiscount = variants.any((v) => (v.discountPercent ?? 0) >= _filter.minDiscount!);
         if (!hasEnoughDiscount) return false;
       }
 
@@ -430,8 +521,7 @@ class _CategoryItemsState extends ConsumerState<CategoryItems> {
     }).toList();
 
     if (kDebugMode) {
-      debugPrint(
-          'Filtered products: ${products.length} -> ${filtered.length}');
+      debugPrint('Filtered products: ${products.length} -> ${filtered.length}');
     }
 
     return filtered;
@@ -442,18 +532,20 @@ class _CategoryItemsState extends ConsumerState<CategoryItems> {
 
     switch (_sortBy) {
       case 'Price: Low to High':
-        list.sort((a, b) => a.displayPrice.compareTo(b.displayPrice));
+        list.sort((a, b) => a.cleanPrice.compareTo(b.cleanPrice));
         break;
       case 'Price: High to Low':
-        list.sort((a, b) => b.displayPrice.compareTo(a.displayPrice));
+        list.sort((a, b) => b.cleanPrice.compareTo(a.cleanPrice));
         break;
       case 'Discount: High to Low':
-        list.sort((a, b) =>
-            (b.discountPercent ?? 0).compareTo(a.discountPercent ?? 0));
+        list.sort((a, b) => (b.discountPercent ?? 0).compareTo(a.discountPercent ?? 0));
         break;
       case 'Newest':
+      case 'Newest First':
         list.sort((a, b) {
-          if (a.createdAt == null || b.createdAt == null) return 0;
+          if (a.createdAt == null && b.createdAt == null) return 0;
+          if (a.createdAt == null) return 1;
+          if (b.createdAt == null) return -1;
           return b.createdAt!.compareTo(a.createdAt!);
         });
         break;
@@ -467,23 +559,16 @@ class _CategoryItemsState extends ConsumerState<CategoryItems> {
   }
 
   // ================= FILTER BOTTOM SHEET =================
-  void _showFilterBottomSheet(
-      BuildContext context, List<ProductModel> allProducts) {
+  void _showFilterBottomSheet(BuildContext context, List<ProductModel> allProducts) {
     // Determine dynamic max price for the slider
     double maxP = 2000;
     for (var p in allProducts) {
-      if (p.displayPrice > maxP) maxP = p.displayPrice;
+      if (p.cleanPrice > maxP) maxP = p.cleanPrice;
     }
     // Round up to nearest 500
     maxP = ((maxP / 500).ceil() * 500).toDouble();
 
-    final brands = allProducts
-        .map((p) => p.brandName?.trim())
-        .whereType<String>()
-        .where((b) => b.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort();
+    final brands = allProducts.map((p) => p.brandName?.trim()).whereType<String>().where((b) => b.isNotEmpty).toSet().toList()..sort();
 
     showModalBottomSheet(
       context: context,
@@ -520,24 +605,18 @@ class _CategoryItemsState extends ConsumerState<CategoryItems> {
       return;
     }
 
-    final deliveryType = variant.availableDeliveryTypes.isNotEmpty
-        ? variant.availableDeliveryTypes.first
-        : DeliveryType.quick;
+    final deliveryType = variant.availableDeliveryTypes.isNotEmpty ? variant.availableDeliveryTypes.first : DeliveryType.quick;
     final warehouseId = variant.inventory?.warehouseId ??
         ref.read(cartProvider).value?.warehouseId ??
         ref.read(resolvedWarehouseProvider).firstOrNull ??
         'default';
     ref.read(cartProvider.notifier).addToCart(
-          CartItem.fromVariant(
-              variant: variant,
-              deliveryType: deliveryType,
-              warehouseId: warehouseId),
+          CartItem.fromVariant(variant: variant, deliveryType: deliveryType, warehouseId: warehouseId),
         );
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content:
-            Text('${product.name} (Pack of ${variant.packSize}) added to cart'),
+        content: Text('${product.name} (Pack of ${variant.packSize}) added to cart'),
         action: SnackBarAction(
           label: 'VIEW CART',
           onPressed: () {
@@ -629,8 +708,7 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
   @override
   void initState() {
     super.initState();
-    _currentRange =
-        widget.filter.priceRange ?? RangeValues(0, widget.maxPrice);
+    _currentRange = widget.filter.priceRange ?? RangeValues(0, widget.maxPrice);
     _selectedDiscount = widget.filter.minDiscount;
     _inStock = widget.filter.inStock;
     _expressOnly = widget.filter.expressDelivery;
@@ -656,8 +734,7 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
             children: [
               Text(
                 'Filters',
-                style: theme.textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.bold),
+                style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
               const Spacer(),
               TextButton(
@@ -690,8 +767,8 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
             max: widget.maxPrice,
             divisions: (widget.maxPrice / 50).floor(),
             labels: RangeLabels(
-              '₹${_currentRange.start.round()}',
-              '₹${_currentRange.end.round()}',
+              '${AppConfig.currencySymbol}${_currentRange.start.round()}',
+              '${AppConfig.currencySymbol}${_currentRange.end.round()}',
             ),
             onChanged: (values) {
               setState(() => _currentRange = values);
@@ -700,8 +777,8 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('₹${_currentRange.start.round()}'),
-              Text('₹${_currentRange.end.round()}${_currentRange.end >= widget.maxPrice ? "+" : ""}'),
+              Text('${AppConfig.currencySymbol}${_currentRange.start.round()}'),
+              Text('${AppConfig.currencySymbol}${_currentRange.end.round()}${_currentRange.end >= widget.maxPrice ? "+" : ""}'),
             ],
           ),
           SizedBox(height: 24.h),

@@ -1,10 +1,7 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'location_permissions.dart';
 import 'location_service.dart' as location_service;
 
@@ -31,14 +28,14 @@ class LocationTrackingConfig {
     this.accuracy = LocationAccuracy.high,
     this.distanceFilter = 10,
     this.updateInterval = const Duration(seconds: 30),
-    this.enableBackgroundTracking = true,
+    this.enableBackgroundTracking = false,
     this.saveToFirebase = true,
     this.userId,
   });
 }
 
 /// Enhanced service for handling GPS permission checking and location tracking.
-/// Supports both foreground and background tracking with Firebase integration.
+/// Supports tracking with Firebase integration while the app is active.
 class LocationTrackingService {
   static final LocationTrackingService _instance =
       LocationTrackingService._internal();
@@ -91,23 +88,10 @@ class LocationTrackingService {
     }
   }
 
-  /// Legacy alias kept for backward compatibility
-  Future<LocationStartResult> startTracking() async {
-    return startTrackingWithConfig(const LocationTrackingConfig());
-  }
-
-  /// Stream wrapper for callers that want to react to the start result.
-  Stream<LocationStartResult> startTrackingStream({
-    LocationTrackingConfig config = const LocationTrackingConfig(),
-  }) async* {
-    yield await startTrackingWithConfig(config);
-  }
-
   /// Start location tracking with custom configuration
   Future<LocationStartResult> startTrackingWithConfig(
       LocationTrackingConfig config) async {
-    final user =
-        FirebaseAuth.instance.currentUser ?? FirebaseAuth.instance.currentUser;
+    final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
       _statusController.add(LocationStartResult.notLoggedIn);
       return LocationStartResult.notLoggedIn;
@@ -130,12 +114,7 @@ class LocationTrackingService {
     _isTracking = true;
     _trackingStateController.add(true);
 
-    // Start foreground/background tracking if enabled
-    if (config.enableBackgroundTracking) {
-      await _startForegroundService();
-    }
-
-    // Start the shared position stream so tracking delegates raw GPS work.
+    // Start the shared position stream
     _positionSubscription = _locationService
         .watchCurrentPosition(
           settings: location_service.LocationRequestSettings(
@@ -167,11 +146,6 @@ class LocationTrackingService {
     await _stopTrackingInternal();
   }
 
-  /// Stream wrapper for callers that want to await stop completion reactively.
-  Stream<void> stopTrackingStream() async* {
-    await stopTracking();
-  }
-
   Future<void> _stopTrackingInternal() async {
     await _positionSubscription?.cancel();
     _positionSubscription = null;
@@ -182,13 +156,10 @@ class LocationTrackingService {
     _isTracking = false;
     _trackingStateController.add(false);
 
-    // Stop foreground service
-    await _stopForegroundService();
-
     // Update Firebase to mark tracking as stopped
     if (_currentUserId != null) {
       try {
-        await FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store')
+        await FirebaseFirestore.instance
             .collection('boyInfo')
             .doc(_currentUserId)
             .set({
@@ -209,7 +180,6 @@ class LocationTrackingService {
 
     _lastPosition = position;
     _positionController.add(position);
-    print('Location update: ${position.latitude}, ${position.longitude}');
 
     // Save to Firebase immediately if configured
     if (config.saveToFirebase) {
@@ -242,12 +212,10 @@ class LocationTrackingService {
         'isLocationSharingEnabled': true,
       };
 
-      await FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store')
+      await FirebaseFirestore.instance
           .collection('boyInfo')
           .doc(_currentUserId)
           .set(locationData, SetOptions(merge: true));
-
-      print("Location saved to Firebase for user: $_currentUserId");
     } catch (e) {
       print("Error saving location to Firebase: $e");
     }
@@ -266,102 +234,20 @@ class LocationTrackingService {
     });
   }
 
-  Future<void> _startForegroundService() async {
-    if (!Platform.isAndroid) return;
-
-    try {
-      await FlutterForegroundTask.startService(
-        notificationTitle: 'Location Tracking',
-        notificationText: 'Tracking your location for delivery updates',
-        callback: _foregroundTaskCallback,
-      );
-    } catch (e) {
-      print('Error starting foreground service: $e');
-    }
+  /// Legacy alias kept for backward compatibility
+  Future<LocationStartResult> startTracking() async {
+    return startTrackingWithConfig(const LocationTrackingConfig());
   }
 
-  Future<void> _stopForegroundService() async {
-    if (!Platform.isAndroid) return;
-
-    try {
-      await FlutterForegroundTask.stopService();
-    } catch (e) {
-      print('Error stopping foreground service: $e');
-    }
+  /// Stream wrapper for callers
+  Stream<LocationStartResult> startTrackingStream({
+    LocationTrackingConfig config = const LocationTrackingConfig(),
+  }) async* {
+    yield await startTrackingWithConfig(config);
   }
 
-  @pragma('vm:entry-point')
-  static void _foregroundTaskCallback() {
-    FlutterForegroundTask.setTaskHandler(_LocationTaskHandler());
-  }
-}
-
-/// Foreground task handler for background location tracking
-class _LocationTaskHandler extends TaskHandler {
-  StreamSubscription<Position>? _sub;
-  String? _uid;
-
-  @override
-  Future<void> onStart(DateTime timestamp, TaskStarter starter) async {
-    try {
-      _uid = FirebaseAuth.instance.currentUser?.uid;
-      if (_uid == null) return;
-
-      _startStream();
-    } catch (e) {
-      print('Error in foreground task start: $e');
-    }
-  }
-
-  void _startStream() {
-    _sub?.cancel();
-    _sub = location_service.LocationService()
-        .startPositionStream(
-      settings: const location_service.LocationRequestSettings(
-        accuracy: LocationAccuracy.high,
-        distanceFilter: 15,
-      ),
-    )
-        .listen(
-      _write,
-      onError: (_) {
-        _sub?.cancel();
-        Future.delayed(const Duration(seconds: 5), _startStream);
-      },
-    );
-  }
-
-  Future<void> _write(Position p) async {
-    if (_uid == null) return;
-
-    try {
-      await FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store').collection('boyInfo').doc(_uid).set({
-        'latitude': p.latitude,
-        'longitude': p.longitude,
-        'location': {
-          'latitude': p.latitude,
-          'longitude': p.longitude,
-          'speed': p.speed
-        },
-        'currentLocation': {
-          'latitude': p.latitude,
-          'longitude': p.longitude,
-          'speed': p.speed,
-          'accuracy': p.accuracy,
-        },
-        'lastLocationUpdate': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-    } catch (e) {
-      print('Error writing location in foreground task: $e');
-    }
-  }
-
-  @override
-  void onRepeatEvent(DateTime timestamp) {}
-
-  @override
-  Future<void> onDestroy(DateTime timestamp, bool isTimeout) async {
-    await _sub?.cancel();
-    _sub = null;
+  /// Stream wrapper for callers
+  Stream<void> stopTrackingStream() async* {
+    await stopTracking();
   }
 }

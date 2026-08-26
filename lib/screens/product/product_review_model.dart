@@ -12,7 +12,6 @@ class ProductReviewModel implements FirestoreModel {
   final double rating;
   final String title;
   final String comment;
- 
 
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -25,7 +24,7 @@ class ProductReviewModel implements FirestoreModel {
     required this.orderItemId,
     required this.rating,
     required this.title,
-    required this.comment, 
+    required this.comment,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -41,7 +40,6 @@ class ProductReviewModel implements FirestoreModel {
       rating: (map['rating'] ?? 0).toDouble(),
       title: map['title'] ?? '',
       comment: map['comment'] ?? '',
-      
       createdAt: map['createdAt'] != null
           ? (map['createdAt'] as dynamic).toDate()
           : DateTime.now(),
@@ -62,7 +60,6 @@ class ProductReviewModel implements FirestoreModel {
       'rating': rating,
       'title': title,
       'comment': comment,
-     
       'createdAt': createdAt,
       'updatedAt': updatedAt,
     };
@@ -77,7 +74,7 @@ class ProductReviewModel implements FirestoreModel {
     String? orderItemId,
     double? rating,
     String? title,
-    String? comment, 
+    String? comment,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -90,7 +87,6 @@ class ProductReviewModel implements FirestoreModel {
       rating: rating ?? this.rating,
       title: title ?? this.title,
       comment: comment ?? this.comment,
-    
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

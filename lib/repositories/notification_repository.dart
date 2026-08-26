@@ -29,7 +29,10 @@ abstract class NotificationRepository {
 }
 
 class NotificationRepositoryImpl implements NotificationRepository {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
+  final FirebaseFirestore _firestore = FirebaseFirestore.instanceFor(
+    app: Firebase.app(),
+    databaseId: 'vkart-store',
+  );
 
   CollectionReference<Map<String, dynamic>> get _collection =>
       _firestore.collection(Collections.notifications);

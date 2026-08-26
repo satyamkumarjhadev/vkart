@@ -4,7 +4,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:sure_wholesaler/models/cart_model.dart';
-import 'package:sure_wholesaler/models/delivery_model.dart';
 import 'package:sure_wholesaler/models/pack_variant_model.dart';
 
 import 'package:sure_wholesaler/models/product_model.dart';
@@ -233,16 +232,15 @@ class _SearchIconWidgetState extends ConsumerState<SearchIconWidget> {
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                             gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              crossAxisSpacing: 12,
-                              mainAxisSpacing: 16,
-                              childAspectRatio: 0.7,
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 4,
+                              crossAxisSpacing: 8.w,
+                              mainAxisSpacing: 12.h,
+                              childAspectRatio: ProductCardWidget.gridWidth / ProductCardWidget.gridHeight,
                             ),
                             itemCount: displayedProducts.length,
                             itemBuilder: (_, index) => ProductCardWidget(
                               key: ValueKey(displayedProducts[index].id),
-                              heroSuffix: 'search',
                               onTap: () {
                                 context.push(
                                   '/product/${displayedProducts[index].id}',
@@ -272,16 +270,13 @@ class _SearchIconWidgetState extends ConsumerState<SearchIconWidget> {
                                   return;
                                 }
 
-                                final warehouseId =
-                                    variant.inventory?.warehouseId ??
-                                        ref
-                                            .read(cartProvider)
-                                            .value
-                                            ?.warehouseId ??
-                                        ref
-                                            .read(resolvedWarehouseProvider)
-                                            .firstOrNull ??
-                                        'default';
+                                final warehouseId = variant
+                                        .inventory?.warehouseId ??
+                                    ref.read(cartProvider).value?.warehouseId ??
+                                    ref
+                                        .read(resolvedWarehouseProvider)
+                                        .firstOrNull ??
+                                    'default';
                                 final availableReachableTypes =
                                     variant.availableDeliveryTypes;
 

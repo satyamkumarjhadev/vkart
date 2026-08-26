@@ -61,7 +61,7 @@ abstract class AppRoutes {
   static const String mySubscriptions = '/my-subscriptions';
   static const String subscriptionDetail = '/subscription-detail/:subscriptionId';
   static const String swiggyStyle = '/swiggy-style';
- static const String dataPush = '/data-push';
+  static const String dataPush = '/data-push';
 
   //address';
 

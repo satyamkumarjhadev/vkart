@@ -3,7 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 class AuthService {
-  final FirebaseFunctions _functions = FirebaseFunctions.instanceFor(region: 'asia-south1');
+  FirebaseFunctions get _functions => FirebaseFunctions.instanceFor(region: 'asia-south1');
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
   /// Calls the Cloud Function to send OTP via MSG91

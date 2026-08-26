@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
-export 'package:sure_wholesaler/core/constants/app_colors.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'asset_constants.dart';
+
+export 'app_colors.dart';
 
 // =============================================================
 // APP CONSTANTS  —  Single source of truth for all client config
@@ -18,16 +22,16 @@ export 'package:sure_wholesaler/core/constants/app_colors.dart';
 // -------------------------------------------------------------
 class AppConfig {
   /// Display name shown in the app bar, splash, login, etc.
-  static const String appName = 'VKart';
+  static const String appName = 'Vkart';
 
   /// Short tagline shown below the logo on auth screens
-  static const String tagline = 'Fresh. Green. Delivered.';
+  static const String tagline = 'Big Savings. Bigger Supply.';
 
   /// App description (used in pubspec / store listings)
-  static const String description = 'An eco-friendly grocery e-commerce app.';
+  static const String description = 'A premium wholesale e-commerce app for bulk supply.';
 
   /// Android package name / iOS bundle ID
-  static const String bundleId = 'com.ecogrocery.app';
+  static const String bundleId = 'com.vkart.app';
 
   /// Semantic version shown in the About / upgrade prompt
   static const String appVersion = '1.0.0';
@@ -38,32 +42,49 @@ class AppConfig {
   /// Currency symbol used across the app — also see formatPrice() below
   static const String currencySymbol = '₹';
 
-  /// Firestore collection prefix — ALL eco_* collections are composed from this.
+  /// Firestore collection prefix — ALL surewholesaler_* collections are composed from this.
   /// Change to e.g. 'freshmart_' and every collection name updates automatically.
   static const String collectionPrefix = '';
 
   /// Company / support contact
-  static const String supportEmail = 'Vkartt@gmail.com';
-  static const String supportPhone = '9430424595';
-  static const String legalCompanyName = 'VKart';
-  static const String splashSubtitle = 'Fresh groceries delivered fast to your doorstep';
+  static const String supportEmail = 'vkart@gmail.com';
+  static const String supportPhone = '+916205358681';
+  static const String legalCompanyName = 'Vkart';
+  static const String splashSubtitle = ' Big Savings. Bigger Supply.';
   static const String launcherIconResource = 'resource://mipmap/ic_launcher';
+  static const String businessAddress = 'Bagmali Sanchi patti Hajijpur , Vaishali , Bihar 844123';
+
+  // ignore: non_constant_identifier_names
+  static var RAZ_KEY = "rzp_test_ebaOKw4xjzfhCR";
+
+  /// Hard Fix for 100x issue:
+  /// The database stores prices in Paisa (subunits).
+  /// We always divide by 100 to get the Rupee value.
+  static double getCleanPrice(num amount) {
+    return amount.toDouble() / 100;
+  }
 
   /// Format a price value with the client's currency symbol.
-  /// Use this instead of hardcoding '₹' in screens.
-  static String formatPrice(double amount, {int decimals = 2}) => '$currencySymbol${amount.toStringAsFixed(decimals)}';
+  static String formatPrice(num amount, {int decimals = 2}) {
+    double value = getCleanPrice(amount);
 
-  static String privacyPolicyUrl = 'https://privacy.creatorsmind.co.in/surewholesaler-app-privacy-policy/';
-  static String termsOfServiceUrl = 'https://www.termsfeed.com/live/7a456bd0-997e-41bd-b1e4-a43996a59700';
+    final formatter = intl.NumberFormat.decimalPattern('en_IN');
+    formatter.minimumFractionDigits = decimals;
+    formatter.maximumFractionDigits = decimals;
+
+    return '$currencySymbol ${formatter.format(value)}';
+  }
+
+  static String formatPriceWithLabel(String label, num amount, {int decimals = 2}) => '$label ${formatPrice(amount, decimals: decimals)}';
+
+  static String privacyPolicyUrl = 'https://privacy.ezyknotcareers.com/vkart-app-privacy-policy/';
+  static String termsOfServiceUrl = 'https://privacy.ezyknotcareers.com/vkart-app-terms-and-conditions/';
+  static String disclaimerUrl = 'https://privacy.ezyknotcareers.com/vkart-app-disclaimer/';
 }
 
 // -------------------------------------------------------------
 // API ENDPOINTS
 // -------------------------------------------------------------
-class AppEndpoints {
-  /// India states/cities lookup (used in AddNewAddressBottomSheet)
-  static const String locationApi = 'https://india-location-hub.in/api/locations/states';
-}
 
 // -------------------------------------------------------------
 // NOTIFICATION CHANNELS  (AwesomeNotifications keys)
@@ -88,34 +109,36 @@ class NotificationChannels {
 // -------------------------------------------------------------
 class AppCollections {
   static const String _p = AppConfig.collectionPrefix;
+  static String productCampaign = '${_p}product_campaigns';
 
   static const String admin = '${_p}admin';
   static const String users = '${_p}users';
   static const String products = '${_p}products';
   static const String variants = '${_p}variants';
-  static const String inventories = '${_p}inventories';
-  static const String warehouses = '${_p}warehouses';
+  static const String inventories = '${_p}inventory';
+  static const String warehouses = '${_p}stores';
   static const String orders = '${_p}orders';
-  static const String cart = '${_p}cart';
+  static const String cart = '${_p}carts';
   static const String categories = '${_p}categories';
   static const String brands = 'brands'; // shared / unnamespaced
   static const String sliders = '${_p}sliders';
   static const String addresses = '${_p}addresses';
-  static const String notifications = '${_p}notifications';
+  static const String notifications = '${_p}broadcastNotifications';
   static const String coupon = '${_p}coupon';
   static const String couponUsages = '${_p}coupon_usages';
   static const String stockAlerts = '${_p}stock_alerts';
   static const String favorites = '${_p}fevorites'; // Firestore name kept as-is
   static const String subscriptions = '${_p}subscriptions';
   static const String flashSales = '${_p}flash_sales';
-  static const String wallets = '${_p}wallets';
-  static const String walletTransactions = '${_p}wallet_transactions';
   static const String creditConfig = '${_p}credit_config';
   static const String creditPackages = '${_p}credit_packages';
   static const String productReviews = '${_p}product_reviews';
-  static const String productCampaign = '${_p}product_campaign';
   static const String searchLogs = '${_p}search_logs';
   static const String popularSearches = '${_p}popular_searches';
+
+  static String get businessKyc => '${_p}business_kyc';
+
+  static String get credentials => '${_p}credentials';
 }
 
 // -------------------------------------------------------------
@@ -124,6 +147,7 @@ class AppCollections {
 class AppDimensions {
   /// Base design canvas fed to flutter_screenutil
   static const Size designSize = Size(392, 850);
+  static const Size desktopDesignSize = Size(1440, 900);
 
   static const double borderRadiusSmall = 8;
   static const double borderRadiusMedium = 12;
@@ -175,4 +199,27 @@ class AppStrings {
   static const String confirm = 'Confirm';
   static const String save = 'Save';
   static const String noData = 'Nothing here yet.';
+}
+
+class FirestoreFields {
+  static const String notificationPreferences = 'notificationPreferences';
+  static const String productId = 'productId';
+  static const String addedAt = 'addedAt';
+  static const String status = 'status';
+}
+
+class IntroductionScreenConstants {
+  static const String img1 = AssetConstants.illuFreshGroceries;
+  static const String page1Title = " Wholesale Supplies\nDelivered";
+  static const String page1Body = "High-quality wholesale goods and business essentials delivered straight to your location.";
+
+  static const String page2Title = "Fast & Reliable\nDelivery";
+  static const String page2Body = "Quick delivery from nearby warehouses with live order tracking and instant updates.";
+
+  static const String img2 = AssetConstants.illuDelivery;
+
+  static const String page3Title = "Save More\nEvery Day";
+  static const String page3Body = "Exclusive bulk offers, business savings, rewards and unbeatable wholesale deals.";
+
+  static const String img3 = AssetConstants.illuSavings;
 }

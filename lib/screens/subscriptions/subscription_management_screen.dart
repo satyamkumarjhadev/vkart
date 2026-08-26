@@ -17,6 +17,8 @@ import 'package:sure_wholesaler/screens/orders/Order_Screen.dart';
 import 'package:sure_wholesaler/widgets/app_loader.dart';
 import 'package:sure_wholesaler/widgets/image_builder.dart';
 
+import '../../core/constants/app_constants.dart';
+
 class SubscriptionManagementScreen extends ConsumerStatefulWidget {
   const SubscriptionManagementScreen({
     super.key,
@@ -301,11 +303,11 @@ class _SubCard extends ConsumerWidget {
             padding: EdgeInsets.fromLTRB(14.w, 10.h, 14.w, 12.h),
             child: Row(
               children: [
-                Text(
-                  '₹${sub.total.toStringAsFixed(0)}',
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.bold),
-                ),
+                  Text(
+                    AppConfig.formatPrice(sub.total),
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.bold),
+                  ),
                 const Spacer(),
                 _ActionButtons(sub: sub),
               ],
@@ -570,7 +572,7 @@ class _OrderRow extends StatelessWidget {
     final (Color bg, Color fg) = switch (order.status.toLowerCase()) {
       OrderStatus.delivered => (AppColors.successLight, AppColors.successDark),
       OrderStatus.cancelled => (scheme.errorContainer, scheme.onErrorContainer),
-      OrderStatus.shipped || OrderStatus.outForDelivery => (
+      OrderStatus.packed || OrderStatus.outForDelivery => (
           scheme.primaryContainer,
           scheme.onPrimaryContainer
         ),
@@ -605,7 +607,7 @@ class _OrderRow extends StatelessWidget {
               ),
             ),
             Text(
-              '₹${order.total.toStringAsFixed(0)}',
+              AppConfig.formatPrice(order.total),
               style: theme.textTheme.bodySmall
                   ?.copyWith(fontWeight: FontWeight.w600),
             ),

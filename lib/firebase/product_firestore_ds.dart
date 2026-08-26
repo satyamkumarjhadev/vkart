@@ -7,12 +7,9 @@ abstract class ProductFirestoreDs {
   Stream<List<Map<String, dynamic>>> getProducts();
   Stream<Map<String, dynamic>?> getProductById(String productId);
   Stream<List<Map<String, dynamic>>> getProductsByCategory(String categoryId);
-  Stream<List<Map<String, dynamic>>> getProductsBySubcategory(
-      String categoryId, String subcategoryId);
-  Stream<List<Map<String, dynamic>>> getProductsByCategories(
-      List<String> categoryIds);
-  Stream<List<Map<String, dynamic>>> getProductsWhere(
-      {required String field, required dynamic value});
+  Stream<List<Map<String, dynamic>>> getProductsBySubcategory(String categoryId, String subcategoryId);
+  Stream<List<Map<String, dynamic>>> getProductsByCategories(List<String> categoryIds);
+  Stream<List<Map<String, dynamic>>> getProductsWhere({required String field, required dynamic value});
   Stream<List<Map<String, dynamic>>> getActiveProducts();
   Stream<List<Map<String, dynamic>>> getProductsWithFilters({
     String? categoryId,
@@ -34,20 +31,25 @@ abstract class ProductFirestoreDs {
   Stream<List<Map<String, dynamic>>> watchProducts();
   Stream<Map<String, dynamic>?> watchProductById(String productId);
   Stream<List<Map<String, dynamic>>> watchProductsByCategory(String categoryId);
-  Stream<List<Map<String, dynamic>>> watchProductsBySubcategory(
-      String categoryId, String subcategoryId);
+  Stream<List<Map<String, dynamic>>> watchProductsBySubcategory(String categoryId, String subcategoryId);
   Future<void> updateStock(String productId, int newStock);
   Future<void> incrementStock(String productId, int delta);
-
   Stream<List<Map<String, dynamic>>> watchProductsByBrand(String brandId);
+  Stream<List<Map<String, dynamic>>> watchProductsByCategories(List<String> categoryIds);
 }
 
 class ProductFirestoreDsImpl implements ProductFirestoreDs {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
+  final FirebaseFirestore _firestore;
   final String _collectionName = Collections.products;
 
-  CollectionReference get _productCollection =>
-      _firestore.collection(_collectionName);
+  ProductFirestoreDsImpl({FirebaseFirestore? firestore})
+      : _firestore = firestore ??
+            FirebaseFirestore.instanceFor(
+              app: Firebase.app(),
+              databaseId: 'vkart-store',
+            );
+
+  CollectionReference get _productCollection => _firestore.collection(_collectionName);
 
   @override
   Stream<List<Map<String, dynamic>>> getProducts() {
@@ -76,11 +78,7 @@ class ProductFirestoreDsImpl implements ProductFirestoreDs {
 
   @override
   Stream<List<Map<String, dynamic>>> getProductsByCategory(String categoryId) {
-    return _productCollection
-        .where('categoryId', isEqualTo: categoryId)
-        .where('isActive', isEqualTo: true)
-        .snapshots()
-        .map((snapshot) {
+    return _productCollection.where('categoryId', isEqualTo: categoryId).where('isActive', isEqualTo: true).snapshots().map((snapshot) {
       return snapshot.docs.map((doc) {
         final data = doc.data() as Map<String, dynamic>;
         data['id'] = doc.id;
@@ -91,8 +89,7 @@ class ProductFirestoreDsImpl implements ProductFirestoreDs {
   }
 
   @override
-  Stream<List<Map<String, dynamic>>> getProductsBySubcategory(
-      String categoryId, String subcategoryId) async* {
+  Stream<List<Map<String, dynamic>>> getProductsBySubcategory(String categoryId, String subcategoryId) async* {
     final snapshot = await _productCollection
         .where('categoryId', isEqualTo: categoryId)
         .where('subCategoryId', isEqualTo: subcategoryId)
@@ -107,8 +104,7 @@ class ProductFirestoreDsImpl implements ProductFirestoreDs {
   }
 
   @override
-  Stream<List<Map<String, dynamic>>> getProductsByCategories(
-      List<String> categoryIds) async* {
+  Stream<List<Map<String, dynamic>>> getProductsByCategories(List<String> categoryIds) async* {
     if (categoryIds.isEmpty) {
       yield [];
       return;
@@ -131,10 +127,8 @@ class ProductFirestoreDsImpl implements ProductFirestoreDs {
   }
 
   @override
-  Stream<List<Map<String, dynamic>>> getProductsWhere(
-      {required String field, required dynamic value}) async* {
-    final snapshot =
-        await _productCollection.where(field, isEqualTo: value).get();
+  Stream<List<Map<String, dynamic>>> getProductsWhere({required String field, required dynamic value}) async* {
+    final snapshot = await _productCollection.where(field, isEqualTo: value).get();
     yield snapshot.docs.map((doc) {
       final data = doc.data() as Map<String, dynamic>;
       data['id'] = doc.id;
@@ -214,10 +208,7 @@ class ProductFirestoreDsImpl implements ProductFirestoreDs {
 
   @override
   Stream<List<Map<String, dynamic>>> getProductsWithOffers() async* {
-    final snapshot = await _productCollection
-        .where('isActive', isEqualTo: true)
-        .where('offerType', isNull: false)
-        .get();
+    final snapshot = await _productCollection.where('isActive', isEqualTo: true).where('offerType', isNull: false).get();
     yield snapshot.docs.map((doc) {
       final data = doc.data() as Map<String, dynamic>;
       data['id'] = doc.id;
@@ -254,10 +245,7 @@ class ProductFirestoreDsImpl implements ProductFirestoreDs {
     // Use orderBy('name') alone (single-field auto-index) and filter isActive
     // client-side to avoid requiring a composite Firestore index.
     Query query = categoryId != null
-        ? _productCollection
-            .where('categoryId', isEqualTo: categoryId)
-            .orderBy('name')
-            .limit(limit)
+        ? _productCollection.where('categoryId', isEqualTo: categoryId).orderBy('name').limit(limit)
         : _productCollection.orderBy('name').limit(limit);
 
     if (lastDocument != null) {
@@ -285,10 +273,7 @@ class ProductFirestoreDsImpl implements ProductFirestoreDs {
 
   @override
   Stream<List<Map<String, dynamic>>> getLowStockProducts() {
-    return _productCollection
-        .where('isActive', isEqualTo: true)
-        .snapshots()
-        .map((snapshot) {
+    return _productCollection.where('isActive', isEqualTo: true).snapshots().map((snapshot) {
       return snapshot.docs.map((doc) {
         final data = doc.data() as Map<String, dynamic>;
         data['id'] = doc.id;
@@ -328,13 +313,8 @@ class ProductFirestoreDsImpl implements ProductFirestoreDs {
   }
 
   @override
-  Stream<List<Map<String, dynamic>>> watchProductsByCategory(
-      String categoryId) {
-    return _productCollection
-        .where('categoryId', isEqualTo: categoryId)
-        .where('isActive', isEqualTo: true)
-        .snapshots()
-        .map((snapshot) {
+  Stream<List<Map<String, dynamic>>> watchProductsByCategory(String categoryId) {
+    return _productCollection.where('categoryId', isEqualTo: categoryId).where('isActive', isEqualTo: true).snapshots().map((snapshot) {
       return snapshot.docs.map((doc) {
         final data = doc.data() as Map<String, dynamic>;
         data['id'] = doc.id;
@@ -345,14 +325,12 @@ class ProductFirestoreDsImpl implements ProductFirestoreDs {
   }
 
   @override
-  Stream<List<Map<String, dynamic>>> watchProductsBySubcategory(
-      String categoryId, String subcategoryId) {
-    return _productCollection
-        .where('categoryId', isEqualTo: categoryId)
-        .where('subCategoryId', isEqualTo: subcategoryId)
-        .where('isActive', isEqualTo: true)
-        .snapshots()
-        .map((snapshot) {
+  Stream<List<Map<String, dynamic>>> watchProductsBySubcategory(String categoryId, String subcategoryId) {
+    // According to Web Developer approach:
+    // 1. Products only have 'categoryId' field.
+    // 2. This field contains the ID of the specific category/subcategory selected.
+    // So we just need to match the subcategoryId against the 'categoryId' field.
+    return _productCollection.where('categoryId', isEqualTo: subcategoryId).where('isActive', isEqualTo: true).snapshots().map((snapshot) {
       return snapshot.docs.map((doc) {
         final data = doc.data() as Map<String, dynamic>;
         data['id'] = doc.id;
@@ -383,24 +361,25 @@ class ProductFirestoreDsImpl implements ProductFirestoreDs {
         .limit(1)
         .get();
     if (snap.docs.isEmpty) return;
-    await snap.docs.first.reference
-        .update({'stock': FieldValue.increment(delta)});
+    await snap.docs.first.reference.update({'stock': FieldValue.increment(delta)});
   }
 
   @override
   Stream<List<Map<String, dynamic>>> watchProductsByBrand(String brandId) {
-    if (kDebugMode) {
-      debugPrint('watchProductsByBrand called with brandId: $brandId');
-    }
-    return _productCollection
-        .where('brandId', isEqualTo: brandId)
-        .where('isActive', isEqualTo: true)
-        .snapshots()
-        .map((snapshot) {
-      if (kDebugMode) {
-        debugPrint(
-            'Found ${snapshot.docs.length} products for brand: $brandId');
-      }
+    return _productCollection.where('brandId', isEqualTo: brandId).where('isActive', isEqualTo: true).snapshots().map((snapshot) {
+      return snapshot.docs.map((doc) {
+        final data = doc.data() as Map<String, dynamic>;
+        data['id'] = doc.id;
+        data['_documentSnapshot'] = doc;
+        return data;
+      }).toList();
+    });
+  }
+
+  @override
+  Stream<List<Map<String, dynamic>>> watchProductsByCategories(List<String> categoryIds) {
+    if (categoryIds.isEmpty) return Stream.value([]);
+    return _productCollection.where('categoryId', whereIn: categoryIds).where('isActive', isEqualTo: true).snapshots().map((snapshot) {
       return snapshot.docs.map((doc) {
         final data = doc.data() as Map<String, dynamic>;
         data['id'] = doc.id;

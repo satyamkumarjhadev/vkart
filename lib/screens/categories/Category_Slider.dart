@@ -23,7 +23,6 @@ class _CategorySliderState extends ConsumerState<CategorySlider> {
     final scheme = theme.colorScheme;
 
     final categoriesState = ref.watch(categoryProvider);
-    final categories = ref.watch(rootCategoriesProvider);
 
     return categoriesState.when(
       loading: () => SizedBox(
@@ -34,7 +33,7 @@ class _CategorySliderState extends ConsumerState<CategorySlider> {
         height: 110.h,
         child: Center(child: Text(e.toString())),
       ),
-      data: (_) {
+      data: (categories) {
         if (categories.isEmpty) {
           return SizedBox(
             height: 110.h,
@@ -64,7 +63,7 @@ class _CategorySliderState extends ConsumerState<CategorySlider> {
                     );
                   } else {
                     context.push(
-                      AppRoutes.categoryItemsPath(item.docId),
+                      '/category-items/${item.id}',
                       extra: item.name,
                     );
                   }

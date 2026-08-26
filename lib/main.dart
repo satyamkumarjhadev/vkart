@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -7,20 +6,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:sure_wholesaler/core/constants/app_constants.dart';
 import 'package:sure_wholesaler/core/routing/app_router.dart';
 import 'package:sure_wholesaler/core/services/inapp_messaging_service.dart';
 import 'package:sure_wholesaler/core/services/notification_service.dart';
 import 'package:sure_wholesaler/core/theme/app_theme.dart';
 import 'package:sure_wholesaler/firebase_options.dart';
+import 'package:sure_wholesaler/utils/location_base_classes/location_permissions.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseBackgroundHandler(RemoteMessage message) async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await AwesomeNotifications().createNotification(
     content: NotificationContent(
       id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
@@ -35,27 +32,32 @@ Future<void> firebaseBackgroundHandler(RemoteMessage message) async {
 }
 
 void main() {
-  runZonedGuarded(() async {
-    WidgetsFlutterBinding.ensureInitialized();
-    print("--- MAIN STARTED ---");
-    await _bootstrap();
-  }, (error, stack) {
-    debugPrint('═══ Uncaught error ═══\n$error\n$stack');
+  runZonedGuarded(_bootstrap, (error, stack) {
+    debugPrint('══ Uncaught error ═══\n$error\n$stack');
   });
 }
 
 Future<void> _bootstrap() async {
-  print("--- BOOTSTRAP STARTED ---");
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Catch all Flutter framework errors (widget build, layout, etc.)
+  FlutterError.onError = (details) {
+    debugPrint('═══ FlutterError ═══\n${details.exceptionAsString()}\n${details.stack}');
+  };
+
+  // Catch asynchronous errors not caught by the Flutter framework
+  PlatformDispatcher.instance.onError = (error, stack) {
+    debugPrint('═══ PlatformDispatcher Error ═══\n$error\n$stack');
+    return true;
+  };
+
+  // Firebase
   try {
-    if (Firebase.apps.isEmpty) {
-      print("--- INITIALIZING FIREBASE ---");
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
-    }
-    print("--- FIREBASE INITIALIZED ---");
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
   } catch (e) {
-    debugPrint("--- FIREBASE INIT ERROR: $e ---");
+    debugPrint("Firebase init error: $e");
   }
 
   // Notifications — channels only; permission is requested after runApp
@@ -106,11 +108,7 @@ Future<void> _bootstrap() async {
     debugPrint("InAppMessaging init error: $e");
   }
 
-  runApp(SafeArea(
-      top: false,
-      child: const ProviderScope(
-        child: MyApp(),
-      )));
+  runApp(SafeArea(top: false, child: ProviderScope(child: MyApp())));
 }
 
 class MyApp extends StatefulWidget {
@@ -125,12 +123,8 @@ class _MyAppState extends State<MyApp> {
   void initState() {
     super.initState();
 
-    // Request notification permission now that the UI context exists
-    AwesomeNotifications().isNotificationAllowed().then((isAllowed) {
-      if (!isAllowed) {
-        AwesomeNotifications().requestPermissionToSendNotifications();
-      }
-    });
+    // Request notification and location permissions now that the UI context exists
+    _requestInitialPermissions();
 
     // Set up AwesomeNotifications tap listener (foreground + background)
     NotificationService.setupActionListeners();
@@ -138,77 +132,24 @@ class _MyAppState extends State<MyApp> {
     // Listen for background-to-foreground notification taps via FCM
     NotificationService.setupBackgroundTapListener();
 
-    // 1. Initial check after startup
-    Future.delayed(const Duration(seconds: 2), () {
+    // Check if app was opened from a terminated-state notification
+    // Delay to ensure the router is fully initialized
+    Future.delayed(const Duration(seconds: 1), () {
       NotificationService.handleTerminatedState();
-      _checkLocationAndPermissions();
-    });
-
-    // 2. Real-time location service listener
-    Geolocator.getServiceStatusStream().listen((ServiceStatus status) {
-      if (status == ServiceStatus.disabled) {
-        _showLocationServiceDialog();
-      } else if (status == ServiceStatus.enabled) {
-        if (_isDialogShowing && mounted) {
-          Navigator.of(rootNavigatorKey.currentContext!).pop();
-          _isDialogShowing = false;
-        }
-      }
     });
   }
 
-  bool _isDialogShowing = false;
-
-  Future<void> _checkLocationAndPermissions() async {
-    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      _showLocationServiceDialog();
-      return;
+  Future<void> _requestInitialPermissions() async {
+    // 1. Notification Permission
+    final isAllowed = await AwesomeNotifications().isNotificationAllowed();
+    if (!isAllowed) {
+      await AwesomeNotifications().requestPermissionToSendNotifications();
     }
 
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-    }
-  }
-
-  void _showLocationServiceDialog() {
-    if (_isDialogShowing) return;
-
-    final context = rootNavigatorKey.currentContext;
-    if (context == null) return;
-
-    _isDialogShowing = true;
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
-        title: Row(
-          children: [
-            Icon(Icons.location_off_rounded, color: Colors.redAccent, size: 28.sp),
-            SizedBox(width: 10.w),
-            const Text('Location is Off'),
-          ],
-        ),
-        content: const Text(
-          'Your location is off. Please enable it for better service and accurate delivery tracking.',
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () async {
-              await Geolocator.openLocationSettings();
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.brandSeed,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
-            ),
-            child: const Text('ENABLE NOW'),
-          ),
-        ],
-      ),
-    ).then((_) => _isDialogShowing = false);
+    // 2. Location Permission (Request after notification or in parallel)
+    // We add a small delay to avoid multiple dialogs appearing at the exact same millisecond
+    await Future.delayed(const Duration(milliseconds: 500));
+    await LocationPermissions.ensurePermission();
   }
 
   @override
@@ -220,6 +161,29 @@ class _MyAppState extends State<MyApp> {
       child: MaterialApp.router(
         debugShowCheckedModeBanner: false,
         title: AppConfig.appName,
+
+        builder: (context, child) {
+          ErrorWidget.builder = (FlutterErrorDetails errorDetails) {
+            return const Scaffold(
+              body: Center(child: Text('Error reloading, please restart the app')),
+            );
+          };
+
+          // Handle Fatal Runtime Errors
+          PlatformDispatcher.instance.onError = (error, stack) {
+            debugPrint('═══ PlatformDispatcher Error ═══\n$error\n$stack');
+            return true; // Prevent the app from crashing
+          };
+
+          // Handle Non-Fatal Flutter Errors
+          FlutterError.onError = (FlutterErrorDetails details) {
+            debugPrint('═══ FlutterError ═══\n${details.exceptionAsString()}\n${details.stack}');
+          };
+
+          return child ?? const SizedBox.shrink();
+        },
+
+        // ✅ Also wrap in SafeArea to catch bottom-most crashes (if needed)
         theme: AppTheme.lightTheme,
         themeMode: ThemeMode.system,
         routerConfig: AppRouter.router,

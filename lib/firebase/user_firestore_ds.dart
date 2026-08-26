@@ -21,7 +21,6 @@ abstract class UserFirestoreDs {
 
   /// Upload profile picture and return download URL
   Stream<String?> uploadProfilePicture(String userId, File imageFile);
- 
 
   /// Get current authenticated user ID
   String? getCurrentUserId();
@@ -37,12 +36,15 @@ class UserFirestoreDsImpl implements UserFirestoreDs {
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
     FirebaseStorage? storage,
-  })  : _firestore = firestore ?? FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store'),
+  })  : _firestore = firestore ??
+            FirebaseFirestore.instanceFor(
+              app: Firebase.app(),
+              databaseId: 'vkart-store',
+            ),
         _auth = auth ?? FirebaseAuth.instance,
         _storage = storage ?? FirebaseStorage.instance;
 
-  CollectionReference get _userCollection =>
-      _firestore.collection(_collectionName);
+  CollectionReference get _userCollection => _firestore.collection(_collectionName);
 
   @override
   Stream<Map<String, dynamic>?> getUserById(String userId) async* {
@@ -98,8 +100,7 @@ class UserFirestoreDsImpl implements UserFirestoreDs {
   @override
   Stream<String?> uploadProfilePicture(String userId, File imageFile) async* {
     try {
-      final storageRef =
-          _storage.ref().child('profile_pictures').child('$userId.jpg');
+      final storageRef = _storage.ref().child('profile_pictures').child('$userId.jpg');
 
       final uploadTask = storageRef.putFile(imageFile);
       final snapshot = await uploadTask.whenComplete(() => null);
@@ -117,8 +118,6 @@ class UserFirestoreDsImpl implements UserFirestoreDs {
   }
 
   @override
- 
-
   @override
   String? getCurrentUserId() {
     return _auth.currentUser?.uid;

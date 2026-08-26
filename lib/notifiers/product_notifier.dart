@@ -6,17 +6,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:sure_wholesaler/firebase/product_firestore_ds.dart';
 import 'package:sure_wholesaler/firebase/variant_firestore_ds.dart';
-import 'package:sure_wholesaler/models/delivery_model.dart';
 import 'package:sure_wholesaler/models/pack_variant_model.dart';
 import 'package:sure_wholesaler/models/product_model.dart';
 import 'package:sure_wholesaler/repositories/product_repository.dart';
 import 'package:sure_wholesaler/services/warehouse_service.dart';
 
+import 'category_notifier.dart';
+
 typedef SelectedWarehouseReader = List<String> Function();
 
 /// Streams the delivery types that have at least one active variant in Firestore
-final availableDeliveryTypesProvider =
-    StreamProvider<List<DeliveryType>>((ref) {
+final availableDeliveryTypesProvider = StreamProvider<List<DeliveryType>>((ref) {
   return VariantFirestoreDsImpl().watchAvailableDeliveryTypes();
 });
 
@@ -29,9 +29,7 @@ final productRepositoryProvider = Provider<ProductRepository>((ref) {
 });
 
 /// Main products state provider
-final productsProvider =
-    StateNotifierProvider<ProductNotifier, AsyncValue<List<ProductModel>>>(
-        (ref) {
+final productsProvider = StateNotifierProvider<ProductNotifier, AsyncValue<List<ProductModel>>>((ref) {
   ref.watch(resolvedWarehouseProvider);
   return ProductNotifier(
     ref.read(productRepositoryProvider),
@@ -40,17 +38,14 @@ final productsProvider =
 });
 
 /// Products by category provider
-final productsByCategoryProvider =
-    StreamProvider.family<List<ProductModel>, String>((ref, categoryId) {
+final productsByCategoryProvider = StreamProvider.family<List<ProductModel>, String>((ref, categoryId) {
   final repository = ref.read(productRepositoryProvider);
   final warehouseIds = ref.watch(resolvedWarehouseProvider);
-  return repository.getProductsByCategory(categoryId,
-      warehouseIds: warehouseIds);
+  return repository.getProductsByCategory(categoryId, warehouseIds: warehouseIds);
 });
 
 /// Related products — same category, same warehouse, excluding the given product
-final relatedProductsProvider =
-    StreamProvider.family<List<ProductModel>, ProductModel>((ref, product) {
+final relatedProductsProvider = StreamProvider.family<List<ProductModel>, ProductModel>((ref, product) {
   final repository = ref.read(productRepositoryProvider);
   final warehouseIds = ref.watch(resolvedWarehouseProvider);
   return repository
@@ -59,33 +54,36 @@ final relatedProductsProvider =
 });
 
 /// Other products from the same warehouse (different category, excluding current product)
-final sameWarehouseProductsProvider =
-    StreamProvider.family<List<ProductModel>, ProductModel>((ref, product) {
+final sameWarehouseProductsProvider = StreamProvider.family<List<ProductModel>, ProductModel>((ref, product) {
   final repository = ref.read(productRepositoryProvider);
   final warehouseIds = ref.watch(resolvedWarehouseProvider);
-  return repository.getActiveProducts(warehouseIds: warehouseIds).map((list) =>
-      list
-          .where(
-              (p) => p.id != product.id && p.categoryId != product.categoryId)
-          .toList());
+  return repository
+      .getActiveProducts(warehouseIds: warehouseIds)
+      .map((list) => list.where((p) => p.id != product.id && p.categoryId != product.categoryId).toList());
 });
 
 /// Products by multiple categories provider
-final productsByCategoriesProvider =
-    StreamProvider.family<List<ProductModel>, List<String>>((ref, categoryIds) {
+final productsByCategoriesProvider = StreamProvider.family<List<ProductModel>, List<String>>((ref, categoryIds) {
   final repository = ref.read(productRepositoryProvider);
   final warehouseIds = ref.watch(resolvedWarehouseProvider);
-  return repository.getProductsByCategories(categoryIds,
-      warehouseIds: warehouseIds);
+  return repository.getProductsByCategories(categoryIds, warehouseIds: warehouseIds);
 });
 
 /// Products by category stream provider (real-time)
-final productsByCategoryStreamProvider =
-    StreamProvider.family<List<ProductModel>, String>((ref, categoryId) {
+final productsByCategoryStreamProvider = StreamProvider.family<List<ProductModel>, String>((ref, categoryId) {
   final repository = ref.read(productRepositoryProvider);
   final warehouseIds = ref.watch(resolvedWarehouseProvider);
-  return repository.watchProductsByCategory(categoryId,
-      warehouseIds: warehouseIds);
+
+  // Get all subcategory IDs for this root category
+  final subcategories = ref.watch(subcategoriesProvider(categoryId));
+
+  if (subcategories.isEmpty) {
+    return repository.watchProductsByCategory(categoryId, warehouseIds: warehouseIds);
+  }
+
+  // If it's a root category, fetch products for Parent + all Children
+  final allCategoryIds = [categoryId, ...subcategories.map((s) => s.docId)];
+  return repository.watchProductsByCategories(allCategoryIds, warehouseIds: warehouseIds);
 });
 
 /// Subcategory filter params
@@ -111,54 +109,78 @@ class SubcategoryParams {
 }
 
 /// Products by subcategory stream provider (real-time)
-final productsBySubcategoryStreamProvider =
-    StreamProvider.family<List<ProductModel>, SubcategoryParams>((ref, params) {
+final productsBySubcategoryStreamProvider = StreamProvider.family<List<ProductModel>, SubcategoryParams>((ref, params) {
   final repository = ref.read(productRepositoryProvider);
   final warehouseIds = ref.watch(resolvedWarehouseProvider);
-  return repository.watchProductsBySubcategory(
-      params.categoryId, params.subcategoryId,
-      warehouseIds: warehouseIds);
+  return repository.watchProductsBySubcategory(params.categoryId, params.subcategoryId, warehouseIds: warehouseIds);
 });
 
 /// Products by brand stream provider (real-time)
-final productsByBrandStreamProvider =
-    StreamProvider.family<List<ProductModel>, String>((ref, brandId) {
+final productsByBrandStreamProvider = StreamProvider.family<List<ProductModel>, String>((ref, brandId) {
   final repository = ref.read(productRepositoryProvider);
   final warehouseIds = ref.watch(resolvedWarehouseProvider);
   return repository.watchProductsByBrand(brandId, warehouseIds: warehouseIds);
 });
 
 /// Single product by ID provider
-final productByIdProvider =
-    FutureProvider.family<ProductModel?, String>((ref, productId) async {
+final productByIdProvider = FutureProvider.family<ProductModel?, String>((ref, productId) async {
   final repository = ref.read(productRepositoryProvider);
   final warehouseIds = ref.watch(resolvedWarehouseProvider);
-  return await repository
-      .getProductById(productId, warehouseIds: warehouseIds)
-      .first;
+  return await repository.getProductById(productId, warehouseIds: warehouseIds).first;
 });
 
 /// Single product stream provider (real-time)
-final productByIdStreamProvider =
-    StreamProvider.family<ProductModel?, String>((ref, productId) {
+final productByIdStreamProvider = StreamProvider.family<ProductModel?, String>((ref, productId) {
   final repository = ref.read(productRepositoryProvider);
   final warehouseIds = ref.watch(resolvedWarehouseProvider);
   return repository.watchProductById(productId, warehouseIds: warehouseIds);
 });
 
 /// Products with offers provider
-final productsWithOffersProvider =
-    FutureProvider<List<ProductModel>>((ref) async {
+final productsWithOffersProvider = FutureProvider<List<ProductModel>>((ref) async {
   final repository = ref.read(productRepositoryProvider);
   final warehouseIds = ref.watch(resolvedWarehouseProvider);
-  return await repository
-      .getProductsWithOffers(warehouseIds: warehouseIds)
-      .first;
+  return await repository.getProductsWithOffers(warehouseIds: warehouseIds).first;
+});
+
+/// Best Deals / High Discount products
+final topDiscountsProvider = StreamProvider<List<ProductModel>>((ref) {
+  final repository = ref.read(productRepositoryProvider);
+  final warehouseIds = ref.watch(resolvedWarehouseProvider);
+
+  // We fetch all active products and filter by discount locally for now
+  // as Firestore doesn't support inequality on calculated fields.
+  return repository.getActiveProducts(warehouseIds: warehouseIds).map((products) {
+    return products.where((p) => (p.discountPercent ?? 0) >= 1).toList()
+      ..sort((a, b) => (b.discountPercent ?? 0).compareTo(a.discountPercent ?? 0));
+  });
+});
+
+/// Stream of all active products
+final allActiveProductsStreamProvider = StreamProvider<List<ProductModel>>((ref) {
+  final repository = ref.read(productRepositoryProvider);
+  final warehouseIds = ref.watch(resolvedWarehouseProvider);
+  return repository.watchProducts(warehouseIds: warehouseIds).map((products) {
+    return products.where((p) => p.isActive).toList();
+  });
+});
+
+/// New Arrivals products
+final newArrivalsProvider = Provider<AsyncValue<List<ProductModel>>>((ref) {
+  return ref.watch(allActiveProductsStreamProvider).whenData((products) {
+    final list = products.toList()
+      ..sort((a, b) {
+        if (a.createdAt == null && b.createdAt == null) return 0;
+        if (a.createdAt == null) return 1;
+        if (b.createdAt == null) return -1;
+        return b.createdAt!.compareTo(a.createdAt!);
+      });
+    return list;
+  });
 });
 
 /// Low stock products provider
-final lowStockProductsProvider =
-    FutureProvider<List<ProductModel>>((ref) async {
+final lowStockProductsProvider = FutureProvider<List<ProductModel>>((ref) async {
   final repository = ref.read(productRepositoryProvider);
   final warehouseIds = ref.watch(resolvedWarehouseProvider);
   return await repository.getLowStockProducts(warehouseIds: warehouseIds).first;
@@ -169,22 +191,21 @@ final productSearchQueryProvider = StateProvider<String>((ref) => '');
 
 /// Searched products provider — client-side filtering for case-insensitive
 /// substring match across name and brand (no Firestore index required).
-final searchedProductsProvider =
-    FutureProvider<List<ProductModel>>((ref) async {
+final searchedProductsProvider = FutureProvider<List<ProductModel>>((ref) async {
   final query = ref.watch(productSearchQueryProvider);
   if (query.isEmpty) return [];
 
   final repository = ref.read(productRepositoryProvider);
   final warehouseIds = ref.watch(resolvedWarehouseProvider);
 
-  final allProducts =
-      await repository.getActiveProducts(warehouseIds: warehouseIds).first;
+  final allProducts = await repository.getActiveProducts(warehouseIds: warehouseIds).first;
 
   final q = query.toLowerCase();
   return allProducts
       .where((p) =>
           p.name.toLowerCase().contains(q) ||
           (p.brandName?.toLowerCase().contains(q) ?? false) ||
+          p.tags.any((t) => t.toLowerCase().contains(q)) ||
           (p.description?.toLowerCase().contains(q) ?? false))
       .toList();
 });
@@ -229,12 +250,7 @@ class ProductFilter {
     );
   }
 
-  bool get hasFilters =>
-      categoryId != null ||
-      minPrice != null ||
-      maxPrice != null ||
-      inStock != null ||
-      hasOffer != null;
+  bool get hasFilters => categoryId != null || minPrice != null || maxPrice != null || inStock != null || hasOffer != null;
 }
 
 /// Product filter provider
@@ -243,8 +259,7 @@ final productFilterProvider = StateProvider<ProductFilter>((ref) {
 });
 
 /// Filtered products provider
-final filteredProductsProvider =
-    FutureProvider<List<ProductModel>>((ref) async {
+final filteredProductsProvider = FutureProvider<List<ProductModel>>((ref) async {
   final filter = ref.watch(productFilterProvider);
   final repository = ref.read(productRepositoryProvider);
   final warehouseIds = ref.watch(resolvedWarehouseProvider);
@@ -304,15 +319,12 @@ class PaginatedProductsState {
 final selectedWarehousesProvider = StateProvider<List<String>>((ref) => []);
 
 final autoReachableWarehouseIdsProvider = Provider<List<String>>((ref) {
-  final inRange =
-      ref.watch(warehousesInRangeProvider).asData?.value ?? const [];
+  final inRange = ref.watch(warehousesInRangeProvider).asData?.value ?? const [];
   return inRange.map((item) => item.warehouse.id).whereType<String>().toList();
 });
 
 final resolvedWarehouseProvider = Provider<List<String>>((ref) {
-  final selected = ref.watch(selectedWarehousesProvider);
-  if (selected.isNotEmpty) return selected;
-  return ref.watch(autoReachableWarehouseIdsProvider);
+  return []; // Always return empty to disable filtering
 });
 
 /// Combined params for the paginated products provider
@@ -335,8 +347,7 @@ class ProductsParams {
 }
 
 /// Paginated products notifier
-final paginatedProductsProvider = StateNotifierProvider.family<
-    PaginatedProductsNotifier, PaginatedProductsState, ProductsParams>(
+final paginatedProductsProvider = StateNotifierProvider.family<PaginatedProductsNotifier, PaginatedProductsState, ProductsParams>(
   (ref, params) => PaginatedProductsNotifier(
     ref.read(productRepositoryProvider),
     deliveryType: params.deliveryType,
@@ -351,8 +362,7 @@ class PaginatedProductsNotifier extends StateNotifier<PaginatedProductsState> {
   final int _pageSize = 20;
   String? _categoryId;
 
-  PaginatedProductsNotifier(this._repository,
-      {this.deliveryType, this.warehouseIds})
+  PaginatedProductsNotifier(this._repository, {this.deliveryType, this.warehouseIds})
       : super(const PaginatedProductsState(isLoading: true));
 
   /// Load initial products
@@ -434,8 +444,7 @@ class ProductNotifier extends StateNotifier<AsyncValue<List<ProductModel>>> {
 
   void _init() {
     final warehouseIds = _getSelectedWarehouses();
-    _subscription =
-        _repository.watchProducts(warehouseIds: warehouseIds).listen(
+    _subscription = _repository.watchProducts(warehouseIds: warehouseIds).listen(
       (products) {
         state = AsyncValue.data(products);
       },
@@ -450,8 +459,7 @@ class ProductNotifier extends StateNotifier<AsyncValue<List<ProductModel>>> {
     state = const AsyncValue.loading();
     try {
       final warehouseIds = _getSelectedWarehouses();
-      final products =
-          await _repository.getProducts(warehouseIds: warehouseIds).first;
+      final products = await _repository.getProducts(warehouseIds: warehouseIds).first;
       state = AsyncValue.data(products);
     } catch (e, st) {
       state = AsyncValue.error(e, st);
@@ -461,33 +469,25 @@ class ProductNotifier extends StateNotifier<AsyncValue<List<ProductModel>>> {
   /// Get active products only
   Future<List<ProductModel>> getActiveProducts() async {
     final warehouseIds = _getSelectedWarehouses();
-    return await _repository
-        .getActiveProducts(warehouseIds: warehouseIds)
-        .first;
+    return await _repository.getActiveProducts(warehouseIds: warehouseIds).first;
   }
 
   /// Get products by category
   Future<List<ProductModel>> getProductsByCategory(String categoryId) async {
     final warehouseIds = _getSelectedWarehouses();
-    return await _repository
-        .getProductsByCategory(categoryId, warehouseIds: warehouseIds)
-        .first;
+    return await _repository.getProductsByCategory(categoryId, warehouseIds: warehouseIds).first;
   }
 
   /// Search products
   Future<List<ProductModel>> searchProducts(String query) async {
     final warehouseIds = _getSelectedWarehouses();
-    return await _repository
-        .searchProducts(query, warehouseIds: warehouseIds)
-        .first;
+    return await _repository.searchProducts(query, warehouseIds: warehouseIds).first;
   }
 
   /// Get product by ID
   Future<ProductModel?> getProductById(String productId) async {
     final warehouseIds = _getSelectedWarehouses();
-    return await _repository
-        .getProductById(productId, warehouseIds: warehouseIds)
-        .first;
+    return await _repository.getProductById(productId, warehouseIds: warehouseIds).first;
   }
 
   /// Update product stock

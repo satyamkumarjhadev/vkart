@@ -1,12 +1,7 @@
-import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:sure_wholesaler/core/constants/app_colors.dart';
 import 'package:geocoding/geocoding.dart' as geocoding;
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:http/http.dart' as http;
-import 'package:sure_wholesaler/core/constants/app_credentials.dart';
 import 'package:sure_wholesaler/widgets/app_loader.dart';
 
 class SelectAddressOnMapScreen extends StatefulWidget {
@@ -27,10 +22,7 @@ class SelectAddressOnMapScreen extends StatefulWidget {
 class _SelectAddressOnMapScreenState extends State<SelectAddressOnMapScreen> {
   GoogleMapController? _mapController;
 
-  // The currently confirmed pin position
   LatLng? _pinnedLatLng;
-
-  // The live camera center (updated while camera moves)
   LatLng? _cameraCenter;
 
   String _selectedAddress = 'Move the map to position the pin';
@@ -41,8 +33,6 @@ class _SelectAddressOnMapScreenState extends State<SelectAddressOnMapScreen> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
   bool _searching = false;
-  List<Map<String, dynamic>> _suggestions = [];
-  Timer? _debounce;
 
   static const LatLng _indiaCenter = LatLng(20.5937, 78.9629);
 
@@ -58,7 +48,6 @@ class _SelectAddressOnMapScreenState extends State<SelectAddressOnMapScreen> {
     super.initState();
     _cameraCenter = _initialTarget;
     _pinnedLatLng = widget.initialLatitude != null ? _initialTarget : null;
-    _searchController.addListener(_onSearchChanged);
     if (widget.initialLatitude == null) {
       _gotoCurrentLocation();
     }
@@ -132,80 +121,25 @@ class _SelectAddressOnMapScreenState extends State<SelectAddressOnMapScreen> {
     }
   }
 
-  // ── Search ─────────────────────────────────────────────────────────────────
+  // ── Search (free — device OS geocoder, no API key) ─────────────────────────
 
-  void _onSearchChanged() {
-    _debounce?.cancel();
-    final query = _searchController.text.trim();
-    if (query.isEmpty) {
-      setState(() => _suggestions = []);
-      return;
-    }
-    _debounce = Timer(const Duration(milliseconds: 400), () {
-      _fetchSuggestions(query);
-    });
-  }
-
-  Future<void> _fetchSuggestions(String query) async {
-    try {
-      final url = Uri.parse(
-        'https://maps.googleapis.com/maps/api/place/autocomplete/json'
-        '?input=${Uri.encodeComponent(query)}'
-        '&key=${AppCredentials.googleMapApiKey}'
-        '&types=geocode|establishment',
-      );
-      final res = await http.get(url);
-      if (!mounted) return;
-      if (res.statusCode == 200) {
-        final data = json.decode(res.body) as Map<String, dynamic>;
-        final predictions = data['predictions'] as List? ?? [];
-        setState(() {
-          _suggestions = predictions
-              .map((p) => {
-                    'description': p['description'] as String,
-                    'place_id': p['place_id'] as String,
-                    'main_text':
-                        (p['structured_formatting']?['main_text'] as String?) ??
-                            (p['description'] as String),
-                    'secondary_text': (p['structured_formatting']
-                            ?['secondary_text'] as String?) ??
-                        '',
-                  })
-              .toList();
-        });
-      }
-    } catch (_) {}
-  }
-
-  Future<void> _selectSuggestion(Map<String, dynamic> s) async {
+  Future<void> _searchAddress(String query) async {
+    query = query.trim();
+    if (query.isEmpty) return;
     _searchFocus.unfocus();
-    setState(() {
-      _suggestions = [];
-      _searching = true;
-      _searchController.text = s['description'] as String;
-    });
+    setState(() => _searching = true);
     try {
-      final url = Uri.parse(
-        'https://maps.googleapis.com/maps/api/place/details/json'
-        '?place_id=${s['place_id']}'
-        '&fields=geometry,formatted_address'
-        '&key=${AppCredentials.googleMapApiKey}',
-      );
-      final res = await http.get(url);
-      if (!mounted) return;
-      if (res.statusCode == 200) {
-        final data = json.decode(res.body) as Map<String, dynamic>;
-        final result = data['result'] as Map<String, dynamic>?;
-        if (result != null) {
-          final loc = result['geometry']['location'];
-          final latLng = LatLng(
-            (loc['lat'] as num).toDouble(),
-            (loc['lng'] as num).toDouble(),
-          );
-          _mapController?.animateCamera(CameraUpdate.newLatLngZoom(latLng, 16));
-        }
-      }
+      final locations = await geocoding.locationFromAddress(query);
+      if (!mounted || locations.isEmpty) return;
+      final loc = locations.first;
+      final latLng = LatLng(loc.latitude, loc.longitude);
+      _mapController?.animateCamera(CameraUpdate.newLatLngZoom(latLng, 16));
     } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Location not found. Try a different address.')),
+      );
     } finally {
       if (mounted) setState(() => _searching = false);
     }
@@ -225,8 +159,6 @@ class _SelectAddressOnMapScreenState extends State<SelectAddressOnMapScreen> {
 
   @override
   void dispose() {
-    _debounce?.cancel();
-    _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     _searchFocus.dispose();
     _mapController?.dispose();
@@ -248,6 +180,7 @@ class _SelectAddressOnMapScreenState extends State<SelectAddressOnMapScreen> {
               controller: _searchController,
               focusNode: _searchFocus,
               textInputAction: TextInputAction.search,
+              onSubmitted: _searchAddress,
               decoration: InputDecoration(
                 hintText: 'Search location...',
                 prefixIcon: const Icon(Icons.search),
@@ -263,10 +196,7 @@ class _SelectAddressOnMapScreenState extends State<SelectAddressOnMapScreen> {
                     : _searchController.text.isNotEmpty
                         ? IconButton(
                             icon: const Icon(Icons.close),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _suggestions = []);
-                            },
+                            onPressed: () => _searchController.clear(),
                           )
                         : null,
                 border:
@@ -294,10 +224,8 @@ class _SelectAddressOnMapScreenState extends State<SelectAddressOnMapScreen> {
                   onMapCreated: (c) => _mapController = c,
                   onCameraMove: _onCameraMove,
                   onCameraIdle: _onCameraIdle,
-                  // tap still moves camera to that point
                   onTap: (latLng) {
                     _searchFocus.unfocus();
-                    setState(() => _suggestions = []);
                     _mapController
                         ?.animateCamera(CameraUpdate.newLatLng(latLng));
                   },
@@ -318,7 +246,6 @@ class _SelectAddressOnMapScreenState extends State<SelectAddressOnMapScreen> {
                           color: scheme.primary,
                         ),
                       ),
-                      // Pin shadow dot
                       AnimatedContainer(
                         duration: const Duration(milliseconds: 150),
                         width: _cameraMoving ? 10 : 6,
@@ -331,52 +258,6 @@ class _SelectAddressOnMapScreenState extends State<SelectAddressOnMapScreen> {
                     ],
                   ),
                 ),
-
-                // Suggestions dropdown
-                if (_suggestions.isNotEmpty)
-                  Positioned(
-                    top: 0,
-                    left: 12,
-                    right: 12,
-                    child: Material(
-                      elevation: 8,
-                      borderRadius: BorderRadius.circular(12),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 280),
-                          child: ListView.separated(
-                            shrinkWrap: true,
-                            padding: EdgeInsets.zero,
-                            itemCount: _suggestions.length,
-                            separatorBuilder: (_, __) =>
-                                const Divider(height: 1, indent: 56),
-                            itemBuilder: (_, i) {
-                              final s = _suggestions[i];
-                              return ListTile(
-                                leading: const Icon(Icons.location_on,
-                                    color: AppColors.locationPin),
-                                title: Text(s['main_text'] as String,
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 14),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis),
-                                subtitle: (s['secondary_text'] as String)
-                                        .isNotEmpty
-                                    ? Text(s['secondary_text'] as String,
-                                        style: const TextStyle(fontSize: 12),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis)
-                                    : null,
-                                onTap: () => _selectSuggestion(s),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
               ],
             ),
           ),

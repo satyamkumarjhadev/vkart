@@ -7,7 +7,6 @@ import 'package:sure_wholesaler/core/data_push/inventory_data_push.dart';
 import 'package:sure_wholesaler/core/data_push/product_data_push.dart';
 import 'package:sure_wholesaler/core/data_push/slider_data_push.dart';
 import 'package:sure_wholesaler/core/data_push/stock_alert_data_push.dart';
-import 'package:sure_wholesaler/core/data_push/wallet_credit_data_push.dart';
 import 'package:sure_wholesaler/core/data_push/warehouse_data_push.dart';
 
 class Pushandcleardata {
@@ -43,8 +42,7 @@ class Pushandcleardata {
       debugPrint('[8/10] Pushing sliders...');
       await SliderDataPush().pushData();
 
-      debugPrint('[9/10] Pushing wallet credit data...');
-      await WalletCreditDataPush().pushData();
+      debugPrint('[9/9] Pushing wallet data...');
 
       debugPrint('=== Full data push completed successfully ===');
     } catch (e, st) {
@@ -84,9 +82,6 @@ class Pushandcleardata {
 
     debugPrint('  Clearing sliders...');
     await SliderDataPush().clearData();
-
-    debugPrint('  Clearing wallet credit config...');
-    await WalletCreditDataPush().clearData();
 
     // debugPrint('  Clearing wallet transactions...');
     // await WalletDataPushService().clearWalletTransactions();

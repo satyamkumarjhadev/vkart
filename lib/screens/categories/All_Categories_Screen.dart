@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sure_wholesaler/core/constants/app_colors.dart';
 import 'package:sure_wholesaler/core/routing/app_routes.dart';
@@ -29,14 +28,6 @@ class AllCategoriesScreen extends StatelessWidget {
         bgColor: AppColors.warningBg,
         iconColor: AppColors.warningDark,
         route: AppRoutes.quickDelivery,
-      ),
-      _QuickAction(
-        icon: Icons.repeat_rounded,
-        label: 'Subscribe',
-        subtitle: 'Recurring orders',
-        bgColor: Colors.white,
-        iconColor: AppColors.brandSeed,
-        route: AppRoutes.subscribe,
       ),
       _QuickAction(
         icon: Icons.schedule_rounded,

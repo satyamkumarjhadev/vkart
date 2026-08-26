@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:geocoding/geocoding.dart' hide Location;
 import 'package:geolocator/geolocator.dart';
 import 'package:location/location.dart' as loc;
+import 'package:sure_wholesaler/utils/location_base_classes/road_distance_service.dart';
 import 'location_permissions.dart';
 import 'location_utils.dart';
 
@@ -46,11 +47,14 @@ class LocationService {
   Stream<Position?> watchCurrentPosition({
     LocationRequestSettings settings = const LocationRequestSettings(),
   }) async* {
-    try {
+    // We use a loop to allow retrying if permission is granted later or services are enabled
+    while (true) {
       final hasPermission = await LocationPermissions.ensurePermission();
       if (!hasPermission) {
         yield null;
-        return;
+        // Wait before retrying to avoid tight loop
+        await Future.delayed(const Duration(seconds: 5));
+        continue;
       }
 
       final lastKnown = await getLastKnownPosition();
@@ -58,10 +62,15 @@ class LocationService {
         yield lastKnown;
       }
 
-      yield* startPositionStream(settings: settings);
-    } catch (e) {
-      print('Error watching position: $e');
-      yield null;
+      try {
+        // yield* will stay active until startPositionStream ends or is cancelled
+        yield* startPositionStream(settings: settings).map((position) => position);
+        // If it ends (e.g. service disabled), the loop will retry
+      } catch (e) {
+        print('Error in position stream: $e');
+        yield null;
+        await Future.delayed(const Duration(seconds: 5));
+      }
     }
   }
 
@@ -158,7 +167,7 @@ class LocationService {
     double endLat,
     double endLng,
   ) async {
-    return await LocationUtils.distanceBetweenCoordinates(
+    return await RoadDistanceService.distanceBetweenCoordinates(
       startLat,
       startLng,
       endLat,

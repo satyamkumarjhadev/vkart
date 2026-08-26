@@ -40,8 +40,7 @@ class WarehouseRepositoryImpl implements WarehouseRepository {
       _ds.createWarehouse(warehouse);
 
   @override
-  Future<void> updateWarehouse(
-          String warehouseId, Map<String, dynamic> data) =>
+  Future<void> updateWarehouse(String warehouseId, Map<String, dynamic> data) =>
       _ds.updateWarehouse(warehouseId, data);
 
   @override

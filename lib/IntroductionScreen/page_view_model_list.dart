@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:introduction_screen/introduction_screen.dart';
 import 'package:sure_wholesaler/core/constants/app_colors.dart';
+import 'package:sure_wholesaler/core/constants/app_constants.dart';
 import 'package:sure_wholesaler/core/constants/asset_constants.dart';
 
 List<PageViewModel> pageViewModelList(BuildContext context) {
@@ -32,10 +33,9 @@ List<PageViewModel> pageViewModelList(BuildContext context) {
 
   return [
     PageViewModel(
-      title: "Fresh Groceries,\nDelivered Daily",
-      body:
-          "Farm-fresh fruits, vegetables, dairy and daily essentials straight to your doorstep.",
-      image: _buildImage(AssetConstants.illuFreshGroceries),
+      title: IntroductionScreenConstants.page1Title,
+      body: IntroductionScreenConstants.page1Body,
+      image: _buildImage(IntroductionScreenConstants.img1),
       decoration: decoration.copyWith(
         titleTextStyle: titleStyle.copyWith(
           color: Theme.of(context).colorScheme.primary,
@@ -43,10 +43,9 @@ List<PageViewModel> pageViewModelList(BuildContext context) {
       ),
     ),
     PageViewModel(
-      title: "Fast & Reliable\nDelivery",
-      body:
-          "Quick delivery from nearby warehouses with live order tracking and instant updates.",
-      image: _buildImage(AssetConstants.illuDelivery),
+      title: IntroductionScreenConstants.page2Title,
+      body: IntroductionScreenConstants.page2Body,
+      image: _buildImage(IntroductionScreenConstants.img2),
       decoration: decoration.copyWith(
         titleTextStyle: titleStyle.copyWith(
           color: Theme.of(context).colorScheme.primary,
@@ -54,10 +53,9 @@ List<PageViewModel> pageViewModelList(BuildContext context) {
       ),
     ),
     PageViewModel(
-      title: "Save More\nEvery Day",
-      body:
-          "Exclusive offers, subscription savings, wallet rewards and unbeatable grocery deals.",
-      image: _buildImage(AssetConstants.illuSavings),
+      title: IntroductionScreenConstants.page3Title,
+      body: IntroductionScreenConstants.page3Body,
+      image: _buildImage(IntroductionScreenConstants.img3),
       decoration: decoration.copyWith(
         titleTextStyle: titleStyle.copyWith(
           color: Theme.of(context).colorScheme.primary,

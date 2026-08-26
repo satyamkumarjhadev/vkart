@@ -35,8 +35,7 @@ class InventoryRepositoryImpl implements InventoryRepository {
       _ds.getInventoryById(inventoryId);
 
   @override
-  Future<List<Inventory>> getInventoriesByVariantIds(
-          List<String> variantIds) =>
+  Future<List<Inventory>> getInventoriesByVariantIds(List<String> variantIds) =>
       _ds.getInventoriesByVariantIds(variantIds);
 
   @override
@@ -44,8 +43,7 @@ class InventoryRepositoryImpl implements InventoryRepository {
       _ds.createInventory(inventory);
 
   @override
-  Future<void> updateInventory(
-          String inventoryId, Map<String, dynamic> data) =>
+  Future<void> updateInventory(String inventoryId, Map<String, dynamic> data) =>
       _ds.updateInventory(inventoryId, data);
 
   @override

@@ -1,116 +1,31 @@
+import 'dart:convert';
 import 'dart:math';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:http/http.dart' as http;
+import 'package:sure_wholesaler/utils/location_base_classes/road_distance_service.dart';
 
 /// Utility class for location-related calculations and operations
 class LocationUtils {
   static const double earthRadius = 6371000; // Earth radius in meters
 
-  /// Calculate straight-line distance between coordinates in meters.
-  static Future<double?> distanceBetweenCoordinates(
-      double lat1, double lng1, double lat2, double lng2) async {
-    // Sanitize coordinates: some data sources may store coordinates as
-    // microdegrees (e.g. multiplied by 1e6). Detect and scale them down.
-    double aLat = lat1;
-    double aLng = lng1;
-    double bLat = lat2;
-    double bLng = lng2;
-
-    bool scaled = false;
-    bool invalid = false;
-
-    void _tryScale() {
-      // If any coordinate is outside valid ranges, and very large, assume
-      // it's in microdegrees and scale by 1e6.
-      if ((aLat.abs() > 90 ||
-          aLng.abs() > 180 ||
-          bLat.abs() > 90 ||
-          bLng.abs() > 180)) {
-        if (aLat.abs() > 1000 ||
-            aLng.abs() > 1000 ||
-            bLat.abs() > 1000 ||
-            bLng.abs() > 1000) {
-          aLat = aLat / 1e6;
-          aLng = aLng / 1e6;
-          bLat = bLat / 1e6;
-          bLng = bLng / 1e6;
-          scaled = true;
-        } else {
-          invalid = true;
-        }
-      }
-    }
-
-    _tryScale();
-
-    if (invalid ||
-        !areValidCoordinates(aLat, aLng) ||
-        !areValidCoordinates(bLat, bLng)) {
-      // Coordinates are invalid even after attempting to scale — return null
-      // so callers can handle missing/invalid distances gracefully.
-      if (scaled) {
-        // if scaled but still invalid, log for debugging
-        // ignore: avoid_print
-        print(
-            'LocationUtils.distanceBetweenCoordinates: coordinates invalid after scaling.\n'
-            'input1=($lat1,$lng1) input2=($lat2,$lng2) scaled=($aLat,$aLng)-($bLat,$bLng)');
-      } else {
-        // ignore: avoid_print
-        print('LocationUtils.distanceBetweenCoordinates: invalid coordinates.\n'
-            'input1=($lat1,$lng1) input2=($lat2,$lng2)');
-      }
-      return Future.value(null);
-    }
-
-    if (scaled) {
-      // ignore: avoid_print
-      print(
-          'LocationUtils.distanceBetweenCoordinates: scaled microdegree coords to degrees.');
-    }
-
-    return Future.value(_haversineDistanceMeters(aLat, aLng, bLat, bLng));
-  }
-
-  static double _haversineDistanceMeters(
-      double lat1, double lng1, double lat2, double lng2) {
-    final latRad1 = lat1 * (pi / 180);
-    final latRad2 = lat2 * (pi / 180);
-    final deltaLat = (lat2 - lat1) * (pi / 180);
-    final deltaLng = (lng2 - lng1) * (pi / 180);
-
-    final a = sin(deltaLat / 2) * sin(deltaLat / 2) +
-        cos(latRad1) * cos(latRad2) * sin(deltaLng / 2) * sin(deltaLng / 2);
-    final c = 2 * atan2(sqrt(a), sqrt(1 - a));
-
-    return earthRadius * c;
-  }
-
-  /// Calculate distance between two positions in meters (straight-line).
+  /// Calculate distance between two positions in meters using Haversine formula (FREE)
   static Future<double?> distanceBetweenPositions(
       Position pos1, Position pos2) async {
-    return await distanceBetweenCoordinates(
-      pos1.latitude,
-      pos1.longitude,
-      pos2.latitude,
-      pos2.longitude,
-    );
+    return Geolocator.distanceBetween(
+            pos1.latitude, pos1.longitude, pos2.latitude, pos2.longitude);
   }
 
-  /// Calculate distance in kilometers (async, straight-line).
+  /// Calculate distance in kilometers using Haversine formula (100% FREE, No API Bill)
   static Future<double?> distanceInKm(
       double lat1, double lng1, double lat2, double lng2) async {
-    final meters = await distanceBetweenCoordinates(lat1, lng1, lat2, lng2);
-    return meters != null ? meters / 1000 : null;
+    return Geolocator.distanceBetween(lat1, lng1, lat2, lng2) / 1000;
   }
 
-  /// Calculate distance between two LatLng points in meters
+  /// Calculate distance between two LatLng points in meters (FREE)
   static Future<double?> distanceBetweenLatLng(LatLng start, LatLng end) async {
-    return await distanceBetweenCoordinates(
-      start.latitude,
-      start.longitude,
-      end.latitude,
-      end.longitude,
-    );
+    return Geolocator.distanceBetween(
+            start.latitude, start.longitude, end.latitude, end.longitude);
   }
 
   /// Calculate bearing between two points in degrees
@@ -137,7 +52,7 @@ class LocationUtils {
     double pointLng,
     double radiusMeters,
   ) async {
-    final distance = await distanceBetweenCoordinates(
+    final distance = await RoadDistanceService.distanceBetweenCoordinates(
         centerLat, centerLng, pointLat, pointLng);
     if (distance == null) return false;
     return distance <= radiusMeters;
@@ -286,7 +201,7 @@ class LocationUtils {
     final pointsWithDistance = <MapEntry<LatLng, double>>[];
 
     for (final point in points) {
-      final distance = await distanceBetweenCoordinates(
+      final distance = await RoadDistanceService.distanceBetweenCoordinates(
         reference.latitude,
         reference.longitude,
         point.latitude,
@@ -325,7 +240,7 @@ class LocationUtils {
 
     double totalDistance = 0;
     for (int i = 0; i < route.length - 1; i++) {
-      final segment = await distanceBetweenCoordinates(
+      final segment = await RoadDistanceService.distanceBetweenCoordinates(
         route[i].latitude,
         route[i].longitude,
         route[i + 1].latitude,
@@ -346,7 +261,7 @@ class LocationUtils {
     for (int i = 1; i < route.length; i++) {
       final last = simplified.last;
       final current = route[i];
-      final distance = await distanceBetweenCoordinates(
+      final distance = await RoadDistanceService.distanceBetweenCoordinates(
         last.latitude,
         last.longitude,
         current.latitude,

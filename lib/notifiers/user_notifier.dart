@@ -20,19 +20,22 @@ final currentUserIdProvider = Provider<String?>((ref) {
 });
 
 /// Main user state provider
-final userProvider = StateNotifierProvider<UserNotifier, AsyncValue<UserModel?>>((ref) {
+final userProvider =
+    StateNotifierProvider<UserNotifier, AsyncValue<UserModel?>>((ref) {
   final userId = ref.watch(currentUserIdProvider);
   return UserNotifier(ref.read(userRepositoryProvider), userId);
 });
 
 /// Watch user by ID (for viewing other users' profiles)
-final userByIdProvider = StreamProvider.family<UserModel?, String>((ref, userId) {
+final userByIdProvider =
+    StreamProvider.family<UserModel?, String>((ref, userId) {
   final repository = ref.read(userRepositoryProvider);
   return repository.watchUserById(userId);
 });
 
 /// Get user by ID (one-time fetch)
-final fetchUserByIdProvider = FutureProvider.family<UserModel?, String>((ref, userId) async {
+final fetchUserByIdProvider =
+    FutureProvider.family<UserModel?, String>((ref, userId) async {
   final repository = ref.read(userRepositoryProvider);
   return repository.getUserById(userId);
 });
@@ -57,7 +60,8 @@ class UserNotifier extends StateNotifier<AsyncValue<UserModel?>> {
   final String? _userId;
   StreamSubscription<UserModel?>? _subscription;
 
-  UserNotifier(this._repository, this._userId) : super(const AsyncValue.loading()) {
+  UserNotifier(this._repository, this._userId)
+      : super(const AsyncValue.loading()) {
     _init();
   }
 
@@ -96,35 +100,19 @@ class UserNotifier extends StateNotifier<AsyncValue<UserModel?>> {
     required String userName,
     required String mobileNo,
     required String email,
+    String? userImgUrl,
   }) async {
     if (_userId == null) return false;
 
-    // ⚡ Optimistic Update: Update local state immediately for instant UI response
-    final previousState = state;
-    final currentUser = state.value;
-    if (currentUser != null) {
-      state = AsyncValue.data(currentUser.copyWith(
-        userName: userName,
-        mobileNo: mobileNo,
-        email: email,
-        updatedAt: DateTime.now(),
-      ));
-    }
-
     try {
-      final success = await _repository.updateUser(
+      return await _repository.updateUser(
         _userId!,
         userName: userName,
+        userImg: userImgUrl,
         mobileNo: mobileNo,
         email: email,
       );
-
-      if (!success) {
-        state = previousState; // Rollback if failed
-      }
-      return success;
     } catch (e) {
-      state = previousState; // Rollback if error
       return false;
     }
   }
@@ -139,12 +127,7 @@ class UserNotifier extends StateNotifier<AsyncValue<UserModel?>> {
 
   Future<String?> uploadProfilePicture(File imageFile) async {
     if (_userId == null) return null;
-
-    try {
-      return await _repository.uploadProfilePicture(_userId!, imageFile);
-    } catch (e) {
-      return null;
-    }
+    return await _repository.uploadProfilePicture(_userId!, imageFile);
   }
 
   Future<UserModel?> getUserById(String userId) async {

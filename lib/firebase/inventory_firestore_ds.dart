@@ -16,7 +16,14 @@ abstract class InventoryFirestoreDs {
 }
 
 class InventoryFirestoreDsImpl implements InventoryFirestoreDs {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
+  final FirebaseFirestore _firestore;
+
+  InventoryFirestoreDsImpl({FirebaseFirestore? firestore})
+      : _firestore = firestore ??
+            FirebaseFirestore.instanceFor(
+              app: Firebase.app(),
+              databaseId: 'vkart-store',
+            );
 
   CollectionReference get _col =>
       _firestore.collection(Collections.inventories);

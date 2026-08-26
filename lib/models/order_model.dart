@@ -4,11 +4,9 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:sure_wholesaler/models/delivery_model.dart';
 import 'package:sure_wholesaler/models/product_model.dart';
 
 import 'package:sure_wholesaler/core/constants/app_status.dart';
-import 'package:sure_wholesaler/features/wallet/models/wallet_transection_model.dart';
 import 'package:sure_wholesaler/models/UserModel.dart';
 import 'package:sure_wholesaler/models/address_model.dart';
 import 'package:sure_wholesaler/models/pack_variant_model.dart';
@@ -18,14 +16,20 @@ import 'package:sure_wholesaler/screens/cart/repeat_schdule_model.dart';
 /// Holds per-product order info: which pack variant, how many packs, and price snapshot
 class OrderProductDetail {
   final String packVariantId;
+  final String name;
+  final String unit;
+  final String? imageUrl; // Added for images in orders
   final int packSize;
   final double pricePerPack;
-  final double? mrpPerPack; // null on old orders that predate this field
-  final int quantity; // number of packs ordered
+  final double? mrpPerPack;
+  final int quantity;
   final double finalAmount;
 
   OrderProductDetail({
     required this.packVariantId,
+    this.name = '',
+    this.unit = '',
+    this.imageUrl,
     required this.packSize,
     required this.pricePerPack,
     this.mrpPerPack,
@@ -38,20 +42,24 @@ class OrderProductDetail {
   double get mrpLineTotal => (mrpPerPack ?? pricePerPack) * quantity;
 
   Map<String, dynamic> toMap() => {
-        'packVariantId': packVariantId,
-        'packSize': packSize,
-        'finalAmount': finalAmount,
-        'pricePerPack': pricePerPack,
-        if (mrpPerPack != null) 'mrpPerPack': mrpPerPack,
+        'productId': packVariantId,
+        'name': name,
+        'unit': unit,
+        if (imageUrl != null) 'imageUrl': imageUrl,
         'quantity': quantity,
+        'unitPrice': pricePerPack,
+        'lineTotal': finalAmount,
       };
 
   factory OrderProductDetail.fromMap(Map<String, dynamic> map) {
     return OrderProductDetail(
-      packVariantId: map['packVariantId'] ?? '',
+      packVariantId: map['productId'] ?? map['packVariantId'] ?? '',
+      name: map['name'] ?? '',
+      unit: map['unit'] ?? '',
+      imageUrl: map['imageUrl'] as String?,
       packSize: (map['packSize'] as num?)?.toInt() ?? 1,
-      finalAmount: (map['finalAmount'] as num?)?.toDouble() ?? 0.0,
-      pricePerPack: (map['pricePerPack'] as num?)?.toDouble() ?? 0.0,
+      finalAmount: (map['lineTotal'] as num? ?? map['finalAmount'] as num? ?? 0.0).toDouble(),
+      pricePerPack: (map['unitPrice'] as num? ?? map['pricePerPack'] as num? ?? 0.0).toDouble(),
       mrpPerPack: (map['mrpPerPack'] as num?)?.toDouble(),
       quantity: (map['quantity'] as num?)?.toInt() ?? 1,
     );
@@ -66,14 +74,13 @@ class OrderModel {
   final UserModel user;
 
   // Address
-  final UserAddressModel deliveryAddress;
+  final dynamic deliveryAddress; // Can be String or UserAddressModel
 
   // Order info
   final DeliveryType deliveryType;
   final String orderNumber;
   final List<ProductModel> products;
-  final Map<String, OrderProductDetail>
-      productDetails; // productId -> order detail
+  final Map<String, OrderProductDetail> productDetails; // productId -> order detail
 
   // Coupon
   final String? appliedCouponCode;
@@ -83,6 +90,9 @@ class OrderModel {
   final double discount;
   final double deliveryCharge;
   final double total;
+  final double platformFee;
+  final double parkingFee;
+  final double extraOrderCharge;
 
   // Status & payment
   final String status;
@@ -110,8 +120,6 @@ class OrderModel {
 // to repeat cycle this will be daily , weekly , mid-weekly, monthly
   final RepeatSchedule? repeatSchedule;
 
-  final WalletTransactionModel? walletTransaction;
-
   OrderModel({
     this.repeatSchedule,
     required this.warehouseId,
@@ -120,7 +128,6 @@ class OrderModel {
     required this.taxConfig,
     required this.deliveryType,
     this.id,
-    this.walletTransaction,
     required this.userId,
     this.deliveryAgentId,
     this.subscriptionId,
@@ -134,6 +141,9 @@ class OrderModel {
     this.discount = 0,
     this.deliveryCharge = 0,
     required this.total,
+    this.platformFee = 5.0,
+    this.parkingFee = 5.0,
+    this.extraOrderCharge = 0.0,
     this.status = OrderStatus.pending,
     this.paymentMethod,
     this.paymentStatus,
@@ -145,195 +155,104 @@ class OrderModel {
 
   Map<String, dynamic> toMap() {
     return {
-      if (id != null) 'id': id,
-      'warehouseId': warehouseId,
-      'userId': userId,
-      if (repeatSchedule != null)
-        'repeatSchedule': {
-          'frequency': repeatSchedule!.frequency.name,
-          'weekday': repeatSchedule!.weekday?.name,
-          'weekdays': repeatSchedule!.weekdays?.map((e) => e.name).toList(),
-          'dayOfMonth': repeatSchedule!.dayOfMonth,
-          'timeSlot': {
-            'hour': repeatSchedule!.timeSlot.hour,
-            'minute': repeatSchedule!.timeSlot.minute,
-          },
-        },
-      'user': user.toMap(),
-      'walletTransaction': walletTransaction?.toMap(),
-      'deliveryAgentId': deliveryAgentId,
-      if (subscriptionId != null) 'subscriptionId': subscriptionId,
-      'deliveryAddress': deliveryAddress.toMap(),
-      'orderNumber': orderNumber,
-      'products': products.map((e) {
-        final map = e.toFirestore();
-        if (e.id != null) map['id'] = e.id;
-        return map;
-      }).toList(),
-      'productDetails':
-          productDetails.map((key, value) => MapEntry(key, value.toMap())),
-      if (appliedCouponCode != null) 'appliedCouponCode': appliedCouponCode,
-      'subtotal': subtotal,
-      'discount': discount,
-      'deliveryCharge': deliveryCharge,
-      'total': total,
+      'id': id,
+      'storeId': warehouseId,
+      'customerId': userId,
       'status': status,
       'paymentMethod': paymentMethod,
-      'deliveryType': deliveryType.name,
       'paymentStatus': paymentStatus,
-      'notes': notes,
+      'amountPaid': 0, // Default for new project
+      'subtotal': subtotal,
+      'total': total,
+      'deliveryCharge': deliveryCharge,
+      'discount': discount,
+      'platformFee': platformFee,
+      'parkingFee': parkingFee,
+      'extraOrderCharge': extraOrderCharge,
+      'deliveryAddress': deliveryAddress is UserAddressModel ? deliveryAddress.toMap() : deliveryAddress,
+      'items': productDetails.values.map((e) => e.toMap()).toList(),
+      'createdAt': createdAt.toIso8601String(),
+      'updatedAt': updatedAt.toIso8601String(),
+      'deliveryType': deliveryType.name,
       'deliveryConfig': deliveryConfig.toMap(),
       'deliveryBoyConfig': deliveryBoyConfig.toMap(),
       'taxConfig': taxConfig.toMap(),
-      'createdAt': Timestamp.fromDate(createdAt),
-      'updatedAt': Timestamp.fromDate(updatedAt),
+      if (deliveryAgentId != null) 'assignedDeliveryPersonId': deliveryAgentId,
     };
   }
 
   factory OrderModel.fromMap(Map<String, dynamic> map, String docId) {
-    final repeatScheduleMap = map['repeatSchedule'] as Map<String, dynamic>?;
-    final RepeatSchedule? repeatSchedule = repeatScheduleMap == null
-        ? null
-        : RepeatSchedule(
-            frequency: OrderFrequency.values.firstWhere(
-              (e) => e.name == repeatScheduleMap['frequency'],
-              orElse: () => OrderFrequency.daily,
-            ),
-            weekday: repeatScheduleMap['weekday'] != null
-                ? WeekDay.values.firstWhere(
-                    (e) => e.name == repeatScheduleMap['weekday'],
-                    orElse: () => WeekDay.monday,
-                  )
-                : null,
-            weekdays: repeatScheduleMap['weekdays'] != null
-                ? List<WeekDay>.from(
-                    (repeatScheduleMap['weekdays'] as List).map(
-                      (e) => WeekDay.values.firstWhere((w) => w.name == e),
-                    ),
-                  )
-                : null,
-            dayOfMonth: (repeatScheduleMap['dayOfMonth'] as num?)?.toInt(),
-            timeSlot: TimeOfDay(
-              hour: (repeatScheduleMap['timeSlot']?['hour'] as num?)?.toInt() ??
-                  0,
-              minute:
-                  (repeatScheduleMap['timeSlot']?['minute'] as num?)?.toInt() ??
-                      0,
-            ),
-          );
-
-    final deliveryType = map['deliveryType'] != null
-        ? DeliveryType.values.firstWhere(
-            (e) => e.name == map['deliveryType'],
-            orElse: () => DeliveryType.quick,
-          )
-        : DeliveryType.quick;
-
-    // Parse timestamps safely (can be null when using serverTimestamp)
+    // Parse timestamps safely (Naye project mein String format hai)
     DateTime createdAt = DateTime.now();
-
     DateTime updatedAt = DateTime.now();
 
     if (map['createdAt'] != null) {
-      if (map['createdAt'] is Timestamp) {
+      if (map['createdAt'] is String) {
+        createdAt = DateTime.tryParse(map['createdAt']) ?? DateTime.now();
+      } else if (map['createdAt'] is Timestamp) {
         createdAt = (map['createdAt'] as Timestamp).toDate();
       }
     }
     if (map['updatedAt'] != null) {
-      if (map['updatedAt'] is Timestamp) {
+      if (map['updatedAt'] is String) {
+        updatedAt = DateTime.tryParse(map['updatedAt']) ?? DateTime.now();
+      } else if (map['updatedAt'] is Timestamp) {
         updatedAt = (map['updatedAt'] as Timestamp).toDate();
       }
     }
 
-    // Parse products safely
-    List<ProductModel> products = [];
-    if (map['products'] != null && map['products'] is List) {
-      products = (map['products'] as List<dynamic>).map((e) {
-        final pMap = Map<String, dynamic>.from(e as Map);
-        return ProductModel.fromMap(pMap, pMap['id']?.toString() ?? '');
-      }).toList();
-    }
-
-    // Parse productDetails (new pack variant format)
+    // Parse items into productDetails
     Map<String, OrderProductDetail> productDetails = {};
-    if (map['productDetails'] != null && map['productDetails'] is Map) {
-      productDetails = (map['productDetails'] as Map).map(
-        (key, value) => MapEntry(
-          key.toString(),
-          OrderProductDetail.fromMap(Map<String, dynamic>.from(value as Map)),
-        ),
-      );
+    if (map['items'] != null && map['items'] is List) {
+      for (var item in map['items']) {
+        final iMap = Map<String, dynamic>.from(item as Map);
+        final productId = iMap['productId']?.toString() ?? '';
+        productDetails[productId] = OrderProductDetail.fromMap(iMap);
+      }
     }
 
-    WalletTransactionModel? walletTransaction;
-    if (map['walletTransaction'] != null) {
-      walletTransaction = WalletTransactionModel.fromFirestore(
-        '', // ID is usually not stored inside the nested map
-        Map<String, dynamic>.from(map['walletTransaction'] as Map),
-      );
+    // Address handling
+    dynamic address = map['deliveryAddress'];
+    if (address is Map) {
+      address = UserAddressModel.fromMap(Map<String, dynamic>.from(address));
     }
 
     return OrderModel(
-      id: docId,
-      userId: map['userId'] ?? '',
-      deliveryType: deliveryType,
-      warehouseId: map['warehouseId'] ?? '',
-      repeatSchedule: repeatSchedule,
-      deliveryAgentId: map["deliveryAgentId"],
-      subscriptionId: map['subscriptionId'] as String?,
-      user: map['user'] != null
-          ? UserModel.fromMap(
-              Map<String, dynamic>.from(map['user'] as Map),
-              (map['user'] as Map)['userId']?.toString() ?? docId,
+      id: docId ?? map['id'],
+      userId: map['customerId'] ?? map['userId'] ?? '',
+      warehouseId: map['storeId'] ?? map['warehouseId'] ?? '',
+      deliveryType: map['deliveryType'] != null
+          ? DeliveryType.values.firstWhere(
+              (e) => e.name == map['deliveryType'],
+              orElse: () => DeliveryType.quick,
             )
-          : UserModel.empty(),
-      deliveryAddress: map['deliveryAddress'] != null
-          ? UserAddressModel.fromMap(
-              Map<String, dynamic>.from(map['deliveryAddress'] as Map))
-          : UserAddressModel.empty(),
-      orderNumber: map['orderNumber'] ?? '',
-      products: products,
+          : DeliveryType.quick,
+      user: map['user'] != null ? UserModel.fromMap(Map<String, dynamic>.from(map['user']), '') : UserModel.empty(),
+      deliveryAddress: address ?? UserAddressModel.empty(),
+      orderNumber: map['id']?.toString() ?? docId,
+      products: [], // Loaded separately if needed
       productDetails: productDetails,
-      appliedCouponCode: map['appliedCouponCode'] as String?,
       subtotal: (map['subtotal'] as num? ?? 0).toDouble(),
-      walletTransaction: walletTransaction ??
-          WalletTransactionModel(
-              id: '',
-              uid: map['userId'] ?? '',
-              type: TransactionType.debit,
-              source: TransactionSource.purchase,
-              amount: (map['total'] as num? ?? 0).toInt(),
-              totalAfter: 0,
-              reservedAfter: 0,
-              createdAt: createdAt,
-              description: "",
-              orderId: "",
-              referenceId: "",
-              paymentId: ""),
-      discount: (map['discount'] as num? ?? 0).toDouble(),
-      deliveryCharge: (map['deliveryCharge'] as num? ?? 0).toDouble(),
       total: (map['total'] as num? ?? 0).toDouble(),
-      status: map['status'] ?? OrderStatus.pending,
+      deliveryCharge: (map['deliveryCharge'] as num? ?? 0.0).toDouble(),
+      discount: (map['discount'] as num? ?? 0.0).toDouble(),
+      platformFee: (map['platformFee'] as num? ?? 5.0).toDouble(),
+      parkingFee: (map['parkingFee'] as num? ?? 5.0).toDouble(),
+      extraOrderCharge: (map['extraOrderCharge'] as num? ?? 0.0).toDouble(),
+      status: map['status'] ?? 'pending',
       paymentMethod: map['paymentMethod'],
       paymentStatus: map['paymentStatus'],
-      notes: map['notes'],
       createdAt: createdAt,
       updatedAt: updatedAt,
-      deliveryConfig: DeliveryChargeProfile.fromMap(
-        map['deliveryConfig'] != null
-            ? Map<String, dynamic>.from(map['deliveryConfig'] as Map)
-            : {},
-      ),
-      deliveryBoyConfig: DeliveryBoyChargeProfile.fromMap(
-        map['deliveryBoyConfig'] != null
-            ? Map<String, dynamic>.from(map['deliveryBoyConfig'] as Map)
-            : {},
-      ),
-      taxConfig: WarehouseTaxConfig.fromMap(
-        map['taxConfig'] != null
-            ? Map<String, dynamic>.from(map['taxConfig'] as Map)
-            : {},
-      ),
+      deliveryConfig: map['deliveryConfig'] != null
+          ? DeliveryChargeProfile.fromMap(Map<String, dynamic>.from(map['deliveryConfig']))
+          : const DeliveryChargeProfile(),
+      deliveryBoyConfig: map['deliveryBoyConfig'] != null
+          ? DeliveryBoyChargeProfile.fromMap(Map<String, dynamic>.from(map['deliveryBoyConfig']))
+          : const DeliveryBoyChargeProfile(),
+      taxConfig: map['taxConfig'] != null
+          ? WarehouseTaxConfig.fromMap(Map<String, dynamic>.from(map['taxConfig']))
+          : const WarehouseTaxConfig(),
     );
   }
 
@@ -354,9 +273,11 @@ class OrderModel {
     double? subtotal,
     String? deliveryAgentId,
     double? discount,
-    WalletTransactionModel? walletTransaction,
     double? deliveryCharge,
     double? total,
+    double? platformFee,
+    double? parkingFee,
+    double? extraOrderCharge,
     String? status,
     String? paymentMethod,
     DeliveryType? deliveryType,
@@ -371,7 +292,6 @@ class OrderModel {
       userId: userId ?? this.userId,
       deliveryAgentId: deliveryAgentId ?? this.deliveryAgentId,
       user: user ?? this.user,
-      walletTransaction: walletTransaction ?? this.walletTransaction,
       deliveryAddress: deliveryAddress ?? this.deliveryAddress,
       repeatSchedule: repeatSchedule ?? this.repeatSchedule,
       deliveryConfig: deliveryConfig ?? this.deliveryConfig,
@@ -380,13 +300,14 @@ class OrderModel {
       orderNumber: orderNumber ?? this.orderNumber,
       products: products ?? this.products,
       productDetails: productDetails ?? this.productDetails,
-      appliedCouponCode: appliedCouponCode == _sentinel
-          ? this.appliedCouponCode
-          : appliedCouponCode as String?,
+      appliedCouponCode: appliedCouponCode == _sentinel ? this.appliedCouponCode : appliedCouponCode as String?,
       subtotal: subtotal ?? this.subtotal,
       discount: discount ?? this.discount,
       deliveryCharge: deliveryCharge ?? this.deliveryCharge,
       total: total ?? this.total,
+      platformFee: platformFee ?? this.platformFee,
+      parkingFee: parkingFee ?? this.parkingFee,
+      extraOrderCharge: extraOrderCharge ?? this.extraOrderCharge,
       deliveryType: deliveryType ?? this.deliveryType,
       status: status ?? this.status,
       paymentMethod: paymentMethod ?? this.paymentMethod,
@@ -399,21 +320,20 @@ class OrderModel {
 
   static const Object _sentinel = Object();
 
-  bool get isSubscriptionOrder =>
-      subscriptionId != null && subscriptionId!.isNotEmpty;
+  bool get isSubscriptionOrder => subscriptionId != null && subscriptionId!.isNotEmpty;
 
   bool get isPending => status == OrderStatus.pending;
   bool get isConfirmed => status == OrderStatus.confirmed;
-  bool get isProcessing => status == OrderStatus.processing;
+  bool get isProcessing => status == OrderStatus.packed;
 
-  bool get isShipped => status == OrderStatus.shipped;
+  bool get isShipped => status == OrderStatus.outForDelivery;
   bool get isOutForDelivery => status == OrderStatus.outForDelivery;
   bool get isDelivered => status == OrderStatus.delivered;
   bool get isCancelled => status == OrderStatus.cancelled;
 
   @override
   String toString() {
-    return '''OrderModel(id: $id, userId: $userId, warehouseId: $warehouseId,    user: $user, deliveryAddress: $deliveryAddress, orderNumber: $orderNumber, products: $products, subtotal: $subtotal, discount: $discount, deliveryCharge: $deliveryCharge, total: $total, status: $status, deliveryAgentId: $deliveryAgentId, paymentMethod: $paymentMethod, paymentStatus: $paymentStatus, notes: $notes,walletTransaction: $walletTransaction,createdAt: $createdAt, updatedAt: $updatedAt, deliveryConfig: $deliveryConfig, deliveryBoyConfig: $deliveryBoyConfig, taxConfig: $taxConfig,  repeatSchedule: $repeatSchedule, deliveryType: $deliveryType
+    return '''OrderModel(id: $id, userId: $userId, warehouseId: $warehouseId,    user: $user, deliveryAddress: $deliveryAddress, orderNumber: $orderNumber, products: $products, subtotal: $subtotal, discount: $discount, deliveryCharge: $deliveryCharge, total: $total, status: $status, deliveryAgentId: $deliveryAgentId, paymentMethod: $paymentMethod, paymentStatus: $paymentStatus, notes: $notes,createdAt: $createdAt, updatedAt: $updatedAt, deliveryConfig: $deliveryConfig, deliveryBoyConfig: $deliveryBoyConfig, taxConfig: $taxConfig,  repeatSchedule: $repeatSchedule, deliveryType: $deliveryType
     )''';
   }
 }

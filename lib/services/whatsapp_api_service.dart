@@ -3,14 +3,15 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:http_parser/http_parser.dart';  
+import 'package:http_parser/http_parser.dart';
 import 'package:sure_wholesaler/core/constants/app_credentials.dart';
 
 class WhatsappApiService {
-  static String get _accessToken => AppCredentials.whatsappAccessToken;
-  static String get _phoneNumberId => AppCredentials.whatsappPhoneNumberId;
-  static String get _graphVersion => AppCredentials.whatsappGraphVersion;
-         
+  static String get _accessToken => AppCredentials.defaults.whatsappAccessToken;
+  static String get _phoneNumberId =>
+      AppCredentials.defaults.whatsappPhoneNumberId;
+  static String get _graphVersion =>
+      AppCredentials.defaults.whatsappGraphVersion;
 
   static bool get isConfigured =>
       _accessToken.isNotEmpty && _phoneNumberId.isNotEmpty;

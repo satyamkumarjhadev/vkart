@@ -1,23 +1,23 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sure_wholesaler/core/constants/app_constants.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sure_wholesaler/core/constants/asset_constants.dart';
 import 'package:sure_wholesaler/core/routing/app_router.dart';
 import 'package:sure_wholesaler/core/routing/app_routes.dart';
-import 'package:sure_wholesaler/utils/location_base_classes/location_permissions.dart';
+import 'package:sure_wholesaler/utils/locationProviders.dart';
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
+class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerProviderStateMixin {
   late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
   late Animation<double> _opacityAnimation;
+  late Animation<double> _scaleAnimation;
 
   @override
   void initState() {
@@ -28,108 +28,32 @@ class _SplashScreenState extends State<SplashScreen>
       duration: const Duration(milliseconds: 1500),
     );
 
-    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
-    );
-
     _opacityAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeIn),
     );
 
+    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
+    );
+
     _controller.forward();
-    _handleStartup();
-  }
 
-  Future<void> _handleStartup() async {
-    // 1. Initial animation delay
-    await Future.delayed(const Duration(seconds: 2));
-    if (!mounted) return;
-
-    // 2. Handle Location Permissions robustly
-    await _checkLocation();
-    
-    // 3. Navigate to next screen
-    await _navigateToNext();
-  }
-
-  Future<void> _checkLocation() async {
-    final status = await LocationPermissions.checkPermission();
-    
-    if (status == LocationPermissionResult.granted) {
-      return;
-    }
-
-    if (!mounted) return;
-
-    // Show a user-friendly dialog explaining why we need location
-    final bool? proceed = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
-          children: [
-            Icon(Icons.location_on_rounded, color: AppColors.brandSeed),
-            SizedBox(width: 10),
-            Text("Enable Location"),
-          ],
-        ),
-        content: const Text(
-          "We need your location to find the nearest stores and show available products in your area.",
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text("NOT NOW"),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text("ENABLE"),
-          ),
-        ],
-      ),
-    );
-
-    if (proceed == true) {
-      final newStatus = await LocationPermissions.requestPermission();
-      if (newStatus == LocationPermissionResult.deniedForever) {
-        if (!mounted) return;
-        await _showSettingsDialog();
-      }
-    }
-  }
-
-  Future<void> _showSettingsDialog() async {
-    return showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Location Access Required"),
-        content: const Text(
-          "Location permission is permanently denied. Please enable it in app settings to enjoy our services.",
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("CANCEL"),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              LocationPermissions.openAppSettings();
-            },
-            child: const Text("OPEN SETTINGS"),
-          ),
-        ],
-      ),
-    );
+    _navigateToNext();
   }
 
   Future<void> _navigateToNext() async {
+    // Wait for Firebase Auth, location initialization AND minimum splash duration
+    final results = await Future.wait([
+      FirebaseAuth.instance.authStateChanges().first,
+      ref.read(locationInitlializerProvider.future),
+      Future.delayed(const Duration(seconds: 3)),
+    ]);
+
     if (!mounted) return;
 
-    final bool loggedIn = FirebaseAuth.instance.currentUser != null;
+    final user = results[0] as User?;
 
-    if (loggedIn) {
+    if (user != null) {
       context.go(AppRoutes.home);
       return;
     }
@@ -167,41 +91,18 @@ class _SplashScreenState extends State<SplashScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // ScaleTransition(
-            //   scale: _scaleAnimation,
-            //   child: FadeTransition(
-            //     opacity: _opacityAnimation,
-            //     child: Image.asset(
-            //       'assets/images/app_logo.jpeg',
-            //       width: 250,
-            //       height: 250,
-            //     ),
-            //   ),
-            // ),
-            const SizedBox(height: 30),
-            FadeTransition(
-              opacity: _opacityAnimation,
-              child: Column(
-                children: [
-                  Text(
-                    AppConfig.appName,
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      color: theme.primaryColor,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    AppConfig.splashSubtitle,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: AppColors.grey600,
-                    ),
-                  ),
-                ],
+            ScaleTransition(
+              scale: _scaleAnimation,
+              child: FadeTransition(
+                opacity: _opacityAnimation,
+                child: Image.asset(
+                  AssetConstants.appLogoCleanBg,
+                  width: 250,
+                  height: 250,
+                ),
               ),
             ),
-            const SizedBox(height: 50),
+            const SizedBox(height: 30),
             SizedBox(
               width: 40,
               child: LinearProgressIndicator(

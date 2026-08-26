@@ -110,7 +110,8 @@ final locationAwareCartProvider =
   return LocationAwareCartNotifier(
     ref.read(cartRepositoryProvider),
     ref.read(locationAwareCartServiceProvider),
-    getSelectedWarehouse: () => ref.read(selectedWarehousesProvider).firstOrNull,
+    getSelectedWarehouse: () =>
+        ref.read(selectedWarehousesProvider).firstOrNull,
   );
 });
 

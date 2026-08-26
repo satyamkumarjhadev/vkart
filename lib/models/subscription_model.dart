@@ -72,7 +72,6 @@ class SubscriptionModel {
     this.lastOrderCreatedAt,
     required this.subtotal,
     this.discount = 0,
-  
     this.deliveryCharge = 0,
     required this.total,
     this.appliedCouponCode,

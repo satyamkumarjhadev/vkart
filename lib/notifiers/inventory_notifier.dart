@@ -28,9 +28,7 @@ final inventoriesByVariantProvider =
 /// Single inventory doc by ID.
 final inventoryByIdProvider =
     StreamProvider.family<Inventory?, String>((ref, inventoryId) {
-  return ref
-      .read(inventoryRepositoryProvider)
-      .watchInventoryById(inventoryId);
+  return ref.read(inventoryRepositoryProvider).watchInventoryById(inventoryId);
 });
 
 class InventoriesByWarehouseNotifier
@@ -45,18 +43,16 @@ class InventoriesByWarehouseNotifier
   }
 
   void _init() {
-    _subscription =
-        _repository.watchInventoriesByWarehouse(warehouseId).listen(
-              (inventories) => state = AsyncValue.data(inventories),
-              onError: (e, st) => state = AsyncValue.error(e, st),
-            );
+    _subscription = _repository.watchInventoriesByWarehouse(warehouseId).listen(
+          (inventories) => state = AsyncValue.data(inventories),
+          onError: (e, st) => state = AsyncValue.error(e, st),
+        );
   }
 
   Future<void> setStock(String inventoryId, int stock) =>
       _repository.setStock(inventoryId, stock);
 
-  Future<void> updateInventory(
-          String inventoryId, Map<String, dynamic> data) =>
+  Future<void> updateInventory(String inventoryId, Map<String, dynamic> data) =>
       _repository.updateInventory(inventoryId, data);
 
   Future<String> createInventory(Inventory inventory) =>

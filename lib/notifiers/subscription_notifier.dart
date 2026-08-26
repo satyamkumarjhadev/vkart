@@ -1,7 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sure_wholesaler/core/constants/app_status.dart';
-import 'package:sure_wholesaler/features/wallet/usages/wallet_usage.dart';
 import 'package:sure_wholesaler/firebase/subscription_firestore_ds.dart';
 import 'package:sure_wholesaler/models/subscription_model.dart';
 
@@ -30,7 +29,6 @@ final userSubscriptionsProvider =
 
 class SubscriptionNotifier extends Notifier<void> {
   SubscriptionFirestoreDs get _ds => ref.read(subscriptionDsProvider);
-  WalletUsage get _wallet => WalletUsage();
 
   @override
   void build() {}
@@ -42,12 +40,6 @@ class SubscriptionNotifier extends Notifier<void> {
   /// Returns the new document ID.
   Future<String> createSubscription(SubscriptionModel sub) async {
     final orderTotal = sub.total.ceil();
-
-    await _wallet.reserveForSubscription(
-      uid: sub.userId,
-      subscriptionId: sub.id ?? '',
-      orderTotal: orderTotal,
-    );
 
     return await _ds.createSubscription(sub);
   }

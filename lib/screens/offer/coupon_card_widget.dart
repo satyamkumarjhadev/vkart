@@ -4,6 +4,8 @@ import 'package:sure_wholesaler/core/constants/app_colors.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:sure_wholesaler/models/coupon_model.dart';
 
+import '../../core/constants/app_constants.dart';
+
 class CouponCardWidget extends StatelessWidget {
   final CouponModel coupon;
 
@@ -176,7 +178,7 @@ class CouponCardWidget extends StatelessWidget {
                             _InfoChip(
                               icon: Icons.shopping_bag_outlined,
                               label:
-                                  'Min ₹${coupon.minOrder.toStringAsFixed(0)}',
+                                  'Min ${AppConfig.formatPrice(coupon.minOrder)}',
                               color: scheme.onSurfaceVariant,
                             ),
                           _InfoChip(
@@ -234,7 +236,7 @@ class _CouponConfig {
       case CouponType.percentage:
         final pct = c.value?.toStringAsFixed(0) ?? '?';
         final cap = c.maxDiscount != null
-            ? ' (max ₹${c.maxDiscount!.toStringAsFixed(0)})'
+            ? ' (max ${AppConfig.formatPrice(c.maxDiscount!)})'
             : '';
         return _CouponConfig(
           typeLabel: 'PERCENT',
@@ -246,11 +248,11 @@ class _CouponConfig {
         );
 
       case CouponType.flat:
-        final amt = c.value?.toStringAsFixed(0) ?? '?';
+        final amtString = AppConfig.formatPrice(c.value ?? 0);
         return _CouponConfig(
           typeLabel: 'FLAT',
-          title: '₹$amt OFF',
-          description: 'Flat ₹$amt discount on your order. '
+          title: '$amtString OFF',
+          description: 'Flat $amtString discount on your order. '
               '${_applyOnText(c)}',
           icon: Icons.currency_rupee_rounded,
           accentColor: AppColors.infoBright,

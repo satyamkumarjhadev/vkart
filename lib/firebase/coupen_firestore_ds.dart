@@ -24,8 +24,15 @@ abstract class CouponFirestoreDs {
 }
 
 class CouponFirestoreDsImpl implements CouponFirestoreDs {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
+  final FirebaseFirestore _firestore;
   final String _collection = Collections.coupon;
+
+  CouponFirestoreDsImpl({FirebaseFirestore? firestore})
+      : _firestore = firestore ??
+            FirebaseFirestore.instanceFor(
+              app: Firebase.app(),
+              databaseId: 'vkart-store',
+            );
 
   CollectionReference<Map<String, dynamic>> get _couponCollection =>
       _firestore.collection(_collection);

@@ -1,6 +1,3 @@
-
-
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sure_wholesaler/core/constants/app_constants.dart';
@@ -20,19 +17,15 @@ class ProductReviewForm extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<ProductReviewForm> createState() =>
-      _ProductReviewFormState();
+  ConsumerState<ProductReviewForm> createState() => _ProductReviewFormState();
 }
 
-class _ProductReviewFormState
-    extends ConsumerState<ProductReviewForm> {
+class _ProductReviewFormState extends ConsumerState<ProductReviewForm> {
   final _formKey = GlobalKey<FormState>();
 
   double _rating = 0;
-  final TextEditingController _titleController =
-      TextEditingController();
-  final TextEditingController _commentController =
-      TextEditingController();
+  final TextEditingController _titleController = TextEditingController();
+  final TextEditingController _commentController = TextEditingController();
 
   bool _isSubmitting = false;
 
@@ -64,9 +57,7 @@ class _ProductReviewFormState
                   });
                 },
                 icon: Icon(
-                  index < _rating
-                      ? Icons.star
-                      : Icons.star_border,
+                  index < _rating ? Icons.star : Icons.star_border,
                   color: AppColors.starColor,
                 ),
               );
@@ -141,7 +132,6 @@ class _ProductReviewFormState
       /// 🔥 Call your provider / repo here
       await ref.read(submitReviewProvider).call(
             productId: widget.productId,
-            
             orderId: widget.orderId,
             orderItemId: widget.orderItemId,
             rating: _rating,

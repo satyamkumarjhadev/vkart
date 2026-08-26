@@ -32,7 +32,7 @@ class ProductCarouselCampaign extends StatelessWidget with CampaignLayoutMixin {
           CarouselSlider.builder(
             itemCount: campaign.productsIds.length,
             itemBuilder: (context, index, realIndex) =>
-                buildProductItem(campaign.productsIds[index], width: 100, heroSuffix: campaign.id),
+                buildProductItem(campaign.productsIds[index], width: 100),
             options: CarouselOptions(
               height: 150.h,
               viewportFraction: 0.35,

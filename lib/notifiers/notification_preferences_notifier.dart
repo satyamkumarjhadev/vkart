@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sure_wholesaler/core/constants/app_constants.dart';
 import 'package:sure_wholesaler/models/notification_preferences_model.dart';
 import 'package:sure_wholesaler/notifiers/user_notifier.dart';
 
@@ -16,16 +16,20 @@ class NotificationPreferencesNotifier
     final uid = ref.watch(currentUserIdProvider);
     if (uid == null) return const NotificationPreferencesModel();
 
-    final doc =
-        await FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store').collection('users').doc(uid).get();
+    final doc = await FirebaseFirestore.instance
+        .collection(AppCollections.users)
+        .doc(uid)
+        .get();
 
     final data = doc.data();
-    if (data == null || data['notificationPreferences'] == null) {
+    if (data == null || data[FirestoreFields.notificationPreferences] == null) {
       return const NotificationPreferencesModel();
     }
 
     return NotificationPreferencesModel.fromMap(
-      Map<String, dynamic>.from(data['notificationPreferences'] as Map),
+      Map<String, dynamic>.from(
+        data[FirestoreFields.notificationPreferences] as Map,
+      ),
     );
   }
 
@@ -36,8 +40,11 @@ class NotificationPreferencesNotifier
     // final current = state.valueOrNull ?? const NotificationPreferencesModel();
     // state = AsyncData(_updateField(current, key, value));
 
-    await FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store').collection('users').doc(uid).set({
-      'notificationPreferences': {key: value}
+    await FirebaseFirestore.instance
+        .collection(AppCollections.users)
+        .doc(uid)
+        .set({
+      FirestoreFields.notificationPreferences: {key: value}
     }, SetOptions(merge: true));
   }
 
@@ -48,8 +55,13 @@ class NotificationPreferencesNotifier
     final updated = const NotificationPreferencesModel().withAll(value);
     state = AsyncData(updated);
 
-    await FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store').collection('users').doc(uid).set(
-        {'notificationPreferences': updated.toMap()}, SetOptions(merge: true));
+    await FirebaseFirestore.instance
+        .collection(AppCollections.users)
+        .doc(uid)
+        .set(
+      {FirestoreFields.notificationPreferences: updated.toMap()},
+      SetOptions(merge: true),
+    );
   }
 
   NotificationPreferencesModel _updateField(

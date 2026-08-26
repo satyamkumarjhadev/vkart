@@ -22,7 +22,7 @@ class _StockAlertScreenState extends ConsumerState<StockAlertScreen> {
     final theme = Theme.of(context);
     final alertsState = ref.watch(userStockAlertsProvider);
 
-    return Scaffold( 
+    return Scaffold(
       appBar: AppBar(
         backgroundColor: theme.primaryColor,
         title: const Text('Stock Alerts'),
@@ -241,4 +241,3 @@ class _StockAlertScreenState extends ConsumerState<StockAlertScreen> {
     }
   }
 }
-

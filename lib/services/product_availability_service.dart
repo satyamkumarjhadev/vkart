@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sure_wholesaler/models/delivery_model.dart';
 import 'package:sure_wholesaler/models/pack_variant_model.dart';
 import 'package:sure_wholesaler/models/product_model.dart';
 import 'package:sure_wholesaler/models/warehouse_model.dart';
@@ -23,9 +22,7 @@ class ProductAvailabilityService {
   }) async {
     // Find nearest warehouse
     final nearestWarehouse = userLat != null && userLng != null
-        ? await _warehouseService
-            .streamNearestWarehouse(userLat, userLng)
-            .first
+        ? await _warehouseService.streamNearestWarehouse(userLat, userLng).first
         : null;
 
     if (nearestWarehouse == null) {
@@ -72,9 +69,8 @@ class ProductAvailabilityService {
     if (userLat == null || userLng == null) return [];
 
     // Get all warehouses in range
-    final warehousesInRange = await _warehouseService
-        .streamWarehousesInRange(userLat, userLng)
-        .first;
+    final warehousesInRange =
+        await _warehouseService.streamWarehousesInRange(userLat, userLng).first;
 
     // Filter warehouses that have the product available for the delivery type
     final availableWarehouses = <WarehouseDistance>[];
@@ -107,9 +103,8 @@ class ProductAvailabilityService {
     if (userLat == null || userLng == null) return false;
 
     // Find nearest warehouse
-    final nearestWarehouse = await _warehouseService
-        .streamNearestWarehouse(userLat, userLng)
-        .first;
+    final nearestWarehouse =
+        await _warehouseService.streamNearestWarehouse(userLat, userLng).first;
 
     if (nearestWarehouse == null) return false;
 

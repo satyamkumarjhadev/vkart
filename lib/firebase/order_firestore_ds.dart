@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sure_wholesaler/core/constants/app_status.dart';
 import 'package:sure_wholesaler/core/constants/collections.dart';
@@ -17,7 +17,8 @@ abstract class OrderFirestoreDs {
   Stream<List<Map<String, dynamic>>> getOrdersByUser(String userId);
 
   /// Get orders with a specific status
-  Stream<List<Map<String, dynamic>>> getOrdersByStatus(String userId, String status);
+  Stream<List<Map<String, dynamic>>> getOrdersByStatus(
+      String userId, String status);
 
   /// Update order status to cancel order
   Future<bool> updateOrderStatus(String orderId, String status);
@@ -49,10 +50,15 @@ class OrderFirestoreDsImpl implements OrderFirestoreDs {
   OrderFirestoreDsImpl({
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
-  })  : _firestore = firestore ?? FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store'),
+  })  : _firestore = firestore ??
+            FirebaseFirestore.instanceFor(
+              app: Firebase.app(),
+              databaseId: 'vkart-store',
+            ),
         _auth = auth ?? FirebaseAuth.instance;
 
-  CollectionReference get _orderCollection => _firestore.collection(_collectionName);
+  CollectionReference get _orderCollection =>
+      _firestore.collection(_collectionName);
   @override
   Future<String> createOrder(OrderModel orderData) async {
     try {
@@ -63,99 +69,76 @@ class OrderFirestoreDsImpl implements OrderFirestoreDs {
         throw Exception('User not authenticated to create an order.');
       }
 
-      // Collect unique variant IDs from order
-      final variantIds = <String>[];
-      for (final entry in orderData.productDetails.entries) {
-        final packVariantId = entry.value.packVariantId;
-        if (packVariantId.isNotEmpty && !variantIds.contains(packVariantId)) {
-          variantIds.add(packVariantId);
-        }
-      }
-
-      // Attempt to prefetch inventories: warehouse-specific first, then global
-      final Map<String, DocumentSnapshot<Map<String, dynamic>>> warehouseInventoryDocs = {};
-      final Map<String, DocumentSnapshot<Map<String, dynamic>>> globalInventoryDocs = {};
-
-      if (variantIds.isNotEmpty) {
-        try {
-          if (orderData.warehouseId.isNotEmpty) {
-            final invQuery = await _firestore
-                .collection(Collections.inventories)
-                .where('variantId', whereIn: variantIds)
-                .where('warehouseId', isEqualTo: orderData.warehouseId)
-                .get();
-            for (final d in invQuery.docs) {
-              final data = d.data();
-              final vid = data['variantId']?.toString() ?? '';
-              if (vid.isNotEmpty) warehouseInventoryDocs[vid] = d;
-            }
-          }
-        } catch (_) {}
-
-        try {
-          final invQueryGlobal = await _firestore.collection(Collections.inventories).where('variantId', whereIn: variantIds).get();
-          for (final d in invQueryGlobal.docs) {
-            final data = d.data();
-            final vid = data['variantId']?.toString() ?? '';
-            if (vid.isNotEmpty && !warehouseInventoryDocs.containsKey(vid)) {
-              globalInventoryDocs[vid] = d;
-            }
-          }
-        } catch (_) {}
-      }
-
       final orderRef = _firestore.collection(Collections.orders).doc();
 
       await _firestore.runTransaction((transaction) async {
+        /// 1. Read all inventory docs and validate stock
+        final inventorySnapshots = <String, DocumentSnapshot>{};
+
         for (final entry in orderData.productDetails.entries) {
           final detail = entry.value;
           final packVariantId = detail.packVariantId;
           if (packVariantId.isEmpty) continue;
 
-          // Prefer warehouse inventory, then global inventory, then variant doc
-          DocumentSnapshot<Map<String, dynamic>>? chosenInv;
-          if (warehouseInventoryDocs.containsKey(packVariantId)) {
-            chosenInv = warehouseInventoryDocs[packVariantId];
-          } else if (globalInventoryDocs.containsKey(packVariantId)) {
-            chosenInv = globalInventoryDocs[packVariantId];
+          // Query inventory for this specific variant and warehouse
+          var inventoryQuery = await _firestore
+              .collection(Collections.inventories)
+              .where('variantId', isEqualTo: packVariantId)
+              .where('warehouseId', isEqualTo: orderData.warehouseId)
+              .limit(1)
+              .get();
+
+          // Fallback: If not found in specific warehouse, check for any inventory of this variant
+          if (inventoryQuery.docs.isEmpty) {
+            inventoryQuery = await _firestore
+                .collection(Collections.inventories)
+                .where('variantId', isEqualTo: packVariantId)
+                .limit(1)
+                .get();
           }
 
-          if (chosenInv != null) {
-            final invRef = chosenInv.reference;
-            final invSnap = await transaction.get(invRef);
-            if (!invSnap.exists) {
-              throw Exception('Inventory record for "${packVariantId}" not found.');
-            }
-            final invData = invSnap.data() ?? <String, dynamic>{};
-            final invStock = (invData['stock'] as num?)?.toInt() ?? 0;
-            if (invStock < detail.quantity) {
+          if (inventoryQuery.docs.isNotEmpty) {
+            final inventorySnap = inventoryQuery.docs.first;
+            final inventoryData = inventorySnap.data() as Map<String, dynamic>;
+            final availableStock = (inventoryData['stock'] as num? ?? 0).toInt();
+
+            if (availableStock < detail.quantity) {
               throw Exception(
-                'Not enough stock for variant "${packVariantId}" in inventory. Available: $invStock packs, Requested: ${detail.quantity} packs',
+                'Not enough stock for variant "$packVariantId". '
+                'Available: $availableStock packs, Requested: ${detail.quantity} packs',
               );
             }
-            transaction.update(invRef, {'stock': invStock - detail.quantity});
+            inventorySnapshots[packVariantId] = inventorySnap;
           } else {
-            final variantRef = _firestore.collection(Collections.variants).doc(packVariantId);
-            final variantSnap = await transaction.get(variantRef);
-            if (!variantSnap.exists) {
-              throw Exception('Pack variant "${packVariantId}" not found.');
+            // Log warning but allow order creation for now since we're in bypass mode
+            if (kDebugMode) {
+              debugPrint('⚠️ Warning: No inventory record found for variant "$packVariantId". Skipping stock validation.');
             }
-            final variantData = variantSnap.data() as Map<String, dynamic>;
-            final variantStock = (variantData['stock'] as num?)?.toInt() ?? 0;
-            if (variantStock < detail.quantity) {
-              throw Exception(
-                'Not enough stock for variant "${packVariantId}". Available: $variantStock packs, Requested: ${detail.quantity} packs',
-              );
-            }
-            transaction.update(variantRef, {'stock': variantStock - detail.quantity});
           }
         }
 
+        /// 2. Decrement stock on each inventory doc (if found)
+        for (final entry in orderData.productDetails.entries) {
+          final detail = entry.value;
+          final packVariantId = detail.packVariantId;
+          if (packVariantId.isEmpty || !inventorySnapshots.containsKey(packVariantId)) continue;
+
+          final inventorySnap = inventorySnapshots[packVariantId]!;
+          final currentStock = (inventorySnap.data() as Map<String, dynamic>)['stock'] as int;
+
+          transaction.update(inventorySnap.reference, {
+            'stock': currentStock - detail.quantity,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        }
+
+        /// 3. Create order document
         final orderMap = orderData.toMap();
         orderMap['id'] = orderRef.id;
         orderMap['userId'] = userId;
         orderMap['createdAt'] = FieldValue.serverTimestamp();
         orderMap['updatedAt'] = FieldValue.serverTimestamp();
+
         transaction.set(orderRef, orderMap);
       });
 
@@ -183,7 +166,10 @@ class OrderFirestoreDsImpl implements OrderFirestoreDs {
   @override
   Stream<List<Map<String, dynamic>>> getOrdersByUser(String userId) async* {
     try {
-      final querySnapshot = await _orderCollection.where('userId', isEqualTo: userId).orderBy('createdAt', descending: true).get();
+      final querySnapshot = await _orderCollection
+          .where('customerId', isEqualTo: userId) // Updated to customerId
+          .orderBy('createdAt', descending: true)
+          .get();
       yield querySnapshot.docs.map((doc) {
         final data = doc.data() as Map<String, dynamic>;
         data['id'] = doc.id;
@@ -195,10 +181,11 @@ class OrderFirestoreDsImpl implements OrderFirestoreDs {
   }
 
   @override
-  Stream<List<Map<String, dynamic>>> getOrdersByStatus(String userId, String status) async* {
+  Stream<List<Map<String, dynamic>>> getOrdersByStatus(
+      String userId, String status) async* {
     try {
       final querySnapshot = await _orderCollection
-          .where('userId', isEqualTo: userId)
+          .where('customerId', isEqualTo: userId) // Updated to customerId
           .where('status', isEqualTo: status)
           .orderBy('createdAt', descending: true)
           .get();
@@ -255,7 +242,11 @@ class OrderFirestoreDsImpl implements OrderFirestoreDs {
   @override
   Stream<List<Map<String, dynamic>>> watchOrdersByUser(String userId) {
     try {
-      return _orderCollection.where('userId', isEqualTo: userId).orderBy('createdAt', descending: true).snapshots().map((snapshot) {
+      return _orderCollection
+          .where('customerId', isEqualTo: userId) // Fixed: Changed userId to customerId
+          .orderBy('createdAt', descending: true)
+          .snapshots()
+          .map((snapshot) {
         return snapshot.docs.map((doc) {
           final data = doc.data() as Map<String, dynamic>;
           data['id'] = doc.id;
@@ -280,65 +271,64 @@ class OrderFirestoreDsImpl implements OrderFirestoreDs {
         }
 
         final orderData = orderSnapshot.data() as Map<String, dynamic>;
-        final orderWarehouseId = orderData['warehouseId'] as String? ?? '';
 
         // 2. Check if order is already cancelled
-        final currentStatus = (orderData['status'] as String? ?? '').toLowerCase();
-        if (currentStatus == OrderStatus.cancelled) {
+        if (orderData['status'] == OrderStatus.cancelled) {
           return; // No action needed
         }
 
-        // 3. Restore stock to correct inventory (Warehouse or Global)
-        if (orderData['productDetails'] != null && orderData['productDetails'] is Map) {
-          final details = Map<String, dynamic>.from(orderData['productDetails']);
+        // 3. Restore stock to correct inventory doc
+        if (orderData['productDetails'] != null &&
+            orderData['productDetails'] is Map) {
+          final details =
+              Map<String, dynamic>.from(orderData['productDetails']);
+          final warehouseId = orderData['storeId'] as String? ?? 'default'; // Fixed: Changed warehouseId to storeId
 
           for (final entry in details.entries) {
             final detail = Map<String, dynamic>.from(entry.value as Map);
             final qty = (detail['quantity'] as num?)?.toInt() ?? 1;
-            final packVariantId = detail['packVariantId'] as String? ?? '';
+            final packVariantId = detail['productId'] as String? ?? ''; // Fixed: Changed packVariantId to productId
 
             if (qty <= 0 || packVariantId.isEmpty) continue;
 
-            // Try to find the warehouse inventory first
-            QuerySnapshot<Map<String, dynamic>>? invQuery;
-            if (orderWarehouseId.isNotEmpty) {
-              invQuery = await _firestore
-                  .collection(Collections.inventories)
-                  .where('variantId', isEqualTo: packVariantId)
-                  .where('warehouseId', isEqualTo: orderWarehouseId)
-                  .limit(1)
-                  .get();
+            // Find the inventory doc for this variant
+            var inventoryQuery = await _firestore
+                .collection(Collections.inventories)
+                .where('productId', isEqualTo: packVariantId)
+                .where('warehouseId', isEqualTo: warehouseId)
+                .limit(1)
+                .get();
+
+            if (inventoryQuery.docs.isEmpty) {
+               inventoryQuery = await _firestore
+                .collection(Collections.inventories)
+                .where('productId', isEqualTo: packVariantId)
+                .limit(1)
+                .get();
             }
 
-            if (invQuery != null && invQuery.docs.isNotEmpty) {
-              final invRef = invQuery.docs.first.reference;
-              final invSnap = await transaction.get(invRef);
-              if (invSnap.exists) {
-                final currentInvStock = (invSnap.data()?['stock'] as num?)?.toInt() ?? 0;
-                transaction.update(invRef, {'stock': currentInvStock + qty});
-                continue; // Restored to warehouse, skip variant doc
+            if (inventoryQuery.docs.isEmpty) {
+              if (kDebugMode) {
+                debugPrint('Warning: Inventory not found for $packVariantId when cancelling order $orderId.');
               }
+              continue;
             }
 
-            // Fallback: Restore to global variant doc
-            final variantRef = _firestore.collection(Collections.variants).doc(packVariantId);
-            final variantSnap = await transaction.get(variantRef);
+            final inventorySnap = inventoryQuery.docs.first;
+            final currentStock =
+                (inventorySnap.data()['stock'] as num? ?? 0).toInt();
 
-            if (variantSnap.exists) {
-              final currentStock = ((variantSnap.data() as Map)['stock'] as num?)?.toInt() ?? 0;
-              transaction.update(variantRef, {'stock': currentStock + qty});
-            } else {
-              if (kDebugMode == true) {
-                debugPrint('Warning: Variant $packVariantId not found when cancelling order $orderId. Stock not restored.');
-              }
-            }
+            transaction.update(inventorySnap.reference, {
+              'stock': currentStock + qty,
+              'updatedAt': DateTime.now().toIso8601String(), // Fixed: Changed to ISO String
+            });
           }
         }
 
         // 4. Update the order status to 'cancelled'
         transaction.update(orderRef, {
           'status': OrderStatus.cancelled,
-          'updatedAt': FieldValue.serverTimestamp(),
+          'updatedAt': DateTime.now().toIso8601String(), // Fixed: Changed to ISO String
         });
       });
       return true;

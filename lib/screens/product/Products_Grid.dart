@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
-import 'package:sure_wholesaler/models/delivery_model.dart';
 import 'package:sure_wholesaler/models/pack_variant_model.dart';
 
 import 'package:sure_wholesaler/notifiers/product_notifier.dart';
@@ -37,8 +36,7 @@ class ProductsGrid extends ConsumerStatefulWidget {
 class _ProductsGridState extends ConsumerState<ProductsGrid> {
   ProductsParams get _params => ProductsParams(
         deliveryType: widget.deliveryType,
-        warehouseIds:
-            widget.warehouseIds ??
+        warehouseIds: widget.warehouseIds ??
             (widget.warehouseId != null ? [widget.warehouseId!] : null),
       );
 
@@ -267,10 +265,10 @@ class _ProductsGridState extends ConsumerState<ProductsGrid> {
       physics: const NeverScrollableScrollPhysics(),
       padding: EdgeInsets.all(12.w),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 12.w,
-        mainAxisSpacing: 16.h,
-        childAspectRatio: 0.70,
+        crossAxisCount: 4,
+        crossAxisSpacing: 8.w,
+        mainAxisSpacing: 12.h,
+        childAspectRatio: ProductCardWidget.gridWidth / ProductCardWidget.gridHeight,
       ),
       itemCount: displayedProducts.length + (showPaginationLoader ? 1 : 0),
       itemBuilder: (context, index) {
@@ -285,7 +283,6 @@ class _ProductsGridState extends ConsumerState<ProductsGrid> {
 
         return ProductCardWidget(
           key: ValueKey(displayedProducts[index].id),
-          heroSuffix: 'grid',
           onTap: () {
             context.push('/product/${displayedProducts[index].id}',
                 extra: displayedProducts[index]);

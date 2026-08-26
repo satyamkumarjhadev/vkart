@@ -23,8 +23,15 @@ abstract class CategoryFirestoreDs {
 }
 
 class CategoryFirestoreDsImpl implements CategoryFirestoreDs {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: 'vkart-store');
+  final FirebaseFirestore _firestore;
   final String _collectionName = Collections.categories;
+
+  CategoryFirestoreDsImpl({FirebaseFirestore? firestore})
+      : _firestore = firestore ??
+            FirebaseFirestore.instanceFor(
+              app: Firebase.app(),
+              databaseId: 'vkart-store',
+            );
 
   CollectionReference get _categoryCollection =>
       _firestore.collection(_collectionName);

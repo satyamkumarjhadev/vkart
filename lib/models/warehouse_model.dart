@@ -245,17 +245,23 @@ class Warehouse implements FirestoreModel {
 
   factory Warehouse.fromFirestore(DocumentSnapshot doc) {
     final map = doc.data() as Map<String, dynamic>;
+
+    double parseDouble(dynamic value) {
+      if (value == null) return 0.0;
+      if (value is num) return value.toDouble();
+      if (value is String) return double.tryParse(value) ?? 0.0;
+      return 0.0;
+    }
+
     return Warehouse(
       id: doc.id,
       name: map['name'] ?? '',
       imageUrl: map['imageUrl'],
       updatedBy: map['updatedBy'] ?? '',
-      latitude: (map['latitude'] as num?)?.toDouble() ?? 0,
-      longitude: (map['longitude'] as num?)?.toDouble() ?? 0,
-      scheduledDeliveryRadius:
-          (map['scheduledDeliveryRadius'] as num?)?.toDouble() ?? 0,
-      quickdeliveryRadiusKm:
-          (map['quickdeliveryRadiusKm'] as num?)?.toDouble() ?? 20,
+      latitude: parseDouble(map['latitude']),
+      longitude: parseDouble(map['longitude']),
+      scheduledDeliveryRadius: parseDouble(map['scheduledDeliveryRadius'] ?? 3),
+      quickdeliveryRadiusKm: parseDouble(map['quickdeliveryRadiusKm'] ?? 20),
       isActive: map['isActive'] ?? false,
       openingTime: map['openingTime'] ?? '05:00',
       closingTime: map['closingTime'] ?? '23:30',
@@ -263,8 +269,7 @@ class Warehouse implements FirestoreModel {
       maximumOrderValue: (map['maximumOrderValue'] as num?)?.toInt() ?? 0,
       maxItemsPerOrder: (map['maxItemsPerOrder'] as num?)?.toInt() ?? 50,
       autoAcceptOrders: map['autoAcceptOrders'] ?? false,
-      orderAutoCancelTimeMinutes:
-          (map['orderAutoCancelTimeMinutes'] as num?)?.toInt() ?? 30,
+      orderAutoCancelTimeMinutes: (map['orderAutoCancelTimeMinutes'] as num?)?.toInt() ?? 30,
       deliveryConfig: WarehouseDeliveryConfig.fromMap(
         Map<String, dynamic>.from(map['deliveryConfig'] ?? const {}),
       ),

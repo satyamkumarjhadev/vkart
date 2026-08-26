@@ -3,9 +3,7 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:collection/collection.dart';
-import 'package:sure_wholesaler/models/delivery_model.dart';
 import 'package:sure_wholesaler/models/pack_variant_model.dart';
-
 
 /// Represents a single item in the cart (product + pack variant + quantity)
 class CartItem {
@@ -30,11 +28,11 @@ class CartItem {
 
   CartItem({
     required this.productId,
-    required this.packVariantId,
-    required this.warehouseId,
+    this.packVariantId = '',
+    this.warehouseId = '',
     required this.quantity,
     this.isSelected = false,
-    required this.selectedDeliveryType,
+    this.selectedDeliveryType,
     this.isSubscription = false,
   });
 
@@ -80,8 +78,8 @@ class CartItem {
     return {
       'productId': productId,
       'packVariantId': packVariantId,
-      'warehouseId': warehouseId,
       'quantity': quantity,
+      'warehouseId': warehouseId,
       'selectedDeliveryType': selectedDeliveryType?.name,
       'isSubscription': isSubscription,
     };
@@ -89,10 +87,10 @@ class CartItem {
 
   factory CartItem.fromMap(Map<String, dynamic> map) {
     return CartItem(
-      productId: map['productId'] as String,
-      packVariantId: map['packVariantId'] as String? ?? '',
+      productId: map['productId'] as String? ?? '',
+      packVariantId: map['packVariantId'] as String? ?? map['productId'] as String? ?? '',
       warehouseId: map['warehouseId'] as String? ?? '',
-      quantity: (map['quantity'] as num).toInt(),
+      quantity: (map['quantity'] as num? ?? 1).toInt(),
       selectedDeliveryType: map['selectedDeliveryType'] != null
           ? DeliveryType.values.firstWhere(
               (e) => e.name == map['selectedDeliveryType'],
@@ -288,105 +286,48 @@ class CartItemModel {
 
   Map<String, dynamic> toMap() {
     return {
-      'userId': userId,
-      'warehouseId': warehouseId,
-      'warehouseItems': warehouseItems.map((warehouseId, items) =>
-          MapEntry(warehouseId, items.map((e) => e.toMap()).toList())),
-      'totalQuantity': totalQuantity,
-      if (appliedCouponCode != null) 'appliedCouponCode': appliedCouponCode,
-      'createdAt': createdAt?.millisecondsSinceEpoch,
-      'updatedAt': updatedAt?.millisecondsSinceEpoch,
+      'uid': userId,
+      'items': items.map((e) => e.toMap()).toList(),
+      'updatedAt': updatedAt?.toIso8601String() ?? DateTime.now().toIso8601String(),
     };
   }
 
   Map<String, dynamic> toFirestore() {
-    return {
-      'userId': userId,
-      'warehouseId': warehouseId,
-      'warehouseItems': warehouseItems.map((warehouseId, items) =>
-          MapEntry(warehouseId, items.map((e) => e.toMap()).toList())),
-      'totalQuantity': totalQuantity,
-      if (appliedCouponCode != null) 'appliedCouponCode': appliedCouponCode,
-      'createdAt': createdAt != null
-          ? Timestamp.fromDate(createdAt!)
-          : FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    };
+    return toMap();
   }
 
   factory CartItemModel.fromMap(Map<String, dynamic> map) {
-    final warehouseItemsMap =
-        map['warehouseItems'] as Map<String, dynamic>? ?? {};
+    final List<dynamic> itemsList = map['items'] as List<dynamic>? ?? [];
+    final List<CartItem> items = itemsList
+        .map((x) => CartItem.fromMap(Map<String, dynamic>.from(x as Map)))
+        .toList();
+
+    // Reconstruct warehouseItems grouped by their saved warehouseId
     final Map<String, List<CartItem>> warehouseItems = {};
-
-    warehouseItemsMap.forEach((warehouseId, itemsList) {
-      warehouseItems[warehouseId] = List<CartItem>.from(
-        (itemsList as List<dynamic>).map(
-          (x) => CartItem.fromMap(x as Map<String, dynamic>),
-        ),
-      );
-    });
-
-    // Backward compatibility: if no warehouseItems but has items, migrate
-    if (warehouseItems.isEmpty && map['items'] != null) {
-      warehouseItems['default'] = List<CartItem>.from(
-        (map['items'] as List<dynamic>).map(
-          (x) => CartItem.fromMap(x as Map<String, dynamic>),
-        ),
-      );
+    for (var item in items) {
+      final wId = item.warehouseId.isEmpty ? 'default' : item.warehouseId;
+      warehouseItems.putIfAbsent(wId, () => []).add(item);
     }
 
     return CartItemModel(
-      userId: map['userId'] as String,
-      warehouseId: map['warehouseId'] as String?,
+      userId: map['uid'] as String? ?? map['userId'] as String? ?? '',
       warehouseItems: warehouseItems,
       appliedCouponCode: map['appliedCouponCode'] as String?,
-      createdAt: map['createdAt'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['createdAt'] as int)
-          : null,
-      updatedAt: map['updatedAt'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['updatedAt'] as int)
-          : null,
+      updatedAt: _parseTimestamp(map['updatedAt']),
+      createdAt: _parseTimestamp(map['createdAt']),
     );
   }
 
   factory CartItemModel.fromFirestore(
       DocumentSnapshot<Map<String, dynamic>> doc) {
-    final data = doc.data()!;
+    return CartItemModel.fromMap(doc.data()!);
+  }
 
-    final warehouseItemsMap =
-        data['warehouseItems'] as Map<String, dynamic>? ?? {};
-    final Map<String, List<CartItem>> warehouseItems = {};
-
-    warehouseItemsMap.forEach((warehouseId, itemsList) {
-      warehouseItems[warehouseId] = List<CartItem>.from(
-        (itemsList as List<dynamic>).map(
-          (x) => CartItem.fromMap(Map<String, dynamic>.from(x as Map)),
-        ),
-      );
-    });
-
-    // Backward compatibility: if no warehouseItems but has items, migrate
-    if (warehouseItems.isEmpty && data['items'] != null) {
-      warehouseItems['default'] = List<CartItem>.from(
-        (data['items'] as List<dynamic>).map(
-          (x) => CartItem.fromMap(Map<String, dynamic>.from(x as Map)),
-        ),
-      );
-    }
-
-    return CartItemModel(
-      userId: data['userId'] as String,
-      warehouseId: data['warehouseId'] as String?,
-      warehouseItems: warehouseItems,
-      appliedCouponCode: data['appliedCouponCode'] as String?,
-      createdAt: data['createdAt'] != null
-          ? (data['createdAt'] as Timestamp).toDate()
-          : null,
-      updatedAt: data['updatedAt'] != null
-          ? (data['updatedAt'] as Timestamp).toDate()
-          : null,
-    );
+  static DateTime? _parseTimestamp(dynamic value) {
+    if (value == null) return null;
+    if (value is Timestamp) return value.toDate();
+    if (value is String) return DateTime.tryParse(value);
+    return null;
   }
 
   String toJson() => json.encode(toMap());

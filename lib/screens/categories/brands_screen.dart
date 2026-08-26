@@ -39,8 +39,7 @@ class _BrandsScreenState extends ConsumerState<BrandsScreen> {
           elevation: 0,
           leading: IconButton(
             onPressed: () => context.pop(),
-            icon: Icon(Icons.arrow_back_ios_new_rounded,
-                color: theme.primaryColor),
+            icon: Icon(Icons.arrow_back_ios_new_rounded, color: theme.primaryColor),
           ),
           backgroundColor: scheme.surface,
           foregroundColor: scheme.onSurface,
@@ -75,8 +74,7 @@ class _BrandsScreenState extends ConsumerState<BrandsScreen> {
             child: brands.when(
               loading: () => const Center(child: AppLoader()),
               error: (error, stackTrace) {
-                if (kDebugMode == true)
-                  debugPrint('BrandsScreen error: $error');
+                if (kDebugMode == true) debugPrint('BrandsScreen error: $error');
                 return Center(
                   child: Text(
                     'Something went wrong',
@@ -85,18 +83,12 @@ class _BrandsScreenState extends ConsumerState<BrandsScreen> {
                 );
               },
               data: (data) {
-                final filteredBrands = data
-                    .where((brand) => brand.name
-                        .toLowerCase()
-                        .contains(_searchQuery.toLowerCase()))
-                    .toList();
+                final filteredBrands = data.where((brand) => brand.name.toLowerCase().contains(_searchQuery.toLowerCase())).toList();
 
                 if (filteredBrands.isEmpty) {
                   return Center(
                     child: Text(
-                      _searchQuery.isEmpty
-                          ? 'No brands found'
-                          : 'No results for "$_searchQuery"',
+                      _searchQuery.isEmpty ? 'No brands found' : 'No results for "$_searchQuery"',
                       style: theme.textTheme.bodyMedium,
                     ),
                   );
@@ -106,7 +98,7 @@ class _BrandsScreenState extends ConsumerState<BrandsScreen> {
                   padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
                   itemCount: filteredBrands.length,
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 4,
+                    crossAxisCount: 3,
                     mainAxisSpacing: 16.h,
                     crossAxisSpacing: 12.w,
                     childAspectRatio: 0.75,
@@ -136,14 +128,11 @@ class _BrandsScreenState extends ConsumerState<BrandsScreen> {
                               ),
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(16.r),
-                                child: brand.logoUrl != null &&
-                                        brand.logoUrl!.trim().isNotEmpty &&
-                                        brand.logoUrl!.startsWith('http')
+                                child: brand.logoUrl != null && brand.logoUrl!.trim().isNotEmpty && brand.logoUrl!.startsWith('http')
                                     ? Image.network(
                                         brand.logoUrl!,
                                         fit: BoxFit.cover,
-                                        errorBuilder: (_, __, ___) =>
-                                            _imageFallback(scheme),
+                                        errorBuilder: (_, __, ___) => _imageFallback(scheme),
                                       )
                                     : _imageFallback(scheme),
                               ),

@@ -118,10 +118,10 @@ class SubscriptionDetail extends ConsumerWidget {
                       _BillRow("Subtotal", subscription.subtotal),
                       _BillRow("Discount", -subscription.discount),
                       _BillRow("Delivery", subscription.deliveryCharge),
+                      _BillRow("Platform Fee",
+                          subscription.taxConfig.platformCharge > 0 ? subscription.taxConfig.platformCharge : 5.0),
                       _BillRow(
-                          "Platform Fee", subscription.taxConfig.platformCharge),
-                      _BillRow(
-                          "Handling", subscription.taxConfig.handlingCharge),
+                          "Parking Fee", subscription.taxConfig.handlingCharge > 0 ? subscription.taxConfig.handlingCharge : 5.0),
                       const Divider(),
                       _BillRow("Total", subscription.total, isBold: true),
                     ],

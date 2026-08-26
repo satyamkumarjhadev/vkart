@@ -1,20 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:riverpod/src/framework.dart';
-import 'package:sure_wholesaler/core/constants/app_colors.dart';
 import 'package:sure_wholesaler/core/constants/app_constants.dart';
 import 'package:sure_wholesaler/core/constants/app_status.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:sure_wholesaler/core/routing/app_router.dart';
-import 'package:sure_wholesaler/core/routing/app_routes.dart';
 import 'package:sure_wholesaler/features/invoicePdfService/InvoicePdfService.dart';
-import 'package:sure_wholesaler/firebase/subscription_firestore_ds.dart';
-import 'package:sure_wholesaler/models/delivery_model.dart';
-import 'package:sure_wholesaler/models/subscription_model.dart';
-import 'package:sure_wholesaler/screens/subscription/subscription.dart';
 import 'package:sure_wholesaler/services/razorpay_helper.dart';
-
 import 'package:sure_wholesaler/models/order_model.dart';
 import 'package:sure_wholesaler/models/pack_variant_model.dart';
 import 'package:sure_wholesaler/models/product_model.dart';
@@ -23,11 +15,9 @@ import 'package:sure_wholesaler/notifiers/order_notifier.dart';
 import 'package:sure_wholesaler/notifiers/product_review_notifier.dart';
 import 'package:sure_wholesaler/screens/product/product_review_form.dart';
 import 'package:sure_wholesaler/screens/product/product_review_widget.dart';
-import 'package:sure_wholesaler/screens/product/review_cart.dart';
-import 'package:sure_wholesaler/services/warehouse_service.dart';
-import 'package:sure_wholesaler/utils/locationProviders.dart';
-import 'package:sure_wholesaler/utils/location_base_classes/location_utils.dart';
 import 'package:sure_wholesaler/widgets/app_loader.dart';
+
+import '../../widgets/image_builder.dart';
 
 class OrderDetailScreen extends ConsumerStatefulWidget {
   final OrderModel order;
@@ -50,8 +40,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       onError: (err) {
         if (!mounted) return;
         setState(() => _isPaying = false);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Payment failed: $err')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Payment failed: $err')));
       },
       onExternalWallet: (_) {},
     );
@@ -84,7 +73,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       description: 'Order #${order.orderNumber}',
       prefill: {
         'contact': order.user.mobileNo,
-        'email': order.user.email,
+        'email': order.user.email ?? '',
       },
     );
   }
@@ -107,14 +96,11 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
           ElevatedButton(
             onPressed: () async {
               Navigator.pop(dialogContext);
-              final success =
-                  await ref.read(orderProvider.notifier).cancelOrder(order.id!);
+              final success = await ref.read(orderProvider.notifier).cancelOrder(order.id!);
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(success
-                      ? "Order cancelled successfully"
-                      : "Failed to cancel order"),
+                  content: Text(success ? "Order cancelled successfully" : "Failed to cancel order"),
                 ),
               );
             },
@@ -155,12 +141,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final scheme = Theme.of(context).colorScheme;
     final normalizedPaymentMethod = (order.paymentMethod ?? '').toUpperCase();
     final needsPayment = order.paymentStatus == PaymentStatus.awaitingPayment &&
-        (normalizedPaymentMethod == PaymentMethod.online ||
-            normalizedPaymentMethod.startsWith('UPI'));
-
-    final canCancel = order.status == OrderStatus.pending ||
-        order.status == OrderStatus.confirmed ||
-        order.status == OrderStatus.processing;
+        (normalizedPaymentMethod == PaymentMethod.online || normalizedPaymentMethod.startsWith('UPI'));
 
     if (needsPayment) {
       return Padding(
@@ -185,7 +166,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 ),
               ),
             ),
-            if (canCancel) ...[
+            if (order.status == OrderStatus.pending) ...[
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(right: 8.w),
@@ -194,14 +175,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                     style: ElevatedButton.styleFrom(
                       minimumSize: Size(double.infinity, 48.h),
                       side: BorderSide(color: scheme.primary, width: 1.5),
-                      backgroundColor: scheme.errorContainer,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(25.r)),
+                      backgroundColor: AppColors.badge,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25.r)),
                     ),
-                    child: Text('Cancel',
-                        style: TextStyle(
-                            color: scheme.onErrorContainer,
-                            fontWeight: FontWeight.w600)),
+                    child: Text('Cancel', style: TextStyle(color: scheme.onSecondary, fontWeight: FontWeight.w600)),
                   ),
                 ),
               ),
@@ -212,19 +189,11 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 style: ElevatedButton.styleFrom(
                   minimumSize: Size(double.infinity, 48.h),
                   backgroundColor: scheme.primary,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(25.r)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25.r)),
                 ),
                 child: _isPaying
-                    ? SizedBox(
-                        height: 20.h,
-                        width: 20.h,
-                        child:
-                            AppLoader(strokeWidth: 2, color: scheme.onPrimary))
-                    : Text('Pay Now',
-                        style: TextStyle(
-                            color: scheme.onPrimary,
-                            fontWeight: FontWeight.bold)),
+                    ? SizedBox(height: 20.h, width: 20.h, child: AppLoader(strokeWidth: 2, color: scheme.onPrimary))
+                    : Text('Pay Now', style: TextStyle(color: scheme.onPrimary, fontWeight: FontWeight.bold)),
               ),
             ),
           ],
@@ -232,9 +201,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       );
     }
 
-    if (canCancel) {
-      final isSubscription = order.isSubscriptionOrder;
-
+    if (order.status == OrderStatus.pending) {
       return Padding(
         padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
         child: Row(
@@ -261,48 +228,21 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               child: OutlinedButton(
                 onPressed: () => _showCancelDialog(context, order),
                 style: OutlinedButton.styleFrom(
-                  backgroundColor: scheme.error,
+                  backgroundColor: AppColors.brandSeed,
                   minimumSize: Size(double.infinity, 48.h),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(25.r),
                   ),
                 ),
-                child: const Text(
+                child: Text(
                   'Cancel Order',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    color: AppColors.background,
                   ),
                 ),
               ),
             ),
-            if (isSubscription) ...[
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(left: 8.w),
-                  child: ElevatedButton(
-                    onPressed: () => context.pushReplacementNamed(
-                      RouteNames.subscriptionDetail,
-                      pathParameters: {'subscriptionId': order.subscriptionId!},
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: Size(double.infinity, 48.h),
-                      backgroundColor: scheme.primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(25.r),
-                      ),
-                    ),
-                    child: Text(
-                      'View Subscription',
-                      style: TextStyle(
-                        color: scheme.onPrimary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
           ],
         ),
       );
@@ -333,13 +273,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
           Expanded(
             child: OutlinedButton(
               onPressed: () => context.pop(),
-              style: OutlinedButton.styleFrom(
-                  minimumSize: Size(double.infinity, 48.h),
-                  backgroundColor: AppColors.brandSeed),
-              child: const Text('Back',
-                  style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.background)),
+              style: OutlinedButton.styleFrom(minimumSize: Size(double.infinity, 48.h), backgroundColor: AppColors.brandSeed),
+              child: const Text('Back', style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.background)),
             ),
           ),
         ],
@@ -354,24 +289,28 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final productLookup = {for (var p in order.products) p.id: p};
 
     // ── price calculations ──────────────────────────────────────────────────
-    final double totalMrp =
-        order.productDetails.values.fold(0.0, (sum, d) => sum + d.mrpLineTotal);
-    final tax = order.taxConfig;
-    final subtotal = order.subtotal;
+    final double totalMrp = order.productDetails.values.fold(0.0, (sum, d) => sum + d.mrpLineTotal);
+    final subtotal = order.subtotal; // This is totalSellingPrice
     final mrpDiscount = (totalMrp - subtotal).clamp(0.0, double.infinity);
-    final couponDiscount =
-        (order.discount - mrpDiscount).clamp(0.0, double.infinity);
-    final gstAmount = tax.gstPercentage > 0
-        ? (subtotal - couponDiscount).clamp(0.0, double.infinity) *
-            tax.gstPercentage /
-            100
+    final couponDiscount = (order.discount - mrpDiscount).clamp(0.0, double.infinity);
+    final netProductAmount = (subtotal - couponDiscount).clamp(0.0, double.infinity);
+
+    final platformFee = order.platformFee;
+    final parkingFee = order.parkingFee;
+    final extraOrderCharge = order.extraOrderCharge;
+
+    final baseTotal = netProductAmount + order.deliveryCharge + platformFee + parkingFee + extraOrderCharge;
+
+    final gatewayFee = (order.paymentMethod != null &&
+            order.paymentMethod!.toLowerCase() != 'cod' &&
+            order.paymentMethod!.toLowerCase() != 'cash on delivery')
+        ? baseTotal * order.taxConfig.paymentGatewayChargePercentage / 100
         : 0.0;
     // ────────────────────────────────────────────────────────────────────────
 
     final hasAddress = order.deliveryAddress.fullAddress().trim().isNotEmpty;
     final hasUser = order.user.userName.trim().isNotEmpty;
-    final wt = order.walletTransaction;
-    final hasWallet = wt != null && wt.amount > 0;
+
     final isSubscriptionOrder = order.isSubscriptionOrder;
 
     return Scaffold(
@@ -460,21 +399,17 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 var product = productLookup[productId];
                 product ??= order.products.firstWhere(
                   (p) => p.variantIds.contains(detail.packVariantId),
-                  orElse: () =>
-                      ProductModel.fromMap({'name': 'Product'}, productId),
+                  orElse: () => ProductModel.fromMap({'name': 'Product'}, productId),
                 );
                 return Column(
                   children: [
-                    InkWell(
-                        onTap: () => context.goToProductDetails(product!),
-                        child: _OrderItemRow(product: product, detail: detail)),
+                    InkWell(onTap: () => context.goToProductDetails(product!), child: _OrderItemRow(product: product, detail: detail)),
                     if (order.status == OrderStatus.delivered)
                       Padding(
                         padding: EdgeInsets.only(bottom: 8.h),
                         child: Consumer(
                           builder: (context, ref, child) {
-                            final hasReviewed = ref
-                                .watch(hasReviewedOrderItemProvider(entry.key));
+                            final hasReviewed = ref.watch(hasReviewedOrderItemProvider(entry.key));
                             return hasReviewed.maybeWhen(
                               data: (reviewed) => reviewed
                                   ? const SizedBox.shrink()
@@ -485,19 +420,13 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                                           showModalBottomSheet(
                                             context: context,
                                             isScrollControlled: true,
-                                            backgroundColor:
-                                                theme.scaffoldBackgroundColor,
+                                            backgroundColor: theme.scaffoldBackgroundColor,
                                             shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.vertical(
-                                                      top: Radius.circular(
-                                                          20.r)),
+                                              borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
                                             ),
                                             builder: (context) => Padding(
                                               padding: EdgeInsets.only(
-                                                bottom: MediaQuery.of(context)
-                                                    .viewInsets
-                                                    .bottom,
+                                                bottom: MediaQuery.of(context).viewInsets.bottom,
                                                 left: 16.w,
                                                 right: 16.w,
                                                 top: 20.h,
@@ -510,8 +439,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                                             ),
                                           );
                                         },
-                                        icon: Icon(Icons.rate_review_outlined,
-                                            size: 16.sp),
+                                        icon: Icon(Icons.rate_review_outlined, size: 16.sp),
                                         label: const Text("Rate & Review"),
                                       ),
                                     ),
@@ -534,12 +462,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               title: "Coupon Applied",
               child: Row(
                 children: [
-                  Icon(Icons.local_offer_rounded,
-                      size: 16.sp, color: AppColors.success),
+                  Icon(Icons.local_offer_rounded, size: 16.sp, color: AppColors.success),
                   SizedBox(width: 8.w),
                   Container(
-                    padding:
-                        EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                    padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(6.r),
@@ -557,11 +483,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                   ),
                   SizedBox(width: 8.w),
                   Text(
-                    "- ₹${couponDiscount.toStringAsFixed(2)} saved",
-                    style: TextStyle(
-                        color: AppColors.successDark,
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w600),
+                    "- ${AppConfig.formatPrice(couponDiscount)} saved",
+                    style: TextStyle(color: AppColors.successDark, fontSize: 12.sp, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -575,59 +498,43 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               title: "Bill Details",
               child: Column(
                 children: [
-                  if (totalMrp > 0)
-                    _BillRow("Total MRP", "₹${totalMrp.toStringAsFixed(2)}"),
+                  if (totalMrp > 0) _BillRow("Items Total (MRP)", AppConfig.formatPrice(totalMrp)),
                   if (mrpDiscount > 0)
                     _BillRow(
-                      "Discount on MRP",
-                      "- ₹${mrpDiscount.toStringAsFixed(2)}",
+                      "Product Discount",
+                      "- ${AppConfig.formatPrice(mrpDiscount)}",
                       valueColor: scheme.tertiary,
                     ),
                   if (couponDiscount > 0)
                     _BillRow(
                       "Coupon Savings",
-                      "- ₹${couponDiscount.toStringAsFixed(2)}",
+                      "- ${AppConfig.formatPrice(couponDiscount)}",
                       valueColor: AppColors.success,
                     ),
-                  if (subtotal > 0) ...[
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 4),
-                      child: Divider(height: 1),
-                    ),
-                    _BillRow("Subtotal", "₹${subtotal.toStringAsFixed(2)}"),
-                  ],
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: 4.h),
+                    child: Divider(height: 1, color: scheme.outlineVariant.withValues(alpha: 0.5)),
+                  ),
+                  _BillRow("Items Subtotal", AppConfig.formatPrice(netProductAmount), isBold: true),
+                  SizedBox(height: 8.h),
                   if (order.deliveryCharge >= 0) ...[
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 4),
-                      child: Divider(height: 1),
-                    ),
                     _BillRow(
                       "Delivery Fee",
-                      order.deliveryCharge == 0
-                          ? "FREE"
-                          : "₹${order.deliveryCharge.toStringAsFixed(2)}",
-                      valueColor:
-                          order.deliveryCharge == 0 ? AppColors.success : null,
+                      order.deliveryCharge == 0 ? "FREE" : AppConfig.formatPrice(order.deliveryCharge),
+                      valueColor: order.deliveryCharge == 0 ? AppColors.success : null,
                     ),
                   ],
-                  if (tax.platformCharge > 0)
-                    _BillRow("Platform Fee",
-                        "₹${tax.platformCharge.toStringAsFixed(2)}"),
-                  if (tax.handlingCharge > 0)
-                    _BillRow("Handling Charges",
-                        "₹${tax.handlingCharge.toStringAsFixed(2)}"),
-                  if (gstAmount > 0)
-                    _BillRow(
-                      "GST (${tax.gstPercentage.toStringAsFixed(0)}%)",
-                      "₹${gstAmount.toStringAsFixed(2)}",
-                    ),
+                  if (platformFee > 0) _BillRow("Platform Fee", AppConfig.formatPrice(platformFee)),
+                  if (parkingFee > 0) _BillRow("Parking Fee", AppConfig.formatPrice(parkingFee)),
+                  if (extraOrderCharge > 0) _BillRow("Extra Order Charge", AppConfig.formatPrice(extraOrderCharge)),
+                  if (gatewayFee > 0) _BillRow("Payment Gateway Fee", AppConfig.formatPrice(gatewayFee)),
                   Padding(
                     padding: EdgeInsets.symmetric(vertical: 4.h),
                     child: Divider(height: 1, color: scheme.outlineVariant),
                   ),
                   _BillRow(
                     "Total Amount",
-                    "₹${order.total.toStringAsFixed(2)}",
+                    AppConfig.formatPrice(order.total),
                     isBold: true,
                   ),
                 ],
@@ -641,31 +548,12 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               title: "Payment",
               child: Column(
                 children: [
-                  _BillRow(
-                      "Method", order.paymentMethod?.toUpperCase() ?? "COD"),
+                  _BillRow("Method", order.paymentMethod?.toUpperCase() ?? "COD"),
                   _BillRow(
                     "Status",
                     (order.paymentStatus ?? "Pending").toUpperCase(),
-                    valueColor: order.paymentStatus == PaymentStatus.paid
-                        ? AppColors.success
-                        : scheme.onSurfaceVariant,
+                    valueColor: order.paymentStatus == PaymentStatus.paid ? AppColors.success : scheme.onSurfaceVariant,
                   ),
-                  if (hasWallet) ...[
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 4),
-                      child: Divider(height: 1),
-                    ),
-                    _BillRow(
-                      "Wallet Debited",
-                      "₹${wt.amount.toStringAsFixed(0)}",
-                      valueColor: scheme.error,
-                    ),
-                    _BillRow(
-                      "Wallet Balance After",
-                      "₹${wt.availableAfter.toStringAsFixed(0)}",
-                      valueColor: scheme.onSurfaceVariant,
-                    ),
-                  ],
                 ],
               ),
             ),
@@ -681,8 +569,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.sticky_note_2_outlined,
-                      size: 16.sp, color: scheme.onSurfaceVariant),
+                  Icon(Icons.sticky_note_2_outlined, size: 16.sp, color: scheme.onSurfaceVariant),
                   SizedBox(width: 8.w),
                   Expanded(
                     child: Text(order.notes!, style: theme.textTheme.bodySmall),
@@ -743,8 +630,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               child: Column(
                 children: order.productDetails.keys.map((orderItemId) {
                   final productId = orderItemId.split('_').first;
-                  return ProductReviewWidget(
-                      productId: productId, onlyMyReview: true);
+                  return ProductReviewWidget(productId: productId, onlyMyReview: true);
                 }).toList(),
               ),
             ),
@@ -758,21 +644,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   }
 
   String _formatDateTime(DateTime d) {
-    const months = [
-      '',
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec'
-    ];
+    const months = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     final h = d.hour > 12 ? d.hour - 12 : (d.hour == 0 ? 12 : d.hour);
     final m = d.minute.toString().padLeft(2, '0');
     final period = d.hour >= 12 ? 'PM' : 'AM';
@@ -895,9 +767,7 @@ class _OrderHeaderCard extends StatelessWidget {
                         ),
                         SizedBox(height: 2.h),
                         Text(
-                          order.isDelivered
-                              ? "Delivered Successfully"
-                              : "Your order is being processed",
+                          order.isDelivered ? "Delivered Successfully" : "Your order is being processed",
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
@@ -908,108 +778,76 @@ class _OrderHeaderCard extends StatelessWidget {
                 ],
               ),
             ),
-            if (order.isSubscriptionOrder) ...[
-              SizedBox(height: 16.h),
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 14.w,
-                  vertical: 12.h,
-                ),
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer.withOpacity(0.5),
-                  borderRadius: BorderRadius.circular(18.r),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.autorenew_rounded,
-                      size: 20.sp,
-                      color: scheme.primary,
-                    ),
-                    SizedBox(width: 10.w),
-                    Expanded(
-                      child: Text(
-                        order.repeatSchedule?.displayString ??
-                            "Subscription Active",
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            if (!order.isDelivered &&
-                !order.isCancelled &&
-                order.deliveryType == DeliveryType.quick &&
-                order.warehouseId.isNotEmpty) ...[
-              SizedBox(height: 18.h),
-              Consumer(
-                builder: (context, ref, child) {
-                  final warehouseAsync = ref.watch(
-                    warehouseLatLngbyIdProvider(order.warehouseId),
-                  );
-
-                  return warehouseAsync.when(
-                    loading: () => const SizedBox.shrink(),
-                    error: (_, __) => const SizedBox.shrink(),
-                    data: (warehouseLatLng) {
-                      if (warehouseLatLng == null) {
-                        return const SizedBox.shrink();
-                      }
-
-                      return FutureBuilder<double?>(
-                        future: LocationUtils.distanceInKm(
-                          order.deliveryAddress.latitude,
-                          order.deliveryAddress.longitude,
-                          warehouseLatLng.latitude,
-                          warehouseLatLng.longitude,
-                        ),
-                        builder: (context, snapshot) {
-                          if (!snapshot.hasData) {
-                            return const SizedBox.shrink();
-                          }
-
-                          final minutes =
-                              ((snapshot.data ?? 0) * 5).toStringAsFixed(0);
-
-                          return Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 14.w,
-                              vertical: 12.h,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.orange.withOpacity(0.08),
-                              borderRadius: BorderRadius.circular(18.r),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.flash_on_rounded,
-                                  color: Colors.orange.shade700,
-                                  size: 18.sp,
-                                ),
-                                SizedBox(width: 10.w),
-                                Expanded(
-                                  child: Text(
-                                    "Arriving in $minutes minutes",
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.orange.shade800,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      );
-                    },
-                  );
-                },
-              ),
-            ],
+            // if (!order.isDelivered &&
+            //     !order.isCancelled &&
+            //     order.deliveryType == DeliveryType.quick &&
+            //     order.warehouseId.isNotEmpty) ...[
+            //   SizedBox(height: 18.h),
+            //   Consumer(
+            //     builder: (context, ref, child) {
+            //       final warehouseAsync = ref.watch(
+            //         warehouseLatLngbyIdProvider(order.warehouseId),
+            //       );
+            //
+            //       return warehouseAsync.when(
+            //         loading: () => const SizedBox.shrink(),
+            //         error: (_, __) => const SizedBox.shrink(),
+            //         data: (warehouseLatLng) {
+            //           if (warehouseLatLng == null) {
+            //             return const SizedBox.shrink();
+            //           }
+            //
+            //           return FutureBuilder<double?>(
+            //             future: LocationUtils.distanceInKm(
+            //               order.deliveryAddress.latitude,
+            //               order.deliveryAddress.longitude,
+            //               warehouseLatLng.latitude,
+            //               warehouseLatLng.longitude,
+            //             ),
+            //             builder: (context, snapshot) {
+            //               if (!snapshot.hasData) {
+            //                 return const SizedBox.shrink();
+            //               }
+            //
+            //               final minutes =
+            //                   ((snapshot.data ?? 0) * 5).toStringAsFixed(0);
+            //
+            //               return Container(
+            //                 padding: EdgeInsets.symmetric(
+            //                   horizontal: 14.w,
+            //                   vertical: 12.h,
+            //                 ),
+            //                 decoration: BoxDecoration(
+            //                   color: Colors.orange.withOpacity(0.08),
+            //                   borderRadius: BorderRadius.circular(18.r),
+            //                 ),
+            //                 child: Row(
+            //                   children: [
+            //                     Icon(
+            //                       Icons.flash_on_rounded,
+            //                       color: Colors.orange.shade700,
+            //                       size: 18.sp,
+            //                     ),
+            //                     SizedBox(width: 10.w),
+            //                     Expanded(
+            //                       child: Text(
+            //                         "Arriving in $minutes minutes",
+            //                         style: theme.textTheme.bodyMedium?.copyWith(
+            //                           fontWeight: FontWeight.w600,
+            //                           color: Colors.orange.shade800,
+            //                         ),
+            //                       ),
+            //                     ),
+            //                   ],
+            //                 ),
+            //               );
+            //             },
+            //           );
+            //         },
+            //       );
+            //     },
+            //   ),
+            // ],
           ],
         ),
       ),
@@ -1017,21 +855,7 @@ class _OrderHeaderCard extends StatelessWidget {
   }
 
   String _formatDate(DateTime d) {
-    const months = [
-      '',
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec'
-    ];
+    const months = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
     return '${d.day} ${months[d.month]} ${d.year}';
   }
@@ -1052,33 +876,30 @@ class _StatusChip extends StatelessWidget {
 
     switch (status.toLowerCase()) {
       case OrderStatus.confirmed:
-      case OrderStatus.shipped:
-        bg = scheme.primaryContainer;
-        fg = scheme.onPrimaryContainer;
+      case OrderStatus.packed:
+      case OrderStatus.outForDelivery:
+        bg = scheme.primary.withValues(alpha: 0.12);
+        fg = scheme.primary;
         break;
       case OrderStatus.delivered:
-        bg = scheme.tertiaryContainer;
-        fg = scheme.onTertiaryContainer;
+        bg = AppColors.successLight;
+        fg = AppColors.successDark;
         break;
       case OrderStatus.cancelled:
         bg = scheme.errorContainer;
         fg = scheme.onErrorContainer;
         break;
-      default: // pending / processing
-        bg = scheme.secondaryContainer;
-        fg = scheme.onSecondaryContainer;
+      default: // pending
+        bg = AppColors.warningBg;
+        fg = AppColors.warningDark;
     }
 
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-      decoration:
-          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20.r)),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20.r)),
       child: Text(
         status.toUpperCase(),
-        style: Theme.of(context)
-            .textTheme
-            .labelSmall
-            ?.copyWith(color: fg, fontWeight: FontWeight.bold),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: fg, fontWeight: FontWeight.bold),
       ),
     );
   }
@@ -1161,7 +982,10 @@ class _OrderItemRow extends StatelessWidget {
     final mrpPerPack = detail?.mrpPerPack ?? pricePerPack;
     final lineMrpTotal = mrpPerPack * qty;
 
-    final packLabel = packSize > 1 ? 'Pack of $packSize' : product.unit;
+    final name = detail?.name.isNotEmpty == true ? detail!.name : product.name;
+    final imageUrl =
+        detail?.imageUrl?.isNotEmpty == true ? detail!.imageUrl : (product.imageUrls.isNotEmpty ? product.imageUrls.first : null);
+    final unitLabel = detail?.unit.isNotEmpty == true ? detail!.unit : (packSize > 1 ? 'Pack of $packSize' : product.unit);
 
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 8.h),
@@ -1170,16 +994,18 @@ class _OrderItemRow extends StatelessWidget {
         children: [
           // image
           ClipRRect(
-            borderRadius: BorderRadius.circular(8.r),
+            borderRadius: BorderRadius.circular(12.r),
             child: Container(
-              width: 56.w,
-              height: 56.w,
+              width: 64.w,
+              height: 64.w,
               color: scheme.surfaceContainerHighest,
-              child: product.imageUrls.isNotEmpty
-                  ? Image.network(product.imageUrls.first,
+              child: imageUrl != null
+                  ? ImageBuilder(
+                      url: imageUrl,
+                      width: 64.w,
+                      height: 64.w,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Icon(Icons.shopping_bag,
-                          color: scheme.onSurfaceVariant))
+                    )
                   : Icon(Icons.shopping_bag, color: scheme.onSurfaceVariant),
             ),
           ),
@@ -1189,48 +1015,47 @@ class _OrderItemRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  product.name,
+                  name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14.sp,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
                 SizedBox(height: 2.h),
-                Text("$packLabel  ×  $qty",
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: scheme.onSurfaceVariant)),
+                Text("$unitLabel  ×  $qty",
+                    style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600)),
                 SizedBox(height: 6.h),
                 // price breakdown box
                 Container(
-                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
+                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
                   decoration: BoxDecoration(
                     color: scheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(6.r),
+                    borderRadius: BorderRadius.circular(10.r),
                   ),
                   child: Column(
                     children: [
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text("Item Total", style: theme.textTheme.labelSmall),
+                          Text("Item Total", style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600)),
                           Text(
-                            "₹${lineTotal.toStringAsFixed(2)}",
-                            style: theme.textTheme.labelSmall
-                                ?.copyWith(fontWeight: FontWeight.bold),
+                            AppConfig.formatPrice(lineTotal),
+                            style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w900, color: AppColors.brandSeed),
                           ),
                         ],
                       ),
                       if (lineMrpTotal > lineTotal)
                         Padding(
-                          padding: EdgeInsets.only(top: 2.h),
+                          padding: EdgeInsets.only(top: 4.h),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text("MRP",
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                      color: scheme.onSurfaceVariant)),
+                              Text("MRP", style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
                               Text(
-                                "₹${lineMrpTotal.toStringAsFixed(2)}",
+                                AppConfig.formatPrice(lineMrpTotal),
                                 style: theme.textTheme.labelSmall?.copyWith(
                                   decoration: TextDecoration.lineThrough,
                                   color: scheme.onSurfaceVariant,
@@ -1261,8 +1086,7 @@ class _BillRow extends StatelessWidget {
   final Color? valueColor;
   final bool isBold;
 
-  const _BillRow(this.label, this.value,
-      {this.valueColor, this.isBold = false});
+  const _BillRow(this.label, this.value, {this.valueColor, this.isBold = false});
 
   @override
   Widget build(BuildContext context) {
@@ -1273,9 +1097,7 @@ class _BillRow extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label,
-              style: theme.textTheme.bodySmall?.copyWith(
-                  fontWeight: isBold ? FontWeight.bold : FontWeight.normal)),
+          Text(label, style: theme.textTheme.bodySmall?.copyWith(fontWeight: isBold ? FontWeight.bold : FontWeight.normal)),
           Text(value,
               style: theme.textTheme.bodySmall?.copyWith(
                 fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
@@ -1317,13 +1139,9 @@ class _InfoRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label,
-                  style: theme.textTheme.labelSmall
-                      ?.copyWith(color: scheme.onSurfaceVariant)),
+              Text(label, style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
               SizedBox(height: 2.h),
-              Text(value,
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(fontWeight: FontWeight.w600)),
+              Text(value, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
             ],
           ),
         ),
@@ -1343,8 +1161,7 @@ class DeliveryAgentTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
-    final deliveryAgentAsync =
-        ref.watch(deliveryAgentProvider(deliveryAgentId));
+    final deliveryAgentAsync = ref.watch(deliveryAgentProvider(deliveryAgentId));
 
     return deliveryAgentAsync.when(
       loading: () => const SizedBox.shrink(),
@@ -1353,49 +1170,33 @@ class DeliveryAgentTile extends ConsumerWidget {
         if (data == null) return const SizedBox.shrink();
         return Card(
           surfaceTintColor: scheme.surface,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
           child: Padding(
             padding: EdgeInsets.all(12.w),
             child: Row(
               children: [
                 CircleAvatar(
                   radius: 22.r,
-                  backgroundImage: data.profileImageUrl.isNotEmpty
-                      ? NetworkImage(data.profileImageUrl)
-                      : null,
-                  onBackgroundImageError:
-                      data.profileImageUrl.isNotEmpty ? (_, __) {} : null,
-                  child: data.profileImageUrl.isEmpty
-                      ? const Icon(Icons.person, color: AppColors.textSecondary)
-                      : null,
+                  backgroundImage: data.profileImageUrl.isNotEmpty ? NetworkImage(data.profileImageUrl) : null,
+                  onBackgroundImageError: data.profileImageUrl.isNotEmpty ? (_, __) {} : null,
+                  child: data.profileImageUrl.isEmpty ? const Icon(Icons.person, color: AppColors.textSecondary) : null,
                 ),
                 SizedBox(width: 12.w),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text("Delivery Agent",
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelSmall
-                              ?.copyWith(color: scheme.onSurfaceVariant)),
-                      Text(data.fullName,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
-                              ?.copyWith(fontWeight: FontWeight.w600)),
+                      Text("Delivery Agent", style: Theme.of(context).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+                      Text(data.fullName, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
                     ],
                   ),
                 ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Icon(Icons.two_wheeler,
-                        size: 16.sp, color: scheme.onSurfaceVariant),
+                    Icon(Icons.two_wheeler, size: 16.sp, color: scheme.onSurfaceVariant),
                     SizedBox(height: 2.h),
-                    Text(data.bikeNumber,
-                        style: Theme.of(context).textTheme.labelSmall),
+                    Text(data.bikeNumber, style: Theme.of(context).textTheme.labelSmall),
                   ],
                 ),
               ],
@@ -1430,9 +1231,8 @@ class OrderProgressBar extends ConsumerWidget {
       case OrderStatus.pending:
         return 1;
       case OrderStatus.confirmed:
-      case OrderStatus.processing:
+      case OrderStatus.packed:
         return 2;
-      case OrderStatus.shipped:
       case OrderStatus.outForDelivery:
         return 3;
       case OrderStatus.delivered:
@@ -1483,9 +1283,7 @@ class OrderProgressBar extends ConsumerWidget {
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 300),
                   height: 2.h,
-                  color: isFilled
-                      ? scheme.primary
-                      : scheme.surfaceContainerHighest,
+                  color: isFilled ? scheme.primary : scheme.surfaceContainerHighest,
                 ),
               );
             }

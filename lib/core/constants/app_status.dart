@@ -5,8 +5,7 @@
 abstract final class OrderStatus {
   static const String pending = 'pending';
   static const String confirmed = 'confirmed';
-  static const String processing = 'processing';
-  static const String shipped = 'shipped';
+  static const String packed = 'packed';
   static const String outForDelivery = 'out_for_delivery';
   static const String delivered = 'delivered';
   static const String cancelled = 'cancelled';
@@ -21,8 +20,7 @@ abstract final class PaymentStatus {
 
 abstract final class PaymentMethod {
   static const String cod = 'COD';
-  static const String online = 'ONLINE';
-  static const String wallet = 'WALLET';
+  static const String online = 'ONLINE'; 
 }
 
 abstract final class EntityStatus {
@@ -54,4 +52,18 @@ abstract final class SubscriptionStatus {
   static const String active = 'active';
   static const String paused = 'paused';
   static const String cancelled = 'cancelled';
+}
+
+abstract final class KycStatus {
+  static const String draft = 'draft';
+  static const String pending = 'pending';
+  static const String approved = 'approved';
+  static const String rejected = 'rejected';
+}
+
+abstract final class BusinessType {
+  static const String soleProprietor = 'sole_proprietor';
+  static const String partnership = 'partnership';
+  static const String privateLimited = 'private_limited';
+  static const String llp = 'llp';
 }
