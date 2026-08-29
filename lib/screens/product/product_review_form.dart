@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sure_wholesaler/core/constants/app_constants.dart';
 import 'package:sure_wholesaler/notifiers/product_review_notifier.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 import 'package:sure_wholesaler/widgets/app_loader.dart';
 
 class ProductReviewForm extends ConsumerStatefulWidget {
@@ -120,8 +121,10 @@ class _ProductReviewFormState extends ConsumerState<ProductReviewForm> {
     if (!_formKey.currentState!.validate()) return;
 
     if (_rating == 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please select rating")),
+      AppNotifications.showError(
+        context,
+        title: 'Error',
+        message: 'Please select rating',
       );
       return;
     }
@@ -141,13 +144,17 @@ class _ProductReviewFormState extends ConsumerState<ProductReviewForm> {
 
       if (mounted) {
         Navigator.pop(context); // close form
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Review submitted")),
+        AppNotifications.showSuccess(
+          context,
+          title: 'Success',
+          message: 'Review submitted',
         );
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error: $e")),
+      AppNotifications.showError(
+        context,
+        title: 'Error',
+        message: 'Error: $e',
       );
     }
 

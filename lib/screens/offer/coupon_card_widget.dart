@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:sure_wholesaler/core/constants/app_colors.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:sure_wholesaler/models/coupon_model.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 
 import '../../core/constants/app_constants.dart';
 
@@ -310,12 +311,10 @@ class _CodeChip extends StatelessWidget {
     return GestureDetector(
       onTap: () {
         Clipboard.setData(ClipboardData(text: code));
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Code "$code" copied!'),
-            duration: const Duration(seconds: 2),
-            behavior: SnackBarBehavior.floating,
-          ),
+        AppNotifications.showSuccess(
+          context,
+          title: 'Success',
+          message: 'Code "$code" copied!',
         );
       },
       child: Container(

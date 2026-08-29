@@ -26,7 +26,9 @@ import 'package:sure_wholesaler/services/razorpay_helper.dart';
 import 'package:sure_wholesaler/services/whatsapp_api_service.dart';
 import 'package:sure_wholesaler/widgets/app_loader.dart';
 import 'package:sure_wholesaler/widgets/image_builder.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 
+import '../../core/routing/app_router.dart';
 import '../../utils/location_base_classes/location_utils.dart';
 
 // ─── delivery calculation result ──────────────────────────────────────────────
@@ -246,12 +248,28 @@ class _OrderSummaryScreenState extends ConsumerState<OrderSummaryScreen> {
   void _handlePaymentError(String error) {
     if (!mounted) return;
     setState(() => _isPlacingOrder = false);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Payment failed: $error")));
+    AppNotifications.showError(
+      context,
+      title: 'Error',
+      message: 'Payment failed: $error',
+    );
   }
 
   void _clearCartAndNavigate() {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Order placed successfully!")));
+    // 1. Navigate to Home immediately
     context.go(AppRoutes.home);
+
+    // 2. Wait for navigation to complete and UI to settle
+    Future.delayed(const Duration(milliseconds: 600), () {
+      final globalContext = rootNavigatorKey.currentContext;
+      if (globalContext != null) {
+        AppNotifications.showSuccess(
+          globalContext,
+          title: 'Success',
+          message: 'Order placed successfully!',
+        );
+      }
+    });
   }
 
   Future<void> _sendOrderBillToWhatsApp(OrderModel order) async {
@@ -296,7 +314,11 @@ class _OrderSummaryScreenState extends ConsumerState<OrderSummaryScreen> {
     if (reason == null) {
       ref.read(appliedCouponProvider.notifier).apply(coupon);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reason)));
+      AppNotifications.showError(
+        context,
+        title: 'Error',
+        message: reason,
+      );
     }
   }
 
@@ -594,7 +616,11 @@ class _OrderSummaryScreenState extends ConsumerState<OrderSummaryScreen> {
     _OrderCharges charges,
   ) async {
     if (_selectedPaymentMethod == 'UPI' && !_upiValid) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please enter a valid UPI ID')));
+      AppNotifications.showError(
+        context,
+        title: 'Error',
+        message: 'Please enter a valid UPI ID',
+      );
       return;
     }
 
@@ -620,6 +646,15 @@ class _OrderSummaryScreenState extends ConsumerState<OrderSummaryScreen> {
       taxConfig: warehouse.taxConfig,
       paymentMethod: _selectedPaymentMethod,
     );
+
+    if (AppConfig.getCleanPrice(freshCharges.total) < 100) {
+      AppNotifications.showError(
+        context,
+        title: 'Error',
+        message: 'Minimum order amount is ₹100',
+      );
+      return;
+    }
 
     setState(() => _isPlacingOrder = true);
 
@@ -735,7 +770,7 @@ class _OrderSummaryScreenState extends ConsumerState<OrderSummaryScreen> {
         _razorPay?.initiatePayment(
           amount: freshCharges.total,
           name: AppConfig.appName,
-          description: 'Payment for Order ${persistedOrder.orderNumber}',
+          description: 'Payment for ${persistedOrder.orderNumber}',
           prefill: {
             'contact': address.user.mobileNo,
             'email': address.user.email ?? '',
@@ -752,7 +787,11 @@ class _OrderSummaryScreenState extends ConsumerState<OrderSummaryScreen> {
       if (mounted) {
         print(e.toString());
         if (kDebugMode) debugPrint(e.toString());
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Failed to place order: $e")));
+        AppNotifications.showError(
+          context,
+          title: 'Error',
+          message: 'Failed to place order: $e',
+        );
       }
     } finally {
       if (mounted) setState(() => _isPlacingOrder = false);

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sure_wholesaler/core/routing/app_routes.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../models/cart_model.dart';
@@ -127,8 +128,7 @@ mixin CampaignLayoutMixin {
                     if (campaign.type == CampaignType.seasonal) ...[
                       SizedBox(width: 8.w),
                       Container(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 6.w, vertical: 2.h),
+                        padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
                         decoration: BoxDecoration(
                           color: Colors.red.shade600,
                           borderRadius: BorderRadius.circular(4.r),
@@ -190,10 +190,8 @@ mixin CampaignLayoutMixin {
           data: (product) {
             if (product == null) return const SizedBox.shrink();
             final itemWidth = width?.w ?? ProductCardWidget.gridWidth;
-            final itemHeight = width != null 
-                ? (width.w + 50.h) 
-                : ProductCardWidget.gridHeight;
-                
+            final itemHeight = width != null ? (width.w + 50.h) : ProductCardWidget.gridHeight;
+
             return Padding(
               padding: EdgeInsets.only(right: 8.w),
               child: SizedBox(
@@ -207,26 +205,21 @@ mixin CampaignLayoutMixin {
                     if (activeVariants.isEmpty) return;
                     final variant = activeVariants.first;
                     final deliveryType =
-                        variant.availableDeliveryTypes.isNotEmpty
-                            ? variant.availableDeliveryTypes.first
-                            : DeliveryType.quick;
+                        variant.availableDeliveryTypes.isNotEmpty ? variant.availableDeliveryTypes.first : DeliveryType.quick;
                     final warehouseId = variant.inventory?.warehouseId ??
                         ref.read(cartProvider).value?.warehouseId ??
                         ref.read(resolvedWarehouseProvider).firstOrNull ??
                         'default';
-                    ref.read(cartProvider.notifier).addToCart(
-                        CartItem.fromVariant(
-                            variant: variant,
-                            deliveryType: deliveryType,
-                            warehouseId: warehouseId));
+                    ref
+                        .read(cartProvider.notifier)
+                        .addToCart(CartItem.fromVariant(variant: variant, deliveryType: deliveryType, warehouseId: warehouseId));
 
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('${product.name} added to cart'),
-                        action: SnackBarAction(
-                            label: 'VIEW',
-                            onPressed: () => context.push('/cart')),
-                      ),
+                    AppNotifications.showPremiumNotification(
+                      context,
+                      title: 'Success',
+                      message: '${product.name} added to cart',
+                      buttonLabel: 'VIEW',
+                      onButtonPressed: () => context.push('/cart'),
                     );
                   },
                 ),

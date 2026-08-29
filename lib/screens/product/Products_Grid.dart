@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:sure_wholesaler/models/pack_variant_model.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 
 import 'package:sure_wholesaler/notifiers/product_notifier.dart';
 import 'package:sure_wholesaler/widgets/Product_Card_Widget.dart';
@@ -290,8 +291,10 @@ class _ProductsGridState extends ConsumerState<ProductsGrid> {
           onAddToCart: () {
             final activeVariants = displayedProducts[index].activePackVariants;
             if (activeVariants.isEmpty) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('No pack variants available')),
+              AppNotifications.showError(
+                context,
+                title: 'Error',
+                message: 'No pack variants available',
               );
               return;
             }

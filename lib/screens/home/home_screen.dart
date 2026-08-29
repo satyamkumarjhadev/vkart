@@ -21,6 +21,7 @@ import 'package:sure_wholesaler/notifiers/flash_sale_notifier.dart';
 import 'package:sure_wholesaler/notifiers/product_notifier.dart';
 import 'package:sure_wholesaler/screens/home/buy_again_card.dart';
 import 'package:sure_wholesaler/services/warehouse_service.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 import 'package:sure_wholesaler/utils/locationProviders.dart' as loc;
 import 'package:sure_wholesaler/widgets/SlidersWidget.dart';
 import 'package:sure_wholesaler/widgets/app_loader.dart';
@@ -404,8 +405,10 @@ class _TopElectronicsSliver extends ConsumerWidget {
                                   warehouseId: 'default',
                                 ),
                               );
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('${product.name} added to cart')),
+                          AppNotifications.showPremiumNotification(
+                            context,
+                            title: 'Success',
+                            message: '${product.name} added to cart',
                           );
                         },
                       ),
@@ -586,11 +589,12 @@ class _SearchResultsSliver extends ConsumerWidget {
                           .read(cartProvider.notifier)
                           .addToCart(CartItem.fromVariant(variant: variant, deliveryType: deliveryType, warehouseId: warehouseId));
 
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('${product.name} added to cart'),
-                          action: SnackBarAction(label: 'VIEW', onPressed: () => context.push('/cart')),
-                        ),
+                      AppNotifications.showPremiumNotification(
+                        context,
+                        title: 'Success',
+                        message: '${product.name} added to cart',
+                        buttonLabel: 'VIEW',
+                        onButtonPressed: () => context.push('/cart'),
                       );
                     },
                   ),
@@ -803,7 +807,8 @@ class _QuickActionTile extends StatelessWidget {
               ),
             ),
           ],
-        ), ),
+        ),
+      ),
     );
   }
 }

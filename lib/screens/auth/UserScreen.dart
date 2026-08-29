@@ -12,6 +12,7 @@ import 'package:sure_wholesaler/core/routing/app_routes.dart';
 import 'package:sure_wholesaler/core/services/notification_service.dart';
 import 'package:sure_wholesaler/models/UserModel.dart';
 import 'package:sure_wholesaler/notifiers/user_notifier.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 
 class UserScreen extends ConsumerStatefulWidget {
   final String mobileNumber;
@@ -62,8 +63,10 @@ class _UserScreenState extends ConsumerState<UserScreen> {
     }
 
     if (!_agreeToTerms) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please accept the Terms & Privacy Policy')),
+      AppNotifications.showError(
+        context,
+        title: 'Error',
+        message: 'Please accept the Terms & Privacy Policy',
       );
       return;
     }
@@ -103,8 +106,10 @@ class _UserScreenState extends ConsumerState<UserScreen> {
       context.go(AppRoutes.home);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
+        AppNotifications.showError(
+          context,
+          title: 'Error',
+          message: 'Error: $e',
         );
       }
     } finally {

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sure_wholesaler/core/routing/app_routes.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 
 import 'package:sure_wholesaler/firebase/variant_firestore_ds.dart';
 import 'package:sure_wholesaler/models/cart_model.dart';
@@ -172,26 +173,28 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetails> {
 
   void _addSelectedVariantToCart(ProductModel product) {
     if (_selectedVariant == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a pack size')),
+      AppNotifications.showError(
+        context,
+        title: 'Error',
+        message: 'Please select a pack size',
       );
       return;
     }
 
     if (_selectedVariant!.stock <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('This item is currently out of stock')),
+      AppNotifications.showError(
+        context,
+        title: 'Error',
+        message: 'This item is currently out of stock',
       );
       return;
     }
 
     if (_quantity < _selectedVariant!.moq) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Minimum order quantity for this item is ${_selectedVariant!.moq} packs',
-          ),
-        ),
+      AppNotifications.showError(
+        context,
+        title: 'Error',
+        message: 'Minimum order quantity for this item is ${_selectedVariant!.moq} packs',
       );
       return;
     }
@@ -204,8 +207,10 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetails> {
 
     final types = _selectedVariant!.availableDeliveryTypes;
     if (types.length > 1 && _selectedDeliveryType == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a delivery type')),
+      AppNotifications.showError(
+        context,
+        title: 'Error',
+        message: 'Please select a delivery type',
       );
       return;
     }
@@ -225,19 +230,15 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetails> {
       cartItem,
     );
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '${product.name} (Pack of ${_selectedVariant!.packSize} x $_quantity) added to cart',
-        ),
-        action: SnackBarAction(
-          label: 'VIEW CART',
-          onPressed: () {
-            final tab = deliveryType == DeliveryType.scheduled ? 1 : 0;
-            context.pushReplacement('${AppRoutes.cart}?tab=$tab');
-          },
-        ),
-      ),
+    AppNotifications.showPremiumNotification(
+      context,
+      title: 'Success',
+      message: '${product.name} added to cart',
+      buttonLabel: 'VIEW CART',
+      onButtonPressed: () {
+        final tab = deliveryType == DeliveryType.scheduled ? 1 : 0;
+        context.pushReplacement('${AppRoutes.cart}?tab=$tab');
+      },
     );
   }
 
@@ -572,15 +573,21 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetails> {
     ref.invalidate(isSubscribedProvider(productId));
 
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            success
-                ? (isCurrentlySubscribed ? 'Stock alert removed' : 'You\'ll be notified when $productName is back in stock')
-                : 'Something went wrong. Please try again.',
-          ),
-        ),
-      );
+      if (success) {
+        AppNotifications.showSuccess(
+          context,
+          title: 'Success',
+          message: isCurrentlySubscribed
+              ? 'Stock alert removed'
+              : 'You\'ll be notified when $productName is back in stock',
+        );
+      } else {
+        AppNotifications.showError(
+          context,
+          title: 'Error',
+          message: 'Something went wrong. Please try again.',
+        );
+      }
     }
   }
 

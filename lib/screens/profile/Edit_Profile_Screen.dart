@@ -9,6 +9,7 @@ import 'package:loading_animation_widget/loading_animation_widget.dart';
 
 import 'package:sure_wholesaler/models/UserModel.dart';
 import 'package:sure_wholesaler/notifiers/user_notifier.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 
 class EditProfileFormWidget extends ConsumerStatefulWidget {
   const EditProfileFormWidget({super.key});
@@ -88,20 +89,18 @@ class _EditProfileFormWidgetState extends ConsumerState<EditProfileFormWidget> {
           );
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            content: const Text("Profile updated successfully"),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18.r),
-            ),
-          ),
+        AppNotifications.showSuccess(
+          context,
+          title: 'Success',
+          message: 'Profile updated successfully',
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
+        AppNotifications.showError(
+          context,
+          title: 'Error',
+          message: 'Error: $e',
         );
       }
     } finally {

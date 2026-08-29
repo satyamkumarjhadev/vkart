@@ -7,6 +7,7 @@ import 'package:sure_wholesaler/models/stock_alert_model.dart';
 import 'package:sure_wholesaler/notifiers/product_notifier.dart';
 import 'package:sure_wholesaler/notifiers/stock_alert_notifier.dart';
 import 'package:intl/intl.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 import 'package:sure_wholesaler/widgets/app_loader.dart';
 
 class StockAlertScreen extends ConsumerStatefulWidget {
@@ -122,16 +123,15 @@ class _StockAlertScreenState extends ConsumerState<StockAlertScreen> {
         ref.read(userStockAlertsProvider.notifier).unsubscribe(
               productId: alert.productId,
             );
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Alert removed for ${alert.productName}'),
-          ),
+        AppNotifications.showSuccess(
+          context,
+          title: 'Success',
+          message: 'Alert removed for ${alert.productName}',
         );
       },
       child: InkWell(
         onTap: () async {
-          final product =
-              await ref.read(productByIdProvider(alert.productId).future);
+          final product = await ref.read(productByIdProvider(alert.productId).future);
           if (product == null || !mounted) return;
           context.goToProductDetails(product);
         },
@@ -223,20 +223,22 @@ class _StockAlertScreenState extends ConsumerState<StockAlertScreen> {
   void _onRemoveAlert(StockAlertModel alert) async {
     final confirmed = await _showDeleteConfirmation(Theme.of(context));
     if (confirmed == true) {
-      final success = await ref
-          .read(userStockAlertsProvider.notifier)
-          .unsubscribe(productId: alert.productId);
+      final success = await ref.read(userStockAlertsProvider.notifier).unsubscribe(productId: alert.productId);
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              success
-                  ? 'Alert removed for ${alert.productName}'
-                  : 'Failed to remove alert',
-            ),
-          ),
-        );
+        if (success) {
+          AppNotifications.showSuccess(
+            context,
+            title: 'Success',
+            message: 'Alert removed for ${alert.productName}',
+          );
+        } else {
+          AppNotifications.showError(
+            context,
+            title: 'Error',
+            message: 'Failed to remove alert',
+          );
+        }
       }
     }
   }

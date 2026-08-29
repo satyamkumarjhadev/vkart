@@ -7,6 +7,7 @@ import 'package:sure_wholesaler/models/cart_model.dart';
 import 'package:sure_wholesaler/models/pack_variant_model.dart';
 
 import 'package:sure_wholesaler/models/product_model.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 import 'package:sure_wholesaler/notifiers/cart_notifier.dart';
 import 'package:sure_wholesaler/notifiers/product_notifier.dart';
 import 'package:sure_wholesaler/widgets/Product_Card_Widget.dart';
@@ -38,8 +39,7 @@ class _SearchIconWidgetState extends ConsumerState<SearchIconWidget> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 100) {
+    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 100) {
       if (_hasMoreData && !_isLoadingMore) {
         _loadMoreProducts();
       }
@@ -52,8 +52,7 @@ class _SearchIconWidgetState extends ConsumerState<SearchIconWidget> {
           ? allProducts
           : allProducts.where((p) {
               final q = query.toLowerCase();
-              return p.name.toLowerCase().contains(q) ||
-                  (p.description?.toLowerCase().contains(q) ?? false);
+              return p.name.toLowerCase().contains(q) || (p.description?.toLowerCase().contains(q) ?? false);
             }).toList();
 
       _currentPage = 1;
@@ -149,12 +148,10 @@ class _SearchIconWidgetState extends ConsumerState<SearchIconWidget> {
               ),
               decoration: InputDecoration(
                 hintText: 'Search products...',
-                prefixIcon: Icon(Icons.search,
-                    color: theme.colorScheme.onSurfaceVariant),
+                prefixIcon: Icon(Icons.search, color: theme.colorScheme.onSurfaceVariant),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
-                        icon: Icon(Icons.clear,
-                            color: theme.colorScheme.onSurfaceVariant),
+                        icon: Icon(Icons.clear, color: theme.colorScheme.onSurfaceVariant),
                         onPressed: _clearSearch,
                       )
                     : null,
@@ -199,9 +196,7 @@ class _SearchIconWidgetState extends ConsumerState<SearchIconWidget> {
                           ),
                           SizedBox(height: 16.h),
                           Text(
-                            _searchController.text.isEmpty
-                                ? 'No products available'
-                                : 'No results for "${_searchController.text}"',
+                            _searchController.text.isEmpty ? 'No products available' : 'No results for "${_searchController.text}"',
                             style: theme.textTheme.bodyLarge,
                             textAlign: TextAlign.center,
                           ),
@@ -231,8 +226,7 @@ class _SearchIconWidgetState extends ConsumerState<SearchIconWidget> {
                           GridView.builder(
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
+                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 4,
                               crossAxisSpacing: 8.w,
                               mainAxisSpacing: 12.h,
@@ -249,52 +243,43 @@ class _SearchIconWidgetState extends ConsumerState<SearchIconWidget> {
                               },
                               onAddToCart: () async {
                                 final product = displayedProducts[index];
-                                final activeVariants =
-                                    product.activePackVariants;
+                                final activeVariants = product.activePackVariants;
                                 if (activeVariants.isEmpty) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                        content:
-                                            Text('No pack variants available')),
+                                  AppNotifications.showError(
+                                    context,
+                                    title: 'Error',
+                                    message: 'No pack variants available',
                                   );
                                   return;
                                 }
 
                                 final variant = activeVariants.first;
                                 if (variant.stock <= 0) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                        content: Text(
-                                            'This product is out of stock')),
+                                  AppNotifications.showError(
+                                    context,
+                                    title: 'Error',
+                                    message: 'This product is out of stock',
                                   );
                                   return;
                                 }
 
-                                final warehouseId = variant
-                                        .inventory?.warehouseId ??
+                                final warehouseId = variant.inventory?.warehouseId ??
                                     ref.read(cartProvider).value?.warehouseId ??
-                                    ref
-                                        .read(resolvedWarehouseProvider)
-                                        .firstOrNull ??
+                                    ref.read(resolvedWarehouseProvider).firstOrNull ??
                                     'default';
-                                final availableReachableTypes =
-                                    variant.availableDeliveryTypes;
+                                final availableReachableTypes = variant.availableDeliveryTypes;
 
-                                if (availableReachableTypes.isEmpty ||
-                                    warehouseId == 'default') {
+                                if (availableReachableTypes.isEmpty || warehouseId == 'default') {
                                   if (!mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'This product is out of reach for the selected warehouse',
-                                      ),
-                                    ),
+                                  AppNotifications.showError(
+                                    context,
+                                    title: 'Error',
+                                    message: 'This product is out of reach for the selected warehouse',
                                   );
                                   return;
                                 }
 
-                                final deliveryType =
-                                    availableReachableTypes.first;
+                                final deliveryType = availableReachableTypes.first;
 
                                 ref.read(cartProvider.notifier).addToCart(
                                       CartItem.fromVariant(
@@ -304,21 +289,15 @@ class _SearchIconWidgetState extends ConsumerState<SearchIconWidget> {
                                       ),
                                     );
 
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                        '${product.name} (Pack of ${variant.packSize}) added to cart'),
-                                    action: SnackBarAction(
-                                      label: 'VIEW CART',
-                                      onPressed: () {
-                                        final tab = deliveryType ==
-                                                DeliveryType.scheduled
-                                            ? 1
-                                            : 0;
-                                        context.push('/cart?tab=$tab');
-                                      },
-                                    ),
-                                  ),
+                                AppNotifications.showPremiumNotification(
+                                  context,
+                                  title: 'Success',
+                                  message: '${product.name} (Pack of ${variant.packSize}) added to cart',
+                                  buttonLabel: 'VIEW CART',
+                                  onButtonPressed: () {
+                                    final tab = deliveryType == DeliveryType.scheduled ? 1 : 0;
+                                    context.push('/cart?tab=$tab');
+                                  },
                                 );
                               },
                               product: displayedProducts[index],

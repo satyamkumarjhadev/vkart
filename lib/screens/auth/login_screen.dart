@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:smart_auth/smart_auth.dart';
 import 'package:sure_wholesaler/core/constants/app_constants.dart';
 import 'package:sure_wholesaler/core/routing/app_routes.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/auth_service.dart';
@@ -262,6 +263,15 @@ class _LoginScreenState extends State<LoginScreen> {
           FilteringTextInputFormatter.digitsOnly,
           _FirstDigitAllowedFormatter(),
         ],
+        validator: (value) {
+          if (value == null || value.isEmpty) {
+            return 'Please enter mobile number';
+          }
+          if (value.length != 10) {
+            return 'Please enter 10 digit mobile number';
+          }
+          return null;
+        },
         decoration: InputDecoration(
           hintText: 'Mobile Number',
           hintStyle: TextStyle(
@@ -371,8 +381,10 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString().replaceAll('Exception: ', ''))),
+        AppNotifications.showError(
+          context,
+          title: 'Error',
+          message: e.toString().replaceAll('Exception: ', ''),
         );
       }
     }
@@ -391,12 +403,10 @@ class _LoginScreenState extends State<LoginScreen> {
         verificationFailed: (e) {
           if (mounted) {
             setState(() => _isLoading = false);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(e.message ?? 'Verification failed'),
-                behavior: SnackBarBehavior.floating,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
-              ),
+            AppNotifications.showError(
+              context,
+              title: 'Error',
+              message: e.message ?? 'Verification failed',
             );
           }
         },

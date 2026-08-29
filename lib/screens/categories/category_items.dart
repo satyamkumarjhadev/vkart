@@ -11,6 +11,7 @@ import 'package:sure_wholesaler/models/product_model.dart';
 import 'package:sure_wholesaler/widgets/NoProductWidget.dart';
 import 'package:sure_wholesaler/notifiers/cart_notifier.dart';
 import 'package:sure_wholesaler/notifiers/product_notifier.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 import 'package:sure_wholesaler/widgets/Product_Card_Widget.dart';
 import 'package:sure_wholesaler/widgets/app_loader.dart';
 import 'package:sure_wholesaler/widgets/components.dart';
@@ -591,16 +592,20 @@ class _CategoryItemsState extends ConsumerState<CategoryItems> {
   void _onAddToCart(ProductModel product) {
     final activeVariants = product.activePackVariants;
     if (activeVariants.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No pack variants available')),
+      AppNotifications.showError(
+        context,
+        title: 'Error',
+        message: 'No pack variants available',
       );
       return;
     }
 
     final variant = activeVariants.first;
     if (variant.stock <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('This product is out of stock')),
+      AppNotifications.showError(
+        context,
+        title: 'Error',
+        message: 'This product is out of stock',
       );
       return;
     }
@@ -614,17 +619,15 @@ class _CategoryItemsState extends ConsumerState<CategoryItems> {
           CartItem.fromVariant(variant: variant, deliveryType: deliveryType, warehouseId: warehouseId),
         );
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${product.name} (Pack of ${variant.packSize}) added to cart'),
-        action: SnackBarAction(
-          label: 'VIEW CART',
-          onPressed: () {
-            final tab = deliveryType == DeliveryType.scheduled ? 1 : 0;
-            context.push('/cart?tab=$tab');
-          },
-        ),
-      ),
+    AppNotifications.showPremiumNotification(
+      context,
+      title: 'Success',
+      message: '${product.name} (Pack of ${variant.packSize}) added to cart',
+      buttonLabel: 'VIEW CART',
+      onButtonPressed: () {
+        final tab = deliveryType == DeliveryType.scheduled ? 1 : 0;
+        context.push('/cart?tab=$tab');
+      },
     );
   }
 }

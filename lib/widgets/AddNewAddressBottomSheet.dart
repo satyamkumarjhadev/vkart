@@ -8,6 +8,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:geocoding/geocoding.dart' as geocoding;
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:sure_wholesaler/core/constants/app_colors.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 
 import '../models/address_model.dart';
 import '../notifiers/address_notifier.dart';
@@ -95,21 +96,18 @@ class _AddNewAddressBottomSheetState extends ConsumerState<AddNewAddressBottomSh
       _isFromCurrentLocation = true;
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Location fetched successfully'),
-            behavior: SnackBarBehavior.floating,
-          ),
+        AppNotifications.showSuccess(
+          context,
+          title: 'Success',
+          message: 'Location fetched successfully',
         );
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to fetch location'),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-          ),
+        AppNotifications.showError(
+          context,
+          title: 'Error',
+          message: 'Failed to fetch location',
         );
       }
     } finally {

@@ -7,6 +7,7 @@ import 'package:sure_wholesaler/core/routing/app_routes.dart';
 import 'package:sure_wholesaler/notifiers/notification_notifier.dart';
 import 'package:sure_wholesaler/models/app_notification_model.dart';
 import 'package:sure_wholesaler/widgets/app_loader.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 
 class NotificationScreen extends ConsumerWidget {
   const NotificationScreen({super.key});
@@ -179,11 +180,10 @@ class _NotificationTile extends ConsumerWidget {
         }
 
         // If no ID is found, just show a message if it's not a generic system notification
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Notification details not available"),
-            duration: Duration(seconds: 2),
-          ),
+        AppNotifications.showError(
+          context,
+          title: 'Error',
+          message: 'Notification details not available',
         );
       },
     );

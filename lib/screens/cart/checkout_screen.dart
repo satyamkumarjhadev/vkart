@@ -11,6 +11,7 @@ import 'package:riverpod/src/framework.dart';
 import 'package:sure_wholesaler/core/constants/app_colors.dart';
 import 'package:sure_wholesaler/core/routing/app_routes.dart';
 import 'package:sure_wholesaler/services/warehouse_service.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 import 'package:sure_wholesaler/utils/location_base_classes/location_models.dart';
 import 'package:sure_wholesaler/utils/location_base_classes/location_service.dart';
 
@@ -137,8 +138,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       });
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to get location: ${e.toString()}')),
+        AppNotifications.showError(
+          context,
+          title: 'Error',
+          message: 'Failed to get location: ${e.toString()}',
         );
       }
     } finally {
@@ -313,18 +316,20 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     }
 
     if (selectedAddress == null || user == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(
-                'Please select a delivery address${selectedAddress} , ${user}')),
+      AppNotifications.showError(
+        context,
+        title: 'Error',
+        message: 'Please select a delivery address',
       );
       return;
     }
 
     // New: Check for selected schedule if it's a subscription
     if (widget.isSubscription && _selectedRepeatSchedule == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a repeat schedule')),
+      AppNotifications.showError(
+        context,
+        title: 'Error',
+        message: 'Please select a repeat schedule',
       );
       return;
     }

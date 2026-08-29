@@ -212,7 +212,7 @@ class _OrderCard extends StatelessWidget {
         onTap: () => context.pushNamed(RouteNames.orderDetailScreen, extra: order),
         child: Column(
           children: [
-            _buildHeader(theme,context),
+            _buildHeader(theme, context),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 18.w),
               child: Divider(
@@ -257,7 +257,7 @@ class _OrderCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'ORDER #${order.orderNumber}',
+                  order.orderNumber.toUpperCase(),
                   style: theme.textTheme.labelSmall?.copyWith(
                     fontSize: 9.sp,
                     color: scheme.onSurfaceVariant,
@@ -272,7 +272,7 @@ class _OrderCard extends StatelessWidget {
                       final String sizeStr = e.unit.isNotEmpty ? ' (${e.unit})' : '';
                       return '${e.name}$sizeStr';
                     }).join(', ');
-                    
+
                     return Text(
                       names.isEmpty ? 'Wholesale Order' : names,
                       maxLines: 1,
@@ -318,7 +318,7 @@ class _OrderCard extends StatelessWidget {
     final firstProduct = order.productDetails.values.firstOrNull;
     final amountStr = AppConfig.formatPrice(order.total);
     final productName = firstProduct?.name ?? 'Items';
-    
+
     // Blinkit-style share text
     final shareText = "🛍️ My ${AppConfig.appName} order is on its way!\n\n"
         "💰 Order Total: $amountStr\n"

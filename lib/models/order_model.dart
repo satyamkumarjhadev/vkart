@@ -156,6 +156,7 @@ class OrderModel {
   Map<String, dynamic> toMap() {
     return {
       'id': id,
+      'orderNumber': orderNumber,
       'storeId': warehouseId,
       'customerId': userId,
       'status': status,
@@ -229,7 +230,7 @@ class OrderModel {
           : DeliveryType.quick,
       user: map['user'] != null ? UserModel.fromMap(Map<String, dynamic>.from(map['user']), '') : UserModel.empty(),
       deliveryAddress: address ?? UserAddressModel.empty(),
-      orderNumber: map['id']?.toString() ?? docId,
+      orderNumber: map['orderNumber']?.toString() ?? map['id']?.toString() ?? docId,
       products: [], // Loaded separately if needed
       productDetails: productDetails,
       subtotal: (map['subtotal'] as num? ?? 0).toDouble(),
@@ -250,9 +251,8 @@ class OrderModel {
       deliveryBoyConfig: map['deliveryBoyConfig'] != null
           ? DeliveryBoyChargeProfile.fromMap(Map<String, dynamic>.from(map['deliveryBoyConfig']))
           : const DeliveryBoyChargeProfile(),
-      taxConfig: map['taxConfig'] != null
-          ? WarehouseTaxConfig.fromMap(Map<String, dynamic>.from(map['taxConfig']))
-          : const WarehouseTaxConfig(),
+      taxConfig:
+          map['taxConfig'] != null ? WarehouseTaxConfig.fromMap(Map<String, dynamic>.from(map['taxConfig'])) : const WarehouseTaxConfig(),
     );
   }
 

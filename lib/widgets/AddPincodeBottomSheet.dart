@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 
 import '../models/address_model.dart';
 import '../notifiers/address_notifier.dart';
@@ -177,11 +178,10 @@ class _AddPincodeBottomSheetState extends ConsumerState<AddPincodeBottomSheet> {
                           _selectedAddressIndex != -1) {
                         Navigator.pop(context);
                       } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                                'Please enter PIN code or select an address'),
-                          ),
+                        AppNotifications.showError(
+                          context,
+                          title: 'Error',
+                          message: 'Please enter PIN code or select an address',
                         );
                       }
                     }

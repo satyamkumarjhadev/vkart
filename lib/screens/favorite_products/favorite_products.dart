@@ -8,6 +8,7 @@ import 'package:sure_wholesaler/models/pack_variant_model.dart';
 import 'package:sure_wholesaler/models/product_model.dart';
 import 'package:sure_wholesaler/notifiers/cart_notifier.dart';
 import 'package:sure_wholesaler/notifiers/favorites_notifier.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 import 'package:sure_wholesaler/widgets/Product_Card_Widget.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:sure_wholesaler/notifiers/product_notifier.dart';
@@ -117,14 +118,12 @@ class FavoriteProductsScreen extends ConsumerWidget {
           ),
         );
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${product.name} added to cart'),
-        action: SnackBarAction(
-          label: 'VIEW CART',
-          onPressed: () => context.goToCart(),
-        ),
-      ),
+    AppNotifications.showPremiumNotification(
+      context,
+      title: 'Success',
+      message: '${product.name} added to cart',
+      buttonLabel: 'VIEW CART',
+      onButtonPressed: () => context.goToCart(),
     );
   }
 }
@@ -152,14 +151,13 @@ class FavoriteButton extends ConsumerWidget {
         final isFav = ids.contains(productId);
         return InkWell(
           onTap: () async {
+            final wasFav = ids.contains(productId);
             await ref.read(favoritesNotifierProvider.notifier).toggle(productId);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  isFav ? 'Removed from favorites' : 'Added to favorites',
-                ),
-                behavior: SnackBarBehavior.floating,
-              ),
+            
+            AppNotifications.showPremiumNotification(
+              context,
+              title: wasFav ? 'Removed' : 'Success',
+              message: wasFav ? 'Removed from favorites' : 'Added to favorites',
             );
           },
           child: Container(

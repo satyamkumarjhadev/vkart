@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -17,8 +19,7 @@ abstract class OrderFirestoreDs {
   Stream<List<Map<String, dynamic>>> getOrdersByUser(String userId);
 
   /// Get orders with a specific status
-  Stream<List<Map<String, dynamic>>> getOrdersByStatus(
-      String userId, String status);
+  Stream<List<Map<String, dynamic>>> getOrdersByStatus(String userId, String status);
 
   /// Update order status to cancel order
   Future<bool> updateOrderStatus(String orderId, String status);
@@ -57,8 +58,7 @@ class OrderFirestoreDsImpl implements OrderFirestoreDs {
             ),
         _auth = auth ?? FirebaseAuth.instance;
 
-  CollectionReference get _orderCollection =>
-      _firestore.collection(_collectionName);
+  CollectionReference get _orderCollection => _firestore.collection(_collectionName);
   @override
   Future<String> createOrder(OrderModel orderData) async {
     try {
@@ -90,11 +90,8 @@ class OrderFirestoreDsImpl implements OrderFirestoreDs {
 
           // Fallback: If not found in specific warehouse, check for any inventory of this variant
           if (inventoryQuery.docs.isEmpty) {
-            inventoryQuery = await _firestore
-                .collection(Collections.inventories)
-                .where('variantId', isEqualTo: packVariantId)
-                .limit(1)
-                .get();
+            inventoryQuery =
+                await _firestore.collection(Collections.inventories).where('variantId', isEqualTo: packVariantId).limit(1).get();
           }
 
           if (inventoryQuery.docs.isNotEmpty) {
@@ -181,8 +178,7 @@ class OrderFirestoreDsImpl implements OrderFirestoreDs {
   }
 
   @override
-  Stream<List<Map<String, dynamic>>> getOrdersByStatus(
-      String userId, String status) async* {
+  Stream<List<Map<String, dynamic>>> getOrdersByStatus(String userId, String status) async* {
     try {
       final querySnapshot = await _orderCollection
           .where('customerId', isEqualTo: userId) // Updated to customerId
@@ -278,10 +274,8 @@ class OrderFirestoreDsImpl implements OrderFirestoreDs {
         }
 
         // 3. Restore stock to correct inventory doc
-        if (orderData['productDetails'] != null &&
-            orderData['productDetails'] is Map) {
-          final details =
-              Map<String, dynamic>.from(orderData['productDetails']);
+        if (orderData['productDetails'] != null && orderData['productDetails'] is Map) {
+          final details = Map<String, dynamic>.from(orderData['productDetails']);
           final warehouseId = orderData['storeId'] as String? ?? 'default'; // Fixed: Changed warehouseId to storeId
 
           for (final entry in details.entries) {
@@ -300,11 +294,8 @@ class OrderFirestoreDsImpl implements OrderFirestoreDs {
                 .get();
 
             if (inventoryQuery.docs.isEmpty) {
-               inventoryQuery = await _firestore
-                .collection(Collections.inventories)
-                .where('productId', isEqualTo: packVariantId)
-                .limit(1)
-                .get();
+              inventoryQuery =
+                  await _firestore.collection(Collections.inventories).where('productId', isEqualTo: packVariantId).limit(1).get();
             }
 
             if (inventoryQuery.docs.isEmpty) {
@@ -315,8 +306,7 @@ class OrderFirestoreDsImpl implements OrderFirestoreDs {
             }
 
             final inventorySnap = inventoryQuery.docs.first;
-            final currentStock =
-                (inventorySnap.data()['stock'] as num? ?? 0).toInt();
+            final currentStock = (inventorySnap.data()['stock'] as num? ?? 0).toInt();
 
             transaction.update(inventorySnap.reference, {
               'stock': currentStock + qty,
@@ -345,10 +335,11 @@ class OrderFirestoreDsImpl implements OrderFirestoreDs {
   @override
   Future<String> generateOrderNumber() async {
     try {
-      // Generate order number based on timestamp and random suffix
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final random = timestamp % 10000;
-      return 'ORD${timestamp.toString().substring(5)}$random';
+      final now = DateTime.now();
+      // Format: Vkart-# + DDMMYY + 4 digit random
+      final datePart = "${now.day.toString().padLeft(2, '0')}${now.month.toString().padLeft(2, '0')}${now.year.toString().substring(2)}";
+      final randomPart = (Random().nextInt(9000) + 1000).toString();
+      return 'Vkart-#$datePart$randomPart';
     } catch (e) {
       throw Exception('Failed to generate order number: $e');
     }

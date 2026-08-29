@@ -8,6 +8,7 @@ import 'package:sure_wholesaler/models/pack_variant_model.dart';
 import 'package:sure_wholesaler/notifiers/cart_notifier.dart';
 
 import 'package:sure_wholesaler/notifiers/product_notifier.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 import 'package:sure_wholesaler/widgets/Product_Card_Widget.dart';
 import 'package:sure_wholesaler/models/product_model.dart';
 
@@ -44,8 +45,7 @@ class _ProductsWidgetState extends ConsumerState<ProductsWidget> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 100) {
+    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 100) {
       if (_hasMoreData && !_isLoadingMore) {
         _loadMoreProducts();
       }
@@ -88,8 +88,7 @@ class _ProductsWidgetState extends ConsumerState<ProductsWidget> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    final productsAsync =
-        ref.watch(productsByCategoriesProvider(widget.categoryIds));
+    final productsAsync = ref.watch(productsByCategoriesProvider(widget.categoryIds));
 
     productsAsync.whenData((products) {
       if (allProducts.isEmpty && products.isNotEmpty) {
@@ -161,8 +160,7 @@ class _ProductsWidgetState extends ConsumerState<ProductsWidget> {
                   GridView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate:
-                        SliverGridDelegateWithFixedCrossAxisCount(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 4,
                       crossAxisSpacing: 8.w,
                       mainAxisSpacing: 12.h,
@@ -182,19 +180,20 @@ class _ProductsWidgetState extends ConsumerState<ProductsWidget> {
                           final product = displayedProducts[index];
                           final activeVariants = product.activePackVariants;
                           if (activeVariants.isEmpty) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                  content: Text('No pack variants available')),
+                            AppNotifications.showError(
+                              context,
+                              title: 'Error',
+                              message: 'No pack variants available',
                             );
                             return;
                           }
 
                           final variant = activeVariants.first;
                           if (variant.stock <= 0) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                  content:
-                                      Text('This product is out of stock')),
+                            AppNotifications.showError(
+                              context,
+                              title: 'Error',
+                              message: 'This product is out of stock',
                             );
                             return;
                           }
@@ -203,18 +202,14 @@ class _ProductsWidgetState extends ConsumerState<ProductsWidget> {
                               ref.read(cartProvider).value?.warehouseId ??
                               ref.read(resolvedWarehouseProvider).firstOrNull ??
                               'default';
-                          final availableReachableTypes =
-                              variant.availableDeliveryTypes;
+                          final availableReachableTypes = variant.availableDeliveryTypes;
 
-                          if (availableReachableTypes.isEmpty ||
-                              warehouseId == 'default') {
+                          if (availableReachableTypes.isEmpty || warehouseId == 'default') {
                             if (!mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'This product is out of reach for the selected warehouse',
-                                ),
-                              ),
+                            AppNotifications.showError(
+                              context,
+                              title: 'Error',
+                              message: 'This product is out of reach for the selected warehouse',
                             );
                             return;
                           }
@@ -229,21 +224,15 @@ class _ProductsWidgetState extends ConsumerState<ProductsWidget> {
                                 ),
                               );
 
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                  '${product.name} (Pack of ${variant.packSize}) added to cart'),
-                              action: SnackBarAction(
-                                label: 'VIEW CART',
-                                onPressed: () {
-                                  final tab =
-                                      deliveryType == DeliveryType.scheduled
-                                          ? 1
-                                          : 0;
-                                  context.push('/cart?tab=$tab');
-                                },
-                              ),
-                            ),
+                          AppNotifications.showPremiumNotification(
+                            context,
+                            title: 'Success',
+                            message: '${product.name} (Pack of ${variant.packSize}) added to cart',
+                            buttonLabel: 'VIEW CART',
+                            onButtonPressed: () {
+                              final tab = deliveryType == DeliveryType.scheduled ? 1 : 0;
+                              context.push('/cart?tab=$tab');
+                            },
                           );
                         },
                         product: displayedProducts[index],

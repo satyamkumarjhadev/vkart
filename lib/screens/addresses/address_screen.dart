@@ -2,27 +2,15 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_animated_button/flutter_animated_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:go_router/go_router.dart';
-import 'package:loading_animation_widget/loading_animation_widget.dart';
-import 'package:riverpod/src/framework.dart';
 import 'package:sure_wholesaler/core/constants/app_colors.dart';
-import 'package:sure_wholesaler/core/routing/app_routes.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 import 'package:sure_wholesaler/utils/location_base_classes/location_models.dart';
 import 'package:sure_wholesaler/utils/location_base_classes/location_service.dart';
-
-import 'package:sure_wholesaler/firebase/order_firestore_ds.dart';
-import 'package:sure_wholesaler/models/UserModel.dart';
 import 'package:sure_wholesaler/models/address_model.dart';
-import 'package:sure_wholesaler/models/product_model.dart';
 import 'package:sure_wholesaler/notifiers/address_notifier.dart';
-import 'package:sure_wholesaler/notifiers/user_notifier.dart';
-import 'package:sure_wholesaler/models/order_summary_args.dart';
-import 'package:sure_wholesaler/repositories/order_repository.dart';
 import 'package:sure_wholesaler/widgets/AddNewAddressBottomSheet.dart';
-import 'package:sure_wholesaler/core/theme/app_theme.dart';
 import 'package:sure_wholesaler/widgets/app_loader.dart';
 
 // ... imports stay the same
@@ -76,9 +64,7 @@ class _CheckoutScreenState extends ConsumerState<AddressScreen> {
         altitude: locationData.altitude,
         speed: locationData.speed,
         heading: locationData.heading,
-        timestamp: locationData.time != null
-            ? DateTime.fromMillisecondsSinceEpoch(locationData.time!.toInt())
-            : null,
+        timestamp: locationData.time != null ? DateTime.fromMillisecondsSinceEpoch(locationData.time!.toInt()) : null,
       );
 
       // Convert to UserAddressModel using the new method
@@ -91,8 +77,10 @@ class _CheckoutScreenState extends ConsumerState<AddressScreen> {
       });
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to get location: ${e.toString()}')),
+        AppNotifications.showError(
+          context,
+          title: 'Location Error',
+          message: 'Failed to get location: ${e.toString()}',
         );
       }
     } finally {
@@ -105,11 +93,8 @@ class _CheckoutScreenState extends ConsumerState<AddressScreen> {
     final addressesAsync = ref.watch(addressProvider);
     final theme = Theme.of(context);
 
-    ref.listen<AsyncValue<List<UserAddressModel>>>(addressProvider,
-        (previous, next) {
-      if (next.hasValue &&
-          next.value?.isNotEmpty == true &&
-          _selectedAddressIndex == null) {
+    ref.listen<AsyncValue<List<UserAddressModel>>>(addressProvider, (previous, next) {
+      if (next.hasValue && next.value?.isNotEmpty == true && _selectedAddressIndex == null) {
         final addresses = next.value!;
         final defaultIndex = addresses.indexWhere((a) => a.isDefault);
         setState(() {
@@ -141,15 +126,9 @@ class _CheckoutScreenState extends ConsumerState<AddressScreen> {
           SliverToBoxAdapter(
             child: ListTile(
               leading: _isFetchingLocation
-                  ? SizedBox(
-                      width: 20.w,
-                      height: 20.w,
-                      child: const AppLoader(strokeWidth: 2))
-                  : Icon(Icons.my_location_sharp,
-                      color: theme.colorScheme.primary),
-              title: Text("Use current Location",
-                  style:
-                      TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w500)),
+                  ? SizedBox(width: 20.w, height: 20.w, child: const AppLoader(strokeWidth: 2))
+                  : Icon(Icons.my_location_sharp, color: theme.colorScheme.primary),
+              title: Text("Use current Location", style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w500)),
               onTap: _isFetchingLocation ? null : _fetchUserLocation,
             ),
           ),
@@ -175,9 +154,7 @@ class _CheckoutScreenState extends ConsumerState<AddressScreen> {
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
               child: Row(
                 children: [
-                  Text("Saved Addresses",
-                      style: TextStyle(
-                          fontSize: 18.sp, fontWeight: FontWeight.bold)),
+                  Text("Saved Addresses", style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold)),
                   const Spacer(),
                   TextButton.icon(
                     onPressed: () => _openAddAddressSheet(context),
@@ -202,10 +179,8 @@ class _CheckoutScreenState extends ConsumerState<AddressScreen> {
                 childCount: addresses.length,
               ),
             ),
-            loading: () =>
-                const SliverToBoxAdapter(child: Center(child: AppLoader())),
-            error: (e, _) =>
-                SliverToBoxAdapter(child: Center(child: Text("Error: $e"))),
+            loading: () => const SliverToBoxAdapter(child: Center(child: AppLoader())),
+            error: (e, _) => SliverToBoxAdapter(child: Center(child: Text("Error: $e"))),
           ),
 
           SliverToBoxAdapter(child: SizedBox(height: 20.h)),
@@ -285,8 +260,7 @@ class _AddressTile extends StatelessWidget {
                       children: [
                         Text(
                           address.name,
-                          style: theme.textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.bold),
+                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                         ),
                         const Spacer(),
                         _buildBadge(
@@ -308,13 +282,11 @@ class _AddressTile extends StatelessWidget {
                       SizedBox(height: 8.h),
                       Row(
                         children: [
-                          Icon(Icons.phone,
-                              size: 14.sp, color: scheme.onSurfaceVariant),
+                          Icon(Icons.phone, size: 14.sp, color: scheme.onSurfaceVariant),
                           SizedBox(width: 4.w),
                           Text(
                             address.phone,
-                            style: theme.textTheme.bodySmall
-                                ?.copyWith(fontWeight: FontWeight.w500),
+                            style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500),
                           ),
                         ],
                       ),

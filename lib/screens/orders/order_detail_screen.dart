@@ -16,6 +16,7 @@ import 'package:sure_wholesaler/notifiers/product_review_notifier.dart';
 import 'package:sure_wholesaler/screens/product/product_review_form.dart';
 import 'package:sure_wholesaler/screens/product/product_review_widget.dart';
 import 'package:sure_wholesaler/widgets/app_loader.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 
 import '../../widgets/image_builder.dart';
 
@@ -40,7 +41,11 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       onError: (err) {
         if (!mounted) return;
         setState(() => _isPaying = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Payment failed: $err')));
+        AppNotifications.showError(
+          context,
+          title: 'Error',
+          message: 'Payment failed: $err',
+        );
       },
       onExternalWallet: (_) {},
     );
@@ -60,8 +65,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     await ref.read(orderRepositoryProvider).updateOrder(orderId, updated);
     if (!mounted) return;
     setState(() => _isPaying = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Payment successful!')),
+    AppNotifications.showSuccess(
+      context,
+      title: 'Success',
+      message: 'Payment successful!',
     );
   }
 
@@ -98,11 +105,19 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               Navigator.pop(dialogContext);
               final success = await ref.read(orderProvider.notifier).cancelOrder(order.id!);
               if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(success ? "Order cancelled successfully" : "Failed to cancel order"),
-                ),
-              );
+              if (success) {
+                AppNotifications.showSuccess(
+                  context,
+                  title: 'Success',
+                  message: 'Order cancelled successfully',
+                );
+              } else {
+                AppNotifications.showError(
+                  context,
+                  title: 'Error',
+                  message: 'Failed to cancel order',
+                );
+              }
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: theme.colorScheme.error,
@@ -120,8 +135,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       await OrderBillGenerator.printPdf(order);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to generate bill')),
+      AppNotifications.showError(
+        context,
+        title: 'Error',
+        message: 'Failed to generate bill',
       );
     }
   }
@@ -711,7 +728,7 @@ class _OrderHeaderCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        "Order #${order.orderNumber}",
+                        order.orderNumber,
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),

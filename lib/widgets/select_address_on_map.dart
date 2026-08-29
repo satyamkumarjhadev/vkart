@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:geocoding/geocoding.dart' as geocoding;
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 import 'package:sure_wholesaler/widgets/app_loader.dart';
 
 class SelectAddressOnMapScreen extends StatefulWidget {
@@ -136,9 +137,10 @@ class _SelectAddressOnMapScreenState extends State<SelectAddressOnMapScreen> {
       _mapController?.animateCamera(CameraUpdate.newLatLngZoom(latLng, 16));
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Location not found. Try a different address.')),
+      AppNotifications.showError(
+        context,
+        title: 'Error',
+        message: 'Location not found. Try a different address.',
       );
     } finally {
       if (mounted) setState(() => _searching = false);

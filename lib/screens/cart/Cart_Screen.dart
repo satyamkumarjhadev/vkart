@@ -17,6 +17,7 @@ import 'package:sure_wholesaler/notifiers/variant_notifier.dart';
 import 'package:sure_wholesaler/services/warehouse_service.dart';
 import 'package:sure_wholesaler/widgets/Product_Card_Widget.dart';
 import 'package:sure_wholesaler/widgets/app_loader.dart';
+import 'package:sure_wholesaler/utils/app_notifications.dart';
 
 import '../../core/constants/app_constants.dart';
 
@@ -286,12 +287,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     // Delete immediately from Firestore via Notifier
     ref.read(cartProvider.notifier).removeFromCart(item);
 
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text("Item removed from your cart"),
-        duration: Duration(seconds: 2),
-      ),
+    AppNotifications.showSuccess(
+      context,
+      title: 'Success',
+      message: 'Item removed from your cart',
     );
   }
 }
@@ -405,15 +404,13 @@ class _WarehouseSection extends ConsumerWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: (isDark ? Colors.black : scheme.shadow)
-                .withValues(alpha: isDark ? 0.35 : 0.06),
+            color: (isDark ? Colors.black : scheme.shadow).withValues(alpha: isDark ? 0.35 : 0.06),
             blurRadius: 24,
             offset: const Offset(0, 8),
             spreadRadius: -4,
           ),
           BoxShadow(
-            color: (isDark ? Colors.black : scheme.shadow)
-                .withValues(alpha: isDark ? 0.2 : 0.03),
+            color: (isDark ? Colors.black : scheme.shadow).withValues(alpha: isDark ? 0.2 : 0.03),
             blurRadius: 4,
             offset: const Offset(0, 1),
           ),
@@ -721,11 +718,10 @@ class _CartItemTile extends ConsumerWidget {
                   if (item.quantity < stock) {
                     cartNotifier.incrementQuantity(item);
                   } else {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        behavior: SnackBarBehavior.floating,
-                        content: Text('Only available stock can be added'),
-                      ),
+                    AppNotifications.showError(
+                      context,
+                      title: 'Error',
+                      message: 'Only available stock can be added',
                     );
                   }
                 },
@@ -764,10 +760,22 @@ class _CheckoutBar extends ConsumerWidget {
   final bool embedded;
 
   void _onCheckoutPressed(BuildContext context, WidgetRef ref) {
+    final cleanTotal = AppConfig.getCleanPrice(total);
+    if (cleanTotal < 100) {
+      AppNotifications.showError(
+        context,
+        title: 'Error',
+        message: 'Minimum order amount is ₹100',
+      );
+      return;
+    }
+
     final uid = ref.read(currentUserIdProvider);
     if (uid == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please log in to continue.')),
+      AppNotifications.showError(
+        context,
+        title: 'Error',
+        message: 'Please log in to continue.',
       );
       return;
     }
