@@ -16,10 +16,13 @@ class LocationUtils {
             pos1.latitude, pos1.longitude, pos2.latitude, pos2.longitude);
   }
 
-  /// Calculate distance in kilometers using Haversine formula (100% FREE, No API Bill)
+  /// Calculate distance in kilometers using Haversine formula with a road-correction factor (1.3x)
+  /// This makes it closer to actual road distance without requiring a paid API.
   static Future<double?> distanceInKm(
       double lat1, double lng1, double lat2, double lng2) async {
-    return Geolocator.distanceBetween(lat1, lng1, lat2, lng2) / 1000;
+    final airDistance = Geolocator.distanceBetween(lat1, lng1, lat2, lng2) / 1000;
+    // Apply 1.3x correction factor to account for road turns/routes
+    return airDistance * 1.3;
   }
 
   /// Calculate distance between two LatLng points in meters (FREE)

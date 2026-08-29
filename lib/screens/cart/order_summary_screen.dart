@@ -931,7 +931,8 @@ class _BillDetailsCard extends StatelessWidget {
     }
 
     final isFree = charges.deliveryFree;
-    final isDistanceValid = delivery.distanceKm > 0 && delivery.distanceKm < 1000;
+    // Increased valid range to 10,000km to handle long-distance testing/stores
+    final isDistanceValid = delivery.distanceKm > 0 && delivery.distanceKm < 10000;
 
     final String rangeText;
     if (!isDistanceValid) {
@@ -1101,19 +1102,6 @@ class _PaymentCard extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class __BuildQrView extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return ImageBuilder(
-      image: const AssetImage("assets/images/upi_logo.png"),
-      fit: BoxFit.cover,
-      height: 200,
-      width: 200,
-      borderRadius: 20,
     );
   }
 }
