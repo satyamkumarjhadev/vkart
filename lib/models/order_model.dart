@@ -91,7 +91,7 @@ class OrderModel {
   final double deliveryCharge;
   final double total;
   final double platformFee;
-  final double parkingFee;
+  final double packingFee;
   final double extraOrderCharge;
 
   // Status & payment
@@ -142,7 +142,7 @@ class OrderModel {
     this.deliveryCharge = 0,
     required this.total,
     this.platformFee = 5.0,
-    this.parkingFee = 5.0,
+    this.packingFee = 5.0,
     this.extraOrderCharge = 0.0,
     this.status = OrderStatus.pending,
     this.paymentMethod,
@@ -168,7 +168,7 @@ class OrderModel {
       'deliveryCharge': deliveryCharge,
       'discount': discount,
       'platformFee': platformFee,
-      'parkingFee': parkingFee,
+      'parkingFee': packingFee,
       'extraOrderCharge': extraOrderCharge,
       'deliveryAddress': deliveryAddress is UserAddressModel ? deliveryAddress.toMap() : deliveryAddress,
       'items': productDetails.values.map((e) => e.toMap()).toList(),
@@ -238,7 +238,7 @@ class OrderModel {
       deliveryCharge: (map['deliveryCharge'] as num? ?? 0.0).toDouble(),
       discount: (map['discount'] as num? ?? 0.0).toDouble(),
       platformFee: (map['platformFee'] as num? ?? 5.0).toDouble(),
-      parkingFee: (map['parkingFee'] as num? ?? 5.0).toDouble(),
+      packingFee: (map['parkingFee'] as num? ?? 5.0).toDouble(),
       extraOrderCharge: (map['extraOrderCharge'] as num? ?? 0.0).toDouble(),
       status: map['status'] ?? 'pending',
       paymentMethod: map['paymentMethod'],
@@ -276,7 +276,7 @@ class OrderModel {
     double? deliveryCharge,
     double? total,
     double? platformFee,
-    double? parkingFee,
+    double? packingFee,
     double? extraOrderCharge,
     String? status,
     String? paymentMethod,
@@ -306,7 +306,7 @@ class OrderModel {
       deliveryCharge: deliveryCharge ?? this.deliveryCharge,
       total: total ?? this.total,
       platformFee: platformFee ?? this.platformFee,
-      parkingFee: parkingFee ?? this.parkingFee,
+      packingFee: packingFee ?? this.packingFee,
       extraOrderCharge: extraOrderCharge ?? this.extraOrderCharge,
       deliveryType: deliveryType ?? this.deliveryType,
       status: status ?? this.status,

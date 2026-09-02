@@ -27,6 +27,8 @@ import 'package:sure_wholesaler/services/whatsapp_api_service.dart';
 import 'package:sure_wholesaler/widgets/app_loader.dart';
 import 'package:sure_wholesaler/widgets/image_builder.dart';
 import 'package:sure_wholesaler/utils/app_notifications.dart';
+import 'package:sure_wholesaler/models/app_settings_model.dart';
+import 'package:sure_wholesaler/repositories/settings_repository.dart';
 
 import '../../core/routing/app_router.dart';
 import '../../utils/location_base_classes/location_utils.dart';
@@ -59,7 +61,7 @@ class _OrderCharges {
   final double deliveryFee;
   final bool deliveryFree;
   final double platformFee;
-  final double parkingFee;
+  final double packingFee;
   final double extraOrderCharge;
   final double gstAmount;
   final double gatewayFee;
@@ -73,7 +75,7 @@ class _OrderCharges {
     required this.deliveryFee,
     required this.deliveryFree,
     required this.platformFee,
-    required this.parkingFee,
+    required this.packingFee,
     required this.extraOrderCharge,
     required this.gstAmount,
     required this.gatewayFee,
@@ -88,37 +90,50 @@ class _OrderCharges {
     required DeliveryChargeProfile deliveryConfig,
     required WarehouseTaxConfig taxConfig,
     required String paymentMethod,
+    required AppSettingsModel settings,
   }) {
     final mrpDiscount = (totalMrp - totalSellingPrice).clamp(0.0, double.infinity);
-    final deliveryFree = deliveryConfig.freeDeliveryThreshold > 0 && totalSellingPrice >= deliveryConfig.freeDeliveryThreshold;
+
+    // Logic updated: Disabling automatic free delivery based on global settings.
+    // Delivery will now follow Distance Slabs regardless of order value.
+    final deliveryFree = (deliveryConfig.freeDeliveryThreshold > 0 && totalSellingPrice >= deliveryConfig.freeDeliveryThreshold);
     final deliveryFee = deliveryFree ? 0.0 : delivery.charge;
 
     // Subtotal after coupon discount
     final netProductAmount = (totalSellingPrice - couponSavings).clamp(0.0, double.infinity);
 
     // Platform Fee (linked to admin panel platformCharge, fallback 5)
-    final platformFee = 500.0;
+    final platformFee = settings.platformFee;
 
-    // Parking Fee (linked to admin panel handlingCharge, fallback 5)
-    final parkingFee = 500.0;
+    // Packing Fee (linked to admin panel handlingCharge, fallback 5)
+    final packingFee = settings.handlingCharge;
 
     // Extra Order Charge:
-    // Subtotal > ₹1000: +₹10 extra
-    // Subtotal > ₹2000: +₹20 extra
-    final double extraOrderCharge;
-    if (totalSellingPrice > 200000) {
-      extraOrderCharge = 2000.0;
-    } else if (totalSellingPrice > 100000) {
-      extraOrderCharge = 1000.0;
-    } else {
-      extraOrderCharge = 0.0;
+    // Dynamic calculation from Settings Surcharges
+    double extraOrderCharge = 0.0;
+    final sortedSurcharges = List<OrderSurcharge>.from(settings.orderValueSurcharges)..sort((a, b) => b.aboveSubtotal.compareTo(a.aboveSubtotal));
+
+    for (var surcharge in sortedSurcharges) {
+      if (totalSellingPrice >= surcharge.aboveSubtotal) {
+        extraOrderCharge = surcharge.charge;
+        break;
+      }
+    }
+
+    // Fallback if no surcharges defined in settings
+    if (settings.orderValueSurcharges.isEmpty) {
+      if (totalSellingPrice > 200000) {
+        extraOrderCharge = 2000.0;
+      } else if (totalSellingPrice > 100000) {
+        extraOrderCharge = 1000.0;
+      }
     }
 
     // GST Amount is removed from calculations/UI
     const gstAmount = 0.0;
 
     // Intermediate total before gateway fee
-    final baseTotal = netProductAmount + deliveryFee + platformFee + parkingFee + extraOrderCharge;
+    final baseTotal = netProductAmount + deliveryFee + platformFee + packingFee + extraOrderCharge;
 
     // Gateway fee as percentage of total
     final gatewayFee = paymentMethod != PaymentMethod.cod ? baseTotal * taxConfig.paymentGatewayChargePercentage / 100 : 0.0;
@@ -133,7 +148,7 @@ class _OrderCharges {
       deliveryFee: deliveryFee,
       deliveryFree: deliveryFree,
       platformFee: platformFee,
-      parkingFee: parkingFee,
+      packingFee: packingFee,
       extraOrderCharge: extraOrderCharge,
       gstAmount: gstAmount,
       gatewayFee: gatewayFee,
@@ -333,6 +348,7 @@ class _OrderSummaryScreenState extends ConsumerState<OrderSummaryScreen> {
   Future<_DeliveryCalc> _calculateDelivery(
     Warehouse warehouse,
     DeliveryType deliveryType,
+    AppSettingsModel settings,
   ) async {
     final address = widget.orderSummaryArgs.deliveryAddress.address;
 
@@ -348,13 +364,32 @@ class _OrderSummaryScreenState extends ConsumerState<OrderSummaryScreen> {
     );
 
     final dist = distanceKm ?? 0.0;
-    final double charge;
-    if (dist <= 3.0) {
-      charge = 1700.0;
-    } else if (dist <= 6.0) {
-      charge = 3400.0;
-    } else {
-      charge = 5100.0;
+    double charge = 0.0;
+
+    final sortedSlabs = List<DeliverySlab>.from(settings.deliveryDistanceSlabs)..sort((a, b) => a.upToKm.compareTo(b.upToKm));
+
+    bool slabFound = false;
+    for (var slab in sortedSlabs) {
+      if (dist <= slab.upToKm) {
+        charge = slab.charge;
+        slabFound = true;
+        break;
+      }
+    }
+
+    if (!slabFound) {
+      if (sortedSlabs.isNotEmpty) {
+        charge = sortedSlabs.last.charge;
+      } else {
+        // Fallback to legacy hardcoded values if no slabs defined
+        if (dist <= 3.0) {
+          charge = 1700.0;
+        } else if (dist <= 6.0) {
+          charge = 3400.0;
+        } else {
+          charge = 5100.0;
+        }
+      }
     }
 
     return _DeliveryCalc(
@@ -395,13 +430,15 @@ class _OrderSummaryScreenState extends ConsumerState<OrderSummaryScreen> {
     });
   }
 
-  Future<void> _updateDeliveryCharge(Warehouse warehouse) async {
+  Future<void> _updateDeliveryCharge(Warehouse warehouse, [AppSettingsModel? settings]) async {
     if (!mounted) return;
     setState(() => _calculatingDelivery = true);
     try {
+      final currentSettings = settings ?? await ref.read(settingsRepositoryProvider).getSettings();
       final calc = await _calculateDelivery(
         warehouse,
         widget.orderSummaryArgs.deliveryType,
+        currentSettings,
       );
       if (mounted) {
         setState(() {
@@ -419,11 +456,12 @@ class _OrderSummaryScreenState extends ConsumerState<OrderSummaryScreen> {
   }
 
   Future<void> _initDeliveryCharge() async {
+    final settings = await ref.read(settingsRepositoryProvider).getSettings();
     final warehouseId = widget.orderSummaryArgs.warehouseId;
     final warehouses = ref.read(warehouseProvider).value ?? [];
     final warehouse = _resolveWarehouse(warehouses, warehouseId);
     if (warehouse != null) {
-      await _updateDeliveryCharge(warehouse);
+      await _updateDeliveryCharge(warehouse, settings);
     } else {
       setState(() => _calculatingDelivery = false);
     }
@@ -465,6 +503,9 @@ class _OrderSummaryScreenState extends ConsumerState<OrderSummaryScreen> {
     });
 
     final warehouseAsync = ref.watch(warehouseProvider);
+    final settingsAsync = ref.watch(appSettingsProvider);
+    final settings = settingsAsync.value ?? AppSettingsModel.defaults;
+
     final selectedDeliveryType = widget.orderSummaryArgs.deliveryType;
     // Subscription checkout flow disabled.
     const selectedIsSubscription = false;
@@ -533,6 +574,7 @@ class _OrderSummaryScreenState extends ConsumerState<OrderSummaryScreen> {
               deliveryConfig: deliveryConfig,
               taxConfig: taxConfig,
               paymentMethod: _selectedPaymentMethod,
+              settings: settings,
             );
 
             final deliveryType = selectedDeliveryType;
@@ -570,6 +612,7 @@ class _OrderSummaryScreenState extends ConsumerState<OrderSummaryScreen> {
                         appliedCoupon: appliedCoupon,
                         paymentMethod: _selectedPaymentMethod,
                         calculatingDelivery: _calculatingDelivery,
+                        settings: settings,
                       ),
                       SizedBox(height: 14.h),
                       _PaymentCard(
@@ -636,7 +679,10 @@ class _OrderSummaryScreenState extends ConsumerState<OrderSummaryScreen> {
     final selectedDeliveryType = widget.orderSummaryArgs.deliveryType;
     final selectedDeliveryConfig = warehouse.deliveryProfileFor(selectedDeliveryType);
     final selectedDeliveryBoyConfig = warehouse.deliveryBoyProfileFor(selectedDeliveryType);
-    final freshCalc = await _calculateDelivery(warehouse, selectedDeliveryType);
+
+    final settings = await ref.read(settingsRepositoryProvider).getSettings();
+
+    final freshCalc = await _calculateDelivery(warehouse, selectedDeliveryType, settings);
     final freshCharges = _OrderCharges.compute(
       totalMrp: charges.subtotal + charges.mrpDiscount,
       totalSellingPrice: charges.subtotal,
@@ -645,6 +691,7 @@ class _OrderSummaryScreenState extends ConsumerState<OrderSummaryScreen> {
       deliveryConfig: selectedDeliveryConfig,
       taxConfig: warehouse.taxConfig,
       paymentMethod: _selectedPaymentMethod,
+      settings: settings,
     );
 
     if (AppConfig.getCleanPrice(freshCharges.total) < 100) {
@@ -746,7 +793,7 @@ class _OrderSummaryScreenState extends ConsumerState<OrderSummaryScreen> {
         deliveryCharge: freshCharges.deliveryFee,
         total: freshCharges.total,
         platformFee: freshCharges.platformFee,
-        parkingFee: freshCharges.parkingFee,
+        packingFee: freshCharges.packingFee,
         extraOrderCharge: freshCharges.extraOrderCharge,
         status: OrderStatus.pending,
         paymentMethod: paymentMethodValue,
@@ -809,6 +856,7 @@ class _BillDetailsCard extends StatelessWidget {
   final DeliveryChargeProfile deliveryConfig;
   final WarehouseTaxConfig tax;
   final CouponModel? appliedCoupon;
+  final AppSettingsModel settings;
 
   final String paymentMethod;
   final bool calculatingDelivery;
@@ -821,6 +869,7 @@ class _BillDetailsCard extends StatelessWidget {
     required this.appliedCoupon,
     required this.paymentMethod,
     required this.calculatingDelivery,
+    required this.settings,
   });
 
   static String _f(double v) => AppConfig.formatPrice(v);
@@ -890,7 +939,7 @@ class _BillDetailsCard extends StatelessWidget {
             _sectionLabel(context, "TAXES & CHARGES"),
             SizedBox(height: 10.h),
             if (charges.platformFee > 0) _row(context, "Platform Fee", _f(charges.platformFee)),
-            if (charges.parkingFee > 0) _row(context, "Parking Fee", _f(charges.parkingFee)),
+            if (charges.packingFee > 0) _row(context, "Packing Fee", _f(charges.packingFee)),
             if (charges.extraOrderCharge > 0) _row(context, "Extra Order Charge", _f(charges.extraOrderCharge)),
             if (charges.gatewayFee > 0)
               _row(
@@ -973,15 +1022,30 @@ class _BillDetailsCard extends StatelessWidget {
     // Increased valid range to 10,000km to handle long-distance testing/stores
     final isDistanceValid = delivery.distanceKm > 0 && delivery.distanceKm < 10000;
 
-    final String rangeText;
-    if (!isDistanceValid) {
-      rangeText = "Location not set";
-    } else if (delivery.distanceKm <= 3.0) {
-      rangeText = "0 - 3 KM range (₹17)";
-    } else if (delivery.distanceKm <= 6.0) {
-      rangeText = "3 - 6 KM range (₹34)";
-    } else {
-      rangeText = "6 - 10 KM range (₹51)";
+    String rangeText = "Location not set";
+    if (isDistanceValid) {
+      final sortedSlabs = List<DeliverySlab>.from(settings.deliveryDistanceSlabs)..sort((a, b) => a.upToKm.compareTo(b.upToKm));
+
+      bool slabFound = false;
+      for (var slab in sortedSlabs) {
+        if (delivery.distanceKm <= slab.upToKm) {
+          rangeText = "Up to ${slab.upToKm.toStringAsFixed(0)} KM range (₹${slab.charge.toStringAsFixed(0)})";
+          slabFound = true;
+          break;
+        }
+      }
+      if (!slabFound && sortedSlabs.isNotEmpty) {
+        rangeText = "Above ${sortedSlabs.last.upToKm.toStringAsFixed(0)} KM range (₹${sortedSlabs.last.charge.toStringAsFixed(0)})";
+      } else if (!slabFound) {
+        // Fallback display
+        if (delivery.distanceKm <= 3.0) {
+          rangeText = "0 - 3 KM range (₹17)";
+        } else if (delivery.distanceKm <= 6.0) {
+          rangeText = "3 - 6 KM range (₹34)";
+        } else {
+          rangeText = "6 - 10 KM range (₹51)";
+        }
+      }
     }
 
     return Column(

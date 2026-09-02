@@ -152,10 +152,10 @@ class OrderBillGenerator {
     final netProductAmount = (totalSellingPrice - couponDiscount).clamp(0.0, double.infinity);
 
     final platformFee = order.platformFee;
-    final parkingFee = order.parkingFee;
+    final packingFee = order.packingFee;
     final extraOrderCharge = order.extraOrderCharge;
 
-    final baseTotal = netProductAmount + order.deliveryCharge + platformFee + parkingFee + extraOrderCharge;
+    final baseTotal = netProductAmount + order.deliveryCharge + platformFee + packingFee + extraOrderCharge;
 
     const gstAmount = 0.0;
 
@@ -348,7 +348,7 @@ class OrderBillGenerator {
                 pw.SizedBox(height: 4),
                 _Pdf.summaryRow('Delivery Charge', fmt(order.deliveryCharge)),
                 if (platformFee > 0) _Pdf.summaryRow('Platform Fee', fmt(platformFee)),
-                if (parkingFee > 0) _Pdf.summaryRow('Parking Fee', fmt(parkingFee)),
+                if (packingFee > 0) _Pdf.summaryRow('Packing Fee', fmt(packingFee)),
                 if (extraOrderCharge > 0) _Pdf.summaryRow('Extra Order Charge', fmt(extraOrderCharge)),
                 if (gatewayFee > 0) _Pdf.summaryRow('Payment Gateway Fee', fmt(gatewayFee)),
                 pw.SizedBox(height: 4),
@@ -617,7 +617,7 @@ class SubscriptionPdfGenerator {
 
           section('Tax Configuration', [
             _Pdf.infoRow('GST', '${model.taxConfig.gstPercentage}%'),
-            _Pdf.infoRow('Parking Fee', fmt(model.taxConfig.handlingCharge)),
+            _Pdf.infoRow('Packing Fee', fmt(model.taxConfig.handlingCharge)),
             _Pdf.infoRow('Platform Charge', fmt(model.taxConfig.platformCharge)),
             _Pdf.infoRow('Payment Gateway', '${model.taxConfig.paymentGatewayChargePercentage}%'),
           ]),

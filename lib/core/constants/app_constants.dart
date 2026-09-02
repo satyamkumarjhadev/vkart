@@ -135,6 +135,7 @@ class AppCollections {
   static const String productReviews = '${_p}product_reviews';
   static const String searchLogs = '${_p}search_logs';
   static const String popularSearches = '${_p}popular_searches';
+  static const String settings = '${_p}settings';
 
   static String get businessKyc => '${_p}business_kyc';
 

@@ -313,10 +313,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final netProductAmount = (subtotal - couponDiscount).clamp(0.0, double.infinity);
 
     final platformFee = order.platformFee;
-    final parkingFee = order.parkingFee;
+    final packingFee = order.packingFee;
     final extraOrderCharge = order.extraOrderCharge;
 
-    final baseTotal = netProductAmount + order.deliveryCharge + platformFee + parkingFee + extraOrderCharge;
+    final baseTotal = netProductAmount + order.deliveryCharge + platformFee + packingFee + extraOrderCharge;
 
     final gatewayFee = (order.paymentMethod != null &&
             order.paymentMethod!.toLowerCase() != 'cod' &&
@@ -542,7 +542,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                     ),
                   ],
                   if (platformFee > 0) _BillRow("Platform Fee", AppConfig.formatPrice(platformFee)),
-                  if (parkingFee > 0) _BillRow("Parking Fee", AppConfig.formatPrice(parkingFee)),
+                  if (packingFee > 0) _BillRow("Packing Fee", AppConfig.formatPrice(packingFee)),
                   if (extraOrderCharge > 0) _BillRow("Extra Order Charge", AppConfig.formatPrice(extraOrderCharge)),
                   if (gatewayFee > 0) _BillRow("Payment Gateway Fee", AppConfig.formatPrice(gatewayFee)),
                   Padding(

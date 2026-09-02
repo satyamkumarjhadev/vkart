@@ -121,7 +121,7 @@ class SubscriptionDetail extends ConsumerWidget {
                       _BillRow("Platform Fee",
                           subscription.taxConfig.platformCharge > 0 ? subscription.taxConfig.platformCharge : 5.0),
                       _BillRow(
-                          "Parking Fee", subscription.taxConfig.handlingCharge > 0 ? subscription.taxConfig.handlingCharge : 5.0),
+                          "Packing Fee", subscription.taxConfig.handlingCharge > 0 ? subscription.taxConfig.handlingCharge : 5.0),
                       const Divider(),
                       _BillRow("Total", subscription.total, isBold: true),
                     ],
