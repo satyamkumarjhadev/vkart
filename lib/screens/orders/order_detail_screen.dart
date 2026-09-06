@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:sure_wholesaler/core/routing/app_router.dart';
 import 'package:sure_wholesaler/features/invoicePdfService/InvoicePdfService.dart';
-import 'package:sure_wholesaler/services/razorpay_helper.dart';
+// import 'package:sure_wholesaler/services/razorpay_helper.dart';
 import 'package:sure_wholesaler/models/order_model.dart';
 import 'package:sure_wholesaler/models/pack_variant_model.dart';
 import 'package:sure_wholesaler/models/product_model.dart';
@@ -30,33 +30,20 @@ class OrderDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
-  RazorPayHelper? _razorPay;
-  bool _isPaying = false;
+  // Razorpay disabled as it is not yet configured for this project
+  // RazorPayHelper? _razorPay;
 
   @override
   void initState() {
     super.initState();
-    _razorPay = RazorPayHelper(
-      onSuccess: (pId, oId, sig) => _markOrderPaid(),
-      onError: (err) {
-        if (!mounted) return;
-        setState(() => _isPaying = false);
-        AppNotifications.showError(
-          context,
-          title: 'Error',
-          message: 'Payment failed: $err',
-        );
-      },
-      onExternalWallet: (_) {},
-    );
   }
 
   @override
   void dispose() {
-    _razorPay?.dispose();
     super.dispose();
   }
 
+  /*
   Future<void> _markOrderPaid() async {
     if (!mounted) return;
     final orderId = widget.order.id;
@@ -64,14 +51,16 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final updated = widget.order.copyWith(paymentStatus: PaymentStatus.paid);
     await ref.read(orderRepositoryProvider).updateOrder(orderId, updated);
     if (!mounted) return;
-    setState(() => _isPaying = false);
+    // setState(() => _isPaying = false);
     AppNotifications.showSuccess(
       context,
       title: 'Success',
       message: 'Payment successful!',
     );
   }
+  */
 
+  /*
   void _payNow(OrderModel order) {
     setState(() => _isPaying = true);
     _razorPay?.initiatePayment(
@@ -84,6 +73,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       },
     );
   }
+  */
 
   void _showCancelDialog(BuildContext context, OrderModel order) {
     final theme = Theme.of(context);
@@ -148,17 +138,22 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final orderAsync = ref.watch(orderByIdStreamProvider(widget.order.id!));
 
     return orderAsync.when(
-      loading: () => _buildScaffold(widget.order),
-      error: (_, __) => _buildScaffold(widget.order),
-      data: (order) => _buildScaffold(order ?? widget.order),
+      loading: () => _buildScaffold(context, widget.order),
+      error: (_, __) => _buildScaffold(context, widget.order),
+      data: (order) => _buildScaffold(context, order ?? widget.order),
     );
   }
 
+  /*
   Widget _buildBottomBar(BuildContext context, OrderModel order) {
     final scheme = Theme.of(context).colorScheme;
     final normalizedPaymentMethod = (order.paymentMethod ?? '').toUpperCase();
+    // Online payment disabled as Razorpay is not yet configured
+    final needsPayment = false;
+    /*
     final needsPayment = order.paymentStatus == PaymentStatus.awaitingPayment &&
         (normalizedPaymentMethod == PaymentMethod.online || normalizedPaymentMethod.startsWith('UPI'));
+    */
 
     if (needsPayment) {
       return Padding(
@@ -298,8 +293,97 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       ),
     );
   }
+  */
 
-  Widget _buildScaffold(OrderModel order) {
+  Widget _buildBottomBar(BuildContext context, OrderModel order) {
+    if (order.status == OrderStatus.pending) {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
+        child: Row(
+          children: [
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(right: 8.w),
+                child: OutlinedButton(
+                  onPressed: () => _generateBill(order),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: Size(double.infinity, 48.h),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(25.r),
+                    ),
+                  ),
+                  child: const Text(
+                    'Bill',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => _showCancelDialog(context, order),
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: AppConfig.appName == 'Vkart' ? Colors.red.shade700 : AppColors.brandSeed,
+                  minimumSize: Size(double.infinity, 48.h),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(25.r),
+                  ),
+                ),
+                child: const Text(
+                  'Cancel Order',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.background,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
+      child: Row(
+        children: [
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(right: 8.w),
+              child: OutlinedButton(
+                onPressed: () => _generateBill(order),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: Size(double.infinity, 48.h),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(25.r),
+                  ),
+                ),
+                child: const Text(
+                  'Generate Bill',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: OutlinedButton(
+              onPressed: () => context.pop(),
+              style: OutlinedButton.styleFrom(
+                minimumSize: Size(double.infinity, 48.h),
+                backgroundColor: AppColors.brandSeed,
+              ),
+              child: const Text(
+                'Back',
+                style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.background),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context, OrderModel order) {
     final theme = Theme.of(context);
     final scheme = Theme.of(context).colorScheme;
 
@@ -325,11 +409,6 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
         : 0.0;
     // ────────────────────────────────────────────────────────────────────────
 
-    final hasAddress = order.deliveryAddress.fullAddress().trim().isNotEmpty;
-    final hasUser = order.user.userName.trim().isNotEmpty;
-
-    final isSubscriptionOrder = order.isSubscriptionOrder;
-
     return Scaffold(
       appBar: AppBar(
         title: const Text("Order Details"),
@@ -348,63 +427,6 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             DeliveryAgentTile(deliveryAgentId: order.deliveryAgentId!),
             SizedBox(height: 12.h),
           ],
-
-          // ── Delivery address ──────────────────────────────────────────────
-          // if (!order.isSubscriptionOrder) ...[
-          //   _SectionCard(
-          //     title: "Delivery Address",
-          //     child: Row(
-          //       crossAxisAlignment: CrossAxisAlignment.start,
-          //       children: [
-          //         Icon(Icons.location_on_outlined,
-          //             size: 18.sp, color: scheme.primary),
-          //         SizedBox(width: 10.w),
-          //         Expanded(
-          //           child: Column(
-          //             crossAxisAlignment: CrossAxisAlignment.start,
-          //             children: [
-          //               if (hasUser)
-          //                 Text(
-          //                   order.user.userName,
-          //                   style: theme.textTheme.bodyMedium
-          //                       ?.copyWith(fontWeight: FontWeight.w600),
-          //                 ),
-          //               if (order.deliveryAddress.phone.isNotEmpty) ...[
-          //                 SizedBox(height: 2.h),
-          //                 Row(
-          //                   children: [
-          //                     Icon(Icons.phone,
-          //                         size: 12.sp, color: scheme.onSurfaceVariant),
-          //                     SizedBox(width: 4.w),
-          //                     Text(order.deliveryAddress.phone,
-          //                         style: theme.textTheme.bodySmall),
-          //                   ],
-          //                 ),
-          //               ],
-          //               if (hasAddress) ...[
-          //                 SizedBox(height: 4.h),
-          //                 Text(
-          //                   order.deliveryAddress.fullAddress(),
-          //                   style: theme.textTheme.bodySmall
-          //                       ?.copyWith(color: scheme.onSurfaceVariant),
-          //                 ),
-          //               ],
-          //               if (order.deliveryAddress.pinCode.isNotEmpty) ...[
-          //                 SizedBox(height: 2.h),
-          //                 Text(
-          //                   "PIN: ${order.deliveryAddress.pinCode}",
-          //                   style: theme.textTheme.bodySmall
-          //                       ?.copyWith(color: scheme.onSurfaceVariant),
-          //                 ),
-          //               ],
-          //             ],
-          //           ),
-          //         ),
-          //       ],
-          //     ),
-          //   ),
-          //   SizedBox(height: 12.h),
-          // ],
 
           // ── Items ordered ─────────────────────────────────────────────────
           _SectionCard(
@@ -690,13 +712,13 @@ class _OrderHeaderCard extends StatelessWidget {
         color: scheme.surface,
         borderRadius: BorderRadius.circular(28.r),
         border: Border.all(
-          color: scheme.outlineVariant.withOpacity(0.14),
+          color: scheme.outlineVariant.withValues(alpha: 0.14),
         ),
         boxShadow: [
           BoxShadow(
             blurRadius: 22,
             offset: const Offset(0, 12),
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
           ),
         ],
       ),
@@ -714,7 +736,7 @@ class _OrderHeaderCard extends StatelessWidget {
                   width: 54.w,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(18.r),
-                    color: scheme.primary.withOpacity(0.10),
+                    color: scheme.primary.withValues(alpha: 0.10),
                   ),
                   child: Icon(
                     Icons.shopping_bag_outlined,
@@ -753,7 +775,7 @@ class _OrderHeaderCard extends StatelessWidget {
                 vertical: 12.h,
               ),
               decoration: BoxDecoration(
-                color: order.deliveryType.color.withOpacity(0.08),
+                color: order.deliveryType.color.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(18.r),
               ),
               child: Row(
@@ -762,7 +784,7 @@ class _OrderHeaderCard extends StatelessWidget {
                     padding: EdgeInsets.all(8.w),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: order.deliveryType.color.withOpacity(0.14),
+                      color: order.deliveryType.color.withValues(alpha: 0.14),
                     ),
                     child: Icon(
                       order.deliveryType.icon,
@@ -835,7 +857,7 @@ class _OrderHeaderCard extends StatelessWidget {
             //                   vertical: 12.h,
             //                 ),
             //                 decoration: BoxDecoration(
-            //                   color: Colors.orange.withOpacity(0.08),
+            //                   color: Colors.orange.withValues(alpha: 0.08),
             //                   borderRadius: BorderRadius.circular(18.r),
             //                 ),
             //                 child: Row(
@@ -946,13 +968,13 @@ class _SectionCard extends StatelessWidget {
         color: scheme.surface,
         borderRadius: BorderRadius.circular(26.r),
         border: Border.all(
-          color: scheme.outlineVariant.withOpacity(0.14),
+          color: scheme.outlineVariant.withValues(alpha: 0.14),
         ),
         boxShadow: [
           BoxShadow(
             blurRadius: 18,
             offset: const Offset(0, 10),
-            color: Colors.black.withOpacity(0.025),
+            color: Colors.black.withValues(alpha: 0.025),
           ),
         ],
       ),
