@@ -21,6 +21,12 @@ class NotificationService {
     await getInstallationId();
     _listenTokenRefresh();
     _foregroundListener();
+    try {
+      await _messaging.subscribeToTopic('all');
+      if (kDebugMode) debugPrint("Subscribed to FCM topic 'all'");
+    } catch (e) {
+      if (kDebugMode) debugPrint("Error subscribing to topic 'all': $e");
+    }
   }
 
   /// Set up AwesomeNotifications action listeners.

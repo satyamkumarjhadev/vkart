@@ -207,3 +207,43 @@ exports.notifyOrderStatusUpdate = onDocumentUpdated(
     }
   }
 );
+
+
+// ======================================================
+// ✅ 3. BROADCAST NOTIFICATION (Admin Panel -> All Users)
+// ======================================================
+
+exports.notifyBroadcastNotification = onDocumentCreated(
+  {
+    document: "broadcastNotifications/{notificationId}",
+    database: "vkart-store",
+    region: "asia-south1",
+  },
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+
+    const data = snap.data();
+    const title = data.title || "New Offer 🎉";
+    const body = data.message || data.body || "";
+
+    try {
+      // Send FCM message to topic 'all'
+      await admin.messaging().send({
+        topic: "all",
+        notification: {
+          title,
+          body,
+        },
+        data: {
+          type: "offer",
+          id: event.params.notificationId,
+        },
+      });
+
+      console.log(`✅ Broadcast FCM notification sent to topic 'all': ${title}`);
+    } catch (error) {
+      console.error("❌ Error sending broadcast FCM notification:", error);
+    }
+  }
+);
