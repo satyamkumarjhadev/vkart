@@ -43,17 +43,22 @@ class OrderProductDetail {
 
   Map<String, dynamic> toMap() => {
         'productId': packVariantId,
+        'packVariantId': packVariantId,
         'name': name,
         'unit': unit,
         if (imageUrl != null) 'imageUrl': imageUrl,
         'quantity': quantity,
         'unitPrice': pricePerPack,
+        'pricePerPack': pricePerPack,
+        if (mrpPerPack != null) 'mrpPerPack': mrpPerPack,
+        'packSize': packSize,
         'lineTotal': finalAmount,
+        'finalAmount': finalAmount,
       };
 
   factory OrderProductDetail.fromMap(Map<String, dynamic> map) {
     return OrderProductDetail(
-      packVariantId: map['productId'] ?? map['packVariantId'] ?? '',
+      packVariantId: map['packVariantId'] ?? map['productId'] ?? '',
       name: map['name'] ?? '',
       unit: map['unit'] ?? '',
       imageUrl: map['imageUrl'] as String?,
@@ -330,6 +335,23 @@ class OrderModel {
   bool get isOutForDelivery => status == OrderStatus.outForDelivery;
   bool get isDelivered => status == OrderStatus.delivered;
   bool get isCancelled => status == OrderStatus.cancelled;
+
+  double get computedTotal {
+    final double totalMrp = productDetails.values.fold(0.0, (sum, d) => sum + d.mrpLineTotal);
+    final calcMrpDiscount = (totalMrp - subtotal).clamp(0.0, double.infinity);
+    final calcCouponDiscount = (discount - calcMrpDiscount).clamp(0.0, double.infinity);
+    final netProductAmount = (subtotal - calcCouponDiscount).clamp(0.0, double.infinity);
+    final baseTotal = netProductAmount + deliveryCharge + platformFee + packingFee + extraOrderCharge;
+
+    final gatewayFee = (paymentMethod != null &&
+            paymentMethod!.toLowerCase() != 'cod' &&
+            paymentMethod!.toLowerCase() != 'cash on delivery')
+        ? baseTotal * taxConfig.paymentGatewayChargePercentage / 100
+        : 0.0;
+
+    final finalCalc = baseTotal + gatewayFee;
+    return finalCalc > 0 ? finalCalc : total;
+  }
 
   @override
   String toString() {

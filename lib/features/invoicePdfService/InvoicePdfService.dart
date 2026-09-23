@@ -356,7 +356,7 @@ class OrderBillGenerator {
                 pw.SizedBox(height: 4),
                 _Pdf.summaryRow(
                   'TOTAL',
-                  fmt(order.total),
+                  fmt(order.computedTotal),
                   isBold: true,
                   valueColor: _pdfBrand,
                 ),

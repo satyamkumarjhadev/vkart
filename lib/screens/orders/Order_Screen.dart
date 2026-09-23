@@ -316,7 +316,7 @@ class _OrderCard extends StatelessWidget {
 
   void _shareOrder(BuildContext context) {
     final firstProduct = order.productDetails.values.firstOrNull;
-    final amountStr = AppConfig.formatPrice(order.total);
+    final amountStr = AppConfig.formatPrice(order.computedTotal);
     final productName = firstProduct?.name ?? 'Items';
 
     // Blinkit-style share text
@@ -411,7 +411,7 @@ class _OrderCard extends StatelessWidget {
                 ],
               ),
               Text(
-                AppConfig.formatPrice(order.total),
+                AppConfig.formatPrice(order.computedTotal),
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: scheme.primary,

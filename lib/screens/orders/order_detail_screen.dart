@@ -407,6 +407,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             order.paymentMethod!.toLowerCase() != 'cash on delivery')
         ? baseTotal * order.taxConfig.paymentGatewayChargePercentage / 100
         : 0.0;
+
+    final calculatedTotal = baseTotal + gatewayFee;
     // ────────────────────────────────────────────────────────────────────────
 
     return Scaffold(
@@ -573,7 +575,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                   ),
                   _BillRow(
                     "Total Amount",
-                    AppConfig.formatPrice(order.total),
+                    AppConfig.formatPrice(calculatedTotal),
                     isBold: true,
                   ),
                 ],

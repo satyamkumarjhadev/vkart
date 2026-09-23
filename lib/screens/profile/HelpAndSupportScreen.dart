@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sure_wholesaler/core/constants/app_constants.dart';
+import 'package:sure_wholesaler/repositories/settings_repository.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class HelpAndSupportScreen extends ConsumerStatefulWidget {
   const HelpAndSupportScreen({super.key});
@@ -10,9 +12,25 @@ class HelpAndSupportScreen extends ConsumerStatefulWidget {
 }
 
 class _HelpAndSupportState extends ConsumerState<HelpAndSupportScreen> {
+  Future<void> _launchUrl(String url) async {
+    final uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final settingsAsync = ref.watch(appSettingsProvider);
+    final settings = settingsAsync.value;
+
+    final phone = settings?.supportPhone.isNotEmpty == true
+        ? settings!.supportPhone
+        : AppConfig.supportPhone;
+    final email = settings?.storeEmail.isNotEmpty == true
+        ? settings!.storeEmail
+        : AppConfig.supportEmail;
 
     return Scaffold(
       appBar: AppBar(
@@ -32,8 +50,8 @@ class _HelpAndSupportState extends ConsumerState<HelpAndSupportScreen> {
                     context,
                     icon: Icons.call,
                     title: "Call Us",
-                    subtitle: AppConfig.supportPhone,
-                    onTap: () {},
+                    subtitle: phone,
+                    onTap: () => _launchUrl('tel:$phone'),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -42,8 +60,8 @@ class _HelpAndSupportState extends ConsumerState<HelpAndSupportScreen> {
                     context,
                     icon: Icons.email,
                     title: "Email",
-                    subtitle: AppConfig.supportEmail,
-                    onTap: () {},
+                    subtitle: email,
+                    onTap: () => _launchUrl('mailto:$email'),
                   ),
                 ),
               ],

@@ -69,7 +69,8 @@ class OrderFirestoreDsImpl implements OrderFirestoreDs {
         throw Exception('User not authenticated to create an order.');
       }
 
-      final orderRef = _firestore.collection(Collections.orders).doc();
+      final docId = orderData.orderNumber.isNotEmpty ? orderData.orderNumber : _firestore.collection(Collections.orders).doc().id;
+      final orderRef = _firestore.collection(Collections.orders).doc(docId);
 
       await _firestore.runTransaction((transaction) async {
         /// 1. Read all inventory docs and validate stock

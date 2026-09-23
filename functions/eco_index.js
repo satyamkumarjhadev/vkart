@@ -399,8 +399,8 @@ exports.ecoProcessSubscriptions = onSchedule(
       const subId = subDoc.id;
 
       try {
-        const orderRef = db.collection("eco_orders").doc();
         const orderNumber = generateOrderNumber();
+        const orderRef = db.collection("eco_orders").doc(orderNumber);
         const nextDate = nextDeliveryDate(sub.repeatSchedule, new Date());
 
         await db.runTransaction(async (tx) => {
