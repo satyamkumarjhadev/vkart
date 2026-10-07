@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:sure_wholesaler/firebase/slider_firestore_ds.dart';
@@ -66,30 +68,35 @@ final slidersStreamProvider = StreamProvider<List<SliderModel>>((ref) {
 class SliderNotifier extends StateNotifier<AsyncValue<List<SliderModel>>> {
   final SliderRepository _repository;
   StreamSubscription<List<SliderModel>>? _subscription;
+  StreamSubscription<User?>? _authSubscription;
 
   SliderNotifier(this._repository) : super(const AsyncValue.loading()) {
     _init();
+    _authSubscription = FirebaseAuth.instance.authStateChanges().listen((_) {
+      _init();
+    });
   }
 
   void _init() {
+    _subscription?.cancel();
     _subscription = _repository.watchSliders().listen(
       (sliders) {
         state = AsyncValue.data(sliders);
       },
       onError: (error, stackTrace) {
+        debugPrint('SliderNotifier stream error: $error');
         state = AsyncValue.error(error, stackTrace);
+        Future.delayed(const Duration(seconds: 2), () {
+          if (mounted && state.hasError) {
+            _init();
+          }
+        });
       },
     );
   }
 
   Future<void> refresh() async {
-    state = const AsyncValue.loading();
-    try {
-      final sliders = await _repository.getSliders().first;
-      state = AsyncValue.data(sliders);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-    }
+    _init();
   }
 
   Stream<List<SliderModel>> getActiveSliders() =>

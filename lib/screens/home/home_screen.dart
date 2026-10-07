@@ -836,8 +836,14 @@ class FeaturedBrandsSliver extends ConsumerWidget {
         debugPrint('Brands Stream Error: $e');
         return SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.all(20.0),
-            child: Center(child: Text("Error loading brands: $e", style: const TextStyle(color: Colors.red, fontSize: 10))),
+            padding: const EdgeInsets.symmetric(vertical: 12.0),
+            child: Center(
+              child: TextButton.icon(
+                onPressed: () => ref.read(brandsProvider.notifier).refresh(),
+                icon: const Icon(Icons.refresh, size: 16),
+                label: const Text("Retry loading brands", style: TextStyle(fontSize: 12)),
+              ),
+            ),
           ),
         );
       },

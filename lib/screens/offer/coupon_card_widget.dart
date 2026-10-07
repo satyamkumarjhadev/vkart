@@ -101,8 +101,7 @@ class CouponCardWidget extends StatelessWidget {
                           ),
                           if (isExpired)
                             Container(
-                              padding: EdgeInsets.symmetric(
-                                  horizontal: 6.w, vertical: 2.h),
+                              padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
                               decoration: BoxDecoration(
                                 color: scheme.errorContainer,
                                 borderRadius: BorderRadius.circular(4.r),
@@ -148,8 +147,7 @@ class CouponCardWidget extends StatelessWidget {
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: config.accentColor,
                                   foregroundColor: Colors.white,
-                                  padding:
-                                      EdgeInsets.symmetric(horizontal: 14.w),
+                                  padding: EdgeInsets.symmetric(horizontal: 14.w),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(25.r),
                                   ),
@@ -178,17 +176,13 @@ class CouponCardWidget extends StatelessWidget {
                           if (coupon.minOrder > 0)
                             _InfoChip(
                               icon: Icons.shopping_bag_outlined,
-                              label:
-                                  'Min ${AppConfig.formatPrice(coupon.minOrder)}',
+                              label: 'Min ${AppConfig.formatPrice(coupon.minOrder)}',
                               color: scheme.onSurfaceVariant,
                             ),
                           _InfoChip(
                             icon: Icons.calendar_today_outlined,
-                            label:
-                                'Valid till ${_formatDate(coupon.expiryDate)}',
-                            color: isExpired
-                                ? scheme.error
-                                : scheme.onSurfaceVariant,
+                            label: 'Valid till ${_formatDate(coupon.expiryDate)}',
+                            color: isExpired ? scheme.error : scheme.onSurfaceVariant,
                           ),
                           if (coupon.maxUsagePerUser > 1)
                             _InfoChip(
@@ -209,8 +203,7 @@ class CouponCardWidget extends StatelessWidget {
     );
   }
 
-  String _formatDate(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+  String _formatDate(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -236,9 +229,7 @@ class _CouponConfig {
     switch (c.type) {
       case CouponType.percentage:
         final pct = c.value?.toStringAsFixed(0) ?? '?';
-        final cap = c.maxDiscount != null
-            ? ' (max ${AppConfig.formatPrice(c.maxDiscount!)})'
-            : '';
+        final cap = c.maxDiscount != null ? ' (max ${AppConfig.formatPrice(c.maxDiscount!)})' : '';
         return _CouponConfig(
           typeLabel: 'PERCENT',
           title: '$pct% OFF',
@@ -249,7 +240,11 @@ class _CouponConfig {
         );
 
       case CouponType.flat:
-        final amtString = AppConfig.formatPrice(c.value ?? 0);
+        double flatVal = c.value ?? 0;
+        if (flatVal > 0 && flatVal < 1000) {
+          flatVal = flatVal * 100;
+        }
+        final amtString = AppConfig.formatPrice(flatVal);
         return _CouponConfig(
           typeLabel: 'FLAT',
           title: '$amtString OFF',

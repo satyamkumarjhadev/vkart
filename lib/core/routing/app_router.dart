@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -69,9 +71,7 @@ class AppRouter {
   static const _onboardingKey = 'onboarding_seen';
 
   static Future<bool> hasSeenOnboarding() async {
-    _onboardingSeen ??=
-        (await SharedPreferences.getInstance()).getBool(_onboardingKey) ??
-            false;
+    _onboardingSeen ??= (await SharedPreferences.getInstance()).getBool(_onboardingKey) ?? false;
     return _onboardingSeen!;
   }
 
@@ -92,6 +92,7 @@ class AppRouter {
     navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.home,
     debugLogDiagnostics: true,
+    refreshListenable: GoRouterRefreshStream(FirebaseAuth.instance.authStateChanges()),
 
     // Redirect logic for onboarding → authentication → profile creation
     redirect: (BuildContext context, GoRouterState state) async {
@@ -104,8 +105,8 @@ class AppRouter {
           state.matchedLocation == AppRoutes.privacyPolicy ||
           state.matchedLocation == AppRoutes.helpSupport;
 
-      // First-time visitor: show onboarding before anything else
-      if (!loggedIn && !onOnboarding && !onAuthPage) {
+      // If NOT logged in and NOT on an auth page and NOT on onboarding, force redirect to login!
+      if (!loggedIn && !onAuthPage && !onOnboarding) {
         if (!await hasSeenOnboarding()) return AppRoutes.onboarding;
         return AppRoutes.login;
       }
@@ -195,9 +196,7 @@ class AppRouter {
         name: RouteNames.userSetup,
         builder: (context, state) {
           final phone = FirebaseAuth.instance.currentUser?.phoneNumber ?? '';
-          final mobileNumber = phone.startsWith(AppConfig.phonePrefix)
-              ? phone.substring(AppConfig.phonePrefix.length)
-              : phone;
+          final mobileNumber = phone.startsWith(AppConfig.phonePrefix) ? phone.substring(AppConfig.phonePrefix.length) : phone;
           return UserScreen(mobileNumber: mobileNumber);
         },
       ),
@@ -277,7 +276,6 @@ class AppRouter {
         ],
       ),
 
-
       GoRoute(
         path: AppRoutes.orders,
         name: RouteNames.orders,
@@ -293,15 +291,9 @@ class AppRouter {
         },
       ),
       // help support  and privacy policy
-      GoRoute(
-          path: AppRoutes.privacyPolicy,
-          name: RouteNames.privacyPolicy,
-          builder: (context, state) => Privacypolicyscreen()),
+      GoRoute(path: AppRoutes.privacyPolicy, name: RouteNames.privacyPolicy, builder: (context, state) => Privacypolicyscreen()),
 
-      GoRoute(
-          path: AppRoutes.helpSupport,
-          name: RouteNames.helpSupport,
-          builder: (context, state) => HelpAndSupportScreen()),
+      GoRoute(path: AppRoutes.helpSupport, name: RouteNames.helpSupport, builder: (context, state) => HelpAndSupportScreen()),
 
       GoRoute(
         path: AppRoutes.category,
@@ -330,8 +322,7 @@ class AppRouter {
         builder: (context, state) {
           final products = state.extra as List<ProductModel>? ?? [];
           final warehouseId = state.uri.queryParameters['warehouseId'];
-          final deliveryTypeName =
-              state.uri.queryParameters['deliveryType'] ?? 'quick';
+          final deliveryTypeName = state.uri.queryParameters['deliveryType'] ?? 'quick';
           final deliveryType = DeliveryType.values.firstWhere(
             (type) => type.name == deliveryTypeName,
             orElse: () => DeliveryType.quick,
@@ -482,25 +473,27 @@ class AppRouter {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return false;
 
-    final doc = await FirebaseFirestore.instanceFor(
-      app: Firebase.app(),
-      databaseId: 'vkart-store',
-    )
-        .collection(Collections.users)
-        .doc(user.uid)
-        .get();
+    try {
+      final doc = await FirebaseFirestore.instanceFor(
+        app: Firebase.app(),
+        databaseId: 'vkart-store',
+      ).collection(Collections.users).doc(user.uid).get().timeout(const Duration(seconds: 3));
 
-    if (!doc.exists) return false;
+      if (!doc.exists) return false;
 
-    final data = doc.data();
-    if (data == null) return false;
+      final data = doc.data();
+      if (data == null) return false;
 
-    final isProfileCreated = data['isProfileCreated'] as bool? ?? false;
-    // Updated to check new project field names
-    final userName = (data['displayName'] as String? ?? data['userName'] as String? ?? '').trim();
-    final mobileNo = (data['phoneNumber'] as String? ?? data['mobileNo'] as String? ?? '').trim();
+      final isProfileCreated = data['isProfileCreated'] as bool? ?? false;
+      // Updated to check new project field names
+      final userName = (data['displayName'] as String? ?? data['userName'] as String? ?? '').trim();
+      final mobileNo = (data['phoneNumber'] as String? ?? data['mobileNo'] as String? ?? '').trim();
 
-    return isProfileCreated && userName.isNotEmpty && mobileNo.isNotEmpty;
+      return isProfileCreated && userName.isNotEmpty && mobileNo.isNotEmpty;
+    } catch (e) {
+      debugPrint('Error or timeout checking user profile: $e');
+      return true;
+    }
   }
 
   /// Navigate after OTP verification
@@ -550,5 +543,23 @@ extension GoRouterExtension on BuildContext {
   Future<void> navigateAfterAuth() async {
     final route = await AppRouter.getPostAuthRoute();
     go(route);
+  }
+}
+
+/// Helper class to refresh GoRouter when Firebase Auth state changes
+class GoRouterRefreshStream extends ChangeNotifier {
+  GoRouterRefreshStream(Stream<dynamic> stream) {
+    notifyListeners();
+    _subscription = stream.asBroadcastStream().listen(
+          (dynamic _) => notifyListeners(),
+        );
+  }
+
+  late final StreamSubscription<dynamic> _subscription;
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    super.dispose();
   }
 }

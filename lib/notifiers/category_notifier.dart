@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:core';
 
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:sure_wholesaler/firebase/category_firestore_ds.dart';
@@ -13,9 +15,7 @@ final categoryRepositoryProvider = Provider<CategoryRepository>((ref) {
 });
 
 /// Main categories state provider
-final categoryProvider =
-    StateNotifierProvider<CategoryNotifier, AsyncValue<List<CategoryModel>>>(
-        (ref) {
+final categoryProvider = StateNotifierProvider<CategoryNotifier, AsyncValue<List<CategoryModel>>>((ref) {
   return CategoryNotifier(ref.read(categoryRepositoryProvider));
 });
 
@@ -24,23 +24,16 @@ final rootCategoriesProvider = Provider<List<CategoryModel>>((ref) {
   final categoriesState = ref.watch(categoryProvider);
   final categories = categoriesState.value ?? [];
 
-  return categories
-      .where((c) => c.parentId == null || c.parentId!.isEmpty)
-      .where((c) => c.isActive)
-      .toList()
+  return categories.where((c) => c.parentId == null || c.parentId!.isEmpty).where((c) => c.isActive).toList()
     ..sort((a, b) => (a.sortOrder ?? 0).compareTo(b.sortOrder ?? 0));
 });
 
 /// Get subcategories for a specific parent
-final subcategoriesProvider =
-    Provider.family<List<CategoryModel>, String>((ref, parentId) {
+final subcategoriesProvider = Provider.family<List<CategoryModel>, String>((ref, parentId) {
   final categoriesState = ref.watch(categoryProvider);
   final categories = categoriesState.value ?? [];
 
-  return categories
-      .where((c) => c.parentId == parentId)
-      .where((c) => c.isActive)
-      .toList()
+  return categories.where((c) => c.parentId == parentId).where((c) => c.isActive).toList()
     ..sort((a, b) => (a.sortOrder ?? 0).compareTo(b.sortOrder ?? 0));
 });
 
@@ -48,8 +41,7 @@ final subcategoriesProvider =
 final selectedCategoryProvider = StateProvider<CategoryModel?>((ref) => null);
 
 /// Selected subcategory state
-final selectedSubcategoryProvider =
-    StateProvider<CategoryModel?>((ref) => null);
+final selectedSubcategoryProvider = StateProvider<CategoryModel?>((ref) => null);
 
 /// Currently selected root category index in Categories page
 final selectedRootCategoryIndexProvider = StateProvider<int>((ref) => 0);
@@ -67,10 +59,7 @@ final filteredCategoriesProvider = Provider<List<CategoryModel>>((ref) {
     return categories.where((c) => c.isActive).toList();
   }
 
-  return categories
-      .where((c) => c.isActive)
-      .where((c) => c.name.toLowerCase().contains(query))
-      .toList();
+  return categories.where((c) => c.isActive).where((c) => c.name.toLowerCase().contains(query)).toList();
 });
 
 /// Category tree (hierarchical structure)
@@ -80,27 +69,18 @@ final categoryTreeProvider = Provider<List<CategoryModel>>((ref) {
   final categoriesState = ref.watch(categoryProvider);
   final categories = categoriesState.value ?? [];
 
-  final roots = categories
-      .where((c) => c.parentId == null || c.parentId!.isEmpty)
-      .where((c) => c.isActive)
-      .toList()
+  final roots = categories.where((c) => c.parentId == null || c.parentId!.isEmpty).where((c) => c.isActive).toList()
     ..sort((a, b) => (a.sortOrder ?? 0).compareTo(b.sortOrder ?? 0));
 
-  final hasEmbeddedChildren =
-      roots.any((c) => c.children != null && c.children!.isNotEmpty);
+  final hasEmbeddedChildren = roots.any((c) => c.children != null && c.children!.isNotEmpty);
 
   if (hasEmbeddedChildren) {
-    return roots
-        .where((r) => r.children != null && r.children!.isNotEmpty)
-        .toList();
+    return roots.where((r) => r.children != null && r.children!.isNotEmpty).toList();
   }
 
   List<CategoryModel> buildTree(List<CategoryModel> parents, int level) {
     return parents.map((parent) {
-      final children = categories
-          .where((c) => c.parentId == parent.docId)
-          .where((c) => c.isActive)
-          .toList()
+      final children = categories.where((c) => c.parentId == parent.docId).where((c) => c.isActive).toList()
         ..sort((a, b) => (a.sortOrder ?? 0).compareTo(b.sortOrder ?? 0));
 
       return parent.copyWith(
@@ -117,8 +97,7 @@ final categoryTreeProvider = Provider<List<CategoryModel>>((ref) {
 });
 
 /// Get category by ID
-final categoryByIdProvider =
-    Provider.family<CategoryModel?, String>((ref, categoryId) {
+final categoryByIdProvider = Provider.family<CategoryModel?, String>((ref, categoryId) {
   final categoriesState = ref.watch(categoryProvider);
   final categories = categoriesState.value ?? [];
 
@@ -132,30 +111,35 @@ final categoryByIdProvider =
 class CategoryNotifier extends StateNotifier<AsyncValue<List<CategoryModel>>> {
   final CategoryRepository _repository;
   StreamSubscription<List<CategoryModel>>? _subscription;
+  StreamSubscription<User?>? _authSubscription;
 
   CategoryNotifier(this._repository) : super(const AsyncValue.loading()) {
     _init();
+    _authSubscription = FirebaseAuth.instance.authStateChanges().listen((_) {
+      _init();
+    });
   }
 
   void _init() {
+    _subscription?.cancel();
     _subscription = _repository.watchCategories().listen(
       (categories) {
         state = AsyncValue.data(categories);
       },
       onError: (error, stackTrace) {
+        debugPrint('CategoryNotifier stream error: $error');
         state = AsyncValue.error(error, stackTrace);
+        Future.delayed(const Duration(seconds: 2), () {
+          if (mounted && state.hasError) {
+            _init();
+          }
+        });
       },
     );
   }
 
   Future<void> refresh() async {
-    state = const AsyncValue.loading();
-    try {
-      final categories = await _repository.getCategories().first;
-      state = AsyncValue.data(categories);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-    }
+    _init();
   }
 
   Stream<List<CategoryModel>> getActiveCategories() {
@@ -186,6 +170,7 @@ class CategoryNotifier extends StateNotifier<AsyncValue<List<CategoryModel>>> {
   @override
   void dispose() {
     _subscription?.cancel();
+    _authSubscription?.cancel();
     super.dispose();
   }
 }

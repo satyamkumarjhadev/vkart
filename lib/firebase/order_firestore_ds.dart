@@ -138,6 +138,28 @@ class OrderFirestoreDsImpl implements OrderFirestoreDs {
         orderMap['updatedAt'] = FieldValue.serverTimestamp();
 
         transaction.set(orderRef, orderMap);
+
+        /// 4. Increment coupon usage count if coupon was applied
+        final couponCode = orderData.appliedCouponCode?.trim();
+        if (couponCode != null && couponCode.isNotEmpty) {
+          final couponRef = _firestore.collection(Collections.coupon).doc(couponCode);
+          transaction.update(couponRef, {
+            'usedCount': FieldValue.increment(1),
+            'usageCount': FieldValue.increment(1),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+
+          final userRef = _firestore.collection(Collections.users).doc(userId);
+          transaction.set(
+            userRef,
+            {
+              'usedCoupons': {
+                couponCode: FieldValue.increment(1),
+              },
+            },
+            SetOptions(merge: true),
+          );
+        }
       });
 
       return orderRef.id;

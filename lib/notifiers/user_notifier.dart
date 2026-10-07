@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:sure_wholesaler/firebase/user_firestore_ds.dart';
@@ -59,10 +60,14 @@ class UserNotifier extends StateNotifier<AsyncValue<UserModel?>> {
   final UserRepository _repository;
   final String? _userId;
   StreamSubscription<UserModel?>? _subscription;
+  StreamSubscription<User?>? _authSubscription;
 
   UserNotifier(this._repository, this._userId)
       : super(const AsyncValue.loading()) {
     _init();
+    _authSubscription = FirebaseAuth.instance.authStateChanges().listen((_) {
+      _init();
+    });
   }
 
   void _init() {
@@ -71,29 +76,25 @@ class UserNotifier extends StateNotifier<AsyncValue<UserModel?>> {
       return;
     }
 
+    _subscription?.cancel();
     _subscription = _repository.watchUserById(_userId!).listen(
       (user) {
         state = AsyncValue.data(user);
       },
       onError: (error, stackTrace) {
+        debugPrint('UserNotifier stream error: $error');
         state = AsyncValue.error(error, stackTrace);
+        Future.delayed(const Duration(seconds: 2), () {
+          if (mounted && state.hasError) {
+            _init();
+          }
+        });
       },
     );
   }
 
   Future<void> refresh() async {
-    if (_userId == null) {
-      state = const AsyncValue.data(null);
-      return;
-    }
-
-    state = const AsyncValue.loading();
-    try {
-      final user = await _repository.getUserById(_userId!);
-      state = AsyncValue.data(user);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-    }
+    _init();
   }
 
   Future<bool> updateUser({
@@ -137,6 +138,7 @@ class UserNotifier extends StateNotifier<AsyncValue<UserModel?>> {
   @override
   void dispose() {
     _subscription?.cancel();
+    _authSubscription?.cancel();
     super.dispose();
   }
 }

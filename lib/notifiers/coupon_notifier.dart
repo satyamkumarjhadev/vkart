@@ -23,7 +23,9 @@ final couponByCodeProvider =
 
 final activeCouponsProvider = Provider<List<CouponModel>>((ref) {
   return ref.watch(couponsStreamProvider).maybeWhen(
-        data: (coupons) => coupons.where((c) => c.canApply(0)).toList(),
+        data: (coupons) => coupons
+            .where((c) => c.isActive && !c.isExpired && !c.isUsageExceeded)
+            .toList(),
         orElse: () => [],
       );
 });

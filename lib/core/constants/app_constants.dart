@@ -124,7 +124,7 @@ class AppCollections {
   static const String sliders = '${_p}sliders';
   static const String addresses = '${_p}addresses';
   static const String notifications = '${_p}broadcastNotifications';
-  static const String coupon = '${_p}coupon';
+  static const String coupon = '${_p}coupons';
   static const String couponUsages = '${_p}coupon_usages';
   static const String stockAlerts = '${_p}stock_alerts';
   static const String favorites = '${_p}fevorites'; // Firestore name kept as-is

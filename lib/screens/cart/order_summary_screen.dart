@@ -18,11 +18,11 @@ import 'package:sure_wholesaler/models/product_model.dart';
 import 'package:sure_wholesaler/models/warehouse_model.dart';
 import 'package:sure_wholesaler/notifiers/cart_notifier.dart';
 import 'package:sure_wholesaler/notifiers/coupon_notifier.dart';
+import 'package:sure_wholesaler/notifiers/user_notifier.dart';
 import 'package:sure_wholesaler/notifiers/order_notifier.dart';
 import 'package:sure_wholesaler/notifiers/product_notifier.dart';
 import 'package:sure_wholesaler/notifiers/warehouse_notifier.dart';
 import 'package:sure_wholesaler/screens/cart/repeat_schedule_card.dart';
-// import 'package:sure_wholesaler/services/razorpay_helper.dart';
 import 'package:sure_wholesaler/services/whatsapp_api_service.dart';
 import 'package:sure_wholesaler/widgets/app_loader.dart';
 import 'package:sure_wholesaler/widgets/image_builder.dart';
@@ -111,7 +111,8 @@ class _OrderCharges {
     // Extra Order Charge:
     // Dynamic calculation from Settings Surcharges
     double extraOrderCharge = 0.0;
-    final sortedSurcharges = List<OrderSurcharge>.from(settings.orderValueSurcharges)..sort((a, b) => b.aboveSubtotal.compareTo(a.aboveSubtotal));
+    final sortedSurcharges = List<OrderSurcharge>.from(settings.orderValueSurcharges)
+      ..sort((a, b) => b.aboveSubtotal.compareTo(a.aboveSubtotal));
 
     for (var surcharge in sortedSurcharges) {
       if (totalSellingPrice >= surcharge.aboveSubtotal) {
@@ -282,6 +283,9 @@ class _OrderSummaryScreenState extends ConsumerState<OrderSummaryScreen> {
   */
 
   void _clearCartAndNavigate() {
+    // Clear applied coupon when order is placed successfully
+    ref.read(removeCouponProvider)();
+
     // 1. Navigate to Home immediately
     context.go(AppRoutes.home);
 
@@ -328,23 +332,93 @@ class _OrderSummaryScreenState extends ConsumerState<OrderSummaryScreen> {
     }
   }
 
-  void _onCouponTap(String code, double cartTotal, List<CouponModel> coupons) {
+  Future<void> _onCouponTap(String code, double cartTotal, List<CouponModel> coupons) async {
+    final cleanCode = code.trim().toUpperCase();
+    if (cleanCode.isEmpty) return;
+
     final applied = ref.read(appliedCouponProvider);
-    if (applied?.code == code) {
+    if (applied?.code.trim().toUpperCase() == cleanCode) {
       ref.read(removeCouponProvider)();
+      if (mounted) {
+        AppNotifications.showSuccess(
+          context,
+          title: 'Coupon Removed',
+          message: 'Coupon $cleanCode has been removed',
+        );
+      }
       return;
     }
-    final coupon = coupons.firstWhere((c) => c.code == code, orElse: () => CouponModel.empty());
-    if (coupon.code.isEmpty) return;
-    final reason = coupon.rejectReason(cartTotal, 0);
+
+    CouponModel coupon = coupons.firstWhere(
+      (c) => c.code.trim().toUpperCase() == cleanCode,
+      orElse: () => CouponModel.empty(),
+    );
+
+    if (coupon.code.isEmpty) {
+      try {
+        final fetched = await ref.read(couponRepositoryProvider).watchCouponByCode(cleanCode).first;
+        if (fetched != null) {
+          coupon = fetched;
+        }
+      } catch (_) {}
+    }
+
+    if (coupon.code.isEmpty) {
+      if (mounted) {
+        AppNotifications.showError(
+          context,
+          title: 'Invalid Coupon',
+          message: 'No coupon found with code "$cleanCode"',
+        );
+      }
+      return;
+    }
+
+    final user = ref.read(userProvider).value;
+    final userTimesUsed = user?.getCouponUsage(coupon.code) ?? 0;
+
+    if (coupon.applyOn == ApplyOn.products && coupon.applicableProducts.isNotEmpty) {
+      final cart = ref.read(cartProvider).value;
+      if (cart != null) {
+        final filtered = cart.items.where((item) {
+          final itemDeliveryType = item.selectedDeliveryType ?? DeliveryType.quick;
+          return item.warehouseId == widget.orderSummaryArgs.warehouseId &&
+              itemDeliveryType == widget.orderSummaryArgs.deliveryType &&
+              !item.isSubscription;
+        }).toList();
+        final hasApplicableProduct = filtered.any((item) => coupon.applicableProducts.contains(item.productId));
+        if (!hasApplicableProduct) {
+          if (mounted) {
+            AppNotifications.showError(
+              context,
+              title: 'Cannot Apply Coupon',
+              message: 'This coupon is not applicable to items in your cart',
+            );
+          }
+          return;
+        }
+      }
+    }
+
+    final reason = coupon.rejectReason(cartTotal, userTimesUsed);
     if (reason == null) {
       ref.read(appliedCouponProvider.notifier).apply(coupon);
+      final discountAmount = coupon.calculateDiscount(cartTotal);
+      if (mounted) {
+        AppNotifications.showSuccess(
+          context,
+          title: 'Coupon Applied!',
+          message: '${coupon.code} applied. You saved ${AppConfig.formatPrice(discountAmount)}',
+        );
+      }
     } else {
-      AppNotifications.showError(
-        context,
-        title: 'Error',
-        message: reason,
-      );
+      if (mounted) {
+        AppNotifications.showError(
+          context,
+          title: 'Cannot Apply Coupon',
+          message: reason,
+        );
+      }
     }
   }
 
@@ -935,12 +1009,12 @@ class _BillDetailsCard extends StatelessWidget {
             if (charges.couponDiscount > 0)
               _row(
                 context,
-                "Coupon (${appliedCoupon?.code ?? 'Savings'})",
+                "Coupon Savings (${appliedCoupon?.code ?? ''})",
                 "−${_f(charges.couponDiscount)}",
                 color: AppColors.success,
               ),
             SizedBox(height: 8.h),
-            _row(context, "Items Subtotal", _f(charges.subtotal), isBold: true),
+            _row(context, "Items Subtotal", _f((charges.subtotal - charges.couponDiscount).clamp(0.0, double.infinity)), isBold: true),
             SizedBox(height: 16.h),
             const Divider(height: 1, thickness: 0.5),
             SizedBox(height: 16.h),
@@ -1689,55 +1763,361 @@ class _CouponCard extends StatelessWidget {
 
   Future<void> _showBottomSheet(BuildContext context) async {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(ctx).viewInsets.bottom,
-          left: 16.w,
-          right: 16.w,
-          top: 24.h,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text("Enter Coupon Code", style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-            SizedBox(height: 16.h),
-            TextField(
-              controller: couponController,
-              autofocus: true,
-              textCapitalization: TextCapitalization.characters,
-              decoration: InputDecoration(
-                hintText: 'e.g. ECO50',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10.r)),
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.clear),
-                  onPressed: () => couponController.clear(),
-                ),
-              ),
-            ),
-            SizedBox(height: 16.h),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: <Widget>[
-                TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
-                SizedBox(width: 8.w),
-                FilledButton(
-                  onPressed: () {
-                    final code = couponController.text.trim().toUpperCase();
-                    Navigator.of(ctx).pop();
-                    if (code.isNotEmpty) onCouponTap(code);
-                  },
-                  child: const Text('Apply'),
-                ),
-              ],
-            ),
-            SizedBox(height: 24.h),
-          ],
-        ),
+      backgroundColor: scheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
       ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(ctx).viewInsets.bottom + 20.h,
+                left: 20.w,
+                right: 20.w,
+                top: 12.h,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Handle Bar
+                  Center(
+                    child: Container(
+                      width: 42.w,
+                      height: 4.h,
+                      decoration: BoxDecoration(
+                        color: scheme.onSurfaceVariant.withValues(alpha: 0.3),
+                        borderRadius: BorderRadius.circular(2.r),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 16.h),
+
+                  // Header Row
+                  Row(
+                    children: [
+                      Container(
+                        padding: EdgeInsets.all(10.w),
+                        decoration: BoxDecoration(
+                          color: scheme.primary.withValues(alpha: 0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.confirmation_number_outlined,
+                          color: scheme.primary,
+                          size: 22.sp,
+                        ),
+                      ),
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "Apply Coupon",
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 18.sp,
+                              ),
+                            ),
+                            SizedBox(height: 2.h),
+                            Text(
+                              "Enter your coupon code to unlock savings",
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 12.sp,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        style: IconButton.styleFrom(
+                          backgroundColor: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                          padding: EdgeInsets.all(8.w),
+                          minimumSize: Size(32.w, 32.h),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        icon: Icon(Icons.close_rounded, size: 18.sp),
+                        onPressed: () => Navigator.of(ctx).pop(),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 20.h),
+
+                  // Input Box Row
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(12.r),
+                            border: Border.all(
+                              color: couponController.text.isNotEmpty
+                                  ? scheme.primary
+                                  : scheme.outlineVariant.withValues(alpha: 0.6),
+                              width: 1.5,
+                            ),
+                          ),
+                          child: TextField(
+                            controller: couponController,
+                            textCapitalization: TextCapitalization.characters,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15.sp,
+                              letterSpacing: 1.1,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Enter code (e.g. VKART10)',
+                              hintStyle: TextStyle(
+                                fontWeight: FontWeight.normal,
+                                fontSize: 13.sp,
+                                letterSpacing: 0,
+                                color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                              ),
+                              prefixIcon: Icon(
+                                Icons.local_offer_outlined,
+                                color: scheme.primary,
+                                size: 20.sp,
+                              ),
+                              contentPadding: EdgeInsets.symmetric(
+                                horizontal: 14.w,
+                                vertical: 14.h,
+                              ),
+                              border: InputBorder.none,
+                              suffixIcon: couponController.text.isNotEmpty
+                                  ? IconButton(
+                                      icon: Icon(
+                                        Icons.cancel_rounded,
+                                        size: 18.sp,
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                      onPressed: () {
+                                        couponController.clear();
+                                        setModalState(() {});
+                                      },
+                                    )
+                                  : null,
+                            ),
+                            onChanged: (_) => setModalState(() {}),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 10.w),
+                      SizedBox(
+                        height: 50.h,
+                        child: FilledButton(
+                          onPressed: couponController.text.trim().isEmpty
+                              ? null
+                              : () {
+                                  final code = couponController.text.trim().toUpperCase();
+                                  Navigator.of(ctx).pop();
+                                  onCouponTap(code);
+                                },
+                          style: FilledButton.styleFrom(
+                            padding: EdgeInsets.symmetric(horizontal: 20.w),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12.r),
+                            ),
+                            elevation: 0,
+                          ),
+                          child: Text(
+                            'APPLY',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14.sp,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  // Applied Coupon or Scratch Card Hint
+                  if (appliedCoupon != null) ...[
+                    SizedBox(height: 18.h),
+                    Container(
+                      padding: EdgeInsets.all(14.w),
+                      decoration: BoxDecoration(
+                        color: AppColors.success.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(14.r),
+                        border: Border.all(
+                          color: AppColors.success.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: EdgeInsets.all(8.w),
+                            decoration: BoxDecoration(
+                              color: AppColors.success.withValues(alpha: 0.15),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.verified_rounded,
+                              color: AppColors.success,
+                              size: 22.sp,
+                            ),
+                          ),
+                          SizedBox(width: 12.w),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 8.w,
+                                        vertical: 3.h,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.success,
+                                        borderRadius: BorderRadius.circular(6.r),
+                                      ),
+                                      child: Text(
+                                        appliedCoupon!.code,
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 12.sp,
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(width: 8.w),
+                                    Text(
+                                      'Applied',
+                                      style: TextStyle(
+                                        color: AppColors.successDark,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 12.sp,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                SizedBox(height: 4.h),
+                                Text(
+                                  'Saving ${AppConfig.formatPrice(appliedCoupon!.calculateDiscount(cartTotal))} on this order',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: AppColors.successDark,
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 12.sp,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () {
+                                Navigator.of(ctx).pop();
+                                onCouponTap(appliedCoupon!.code);
+                              },
+                              borderRadius: BorderRadius.circular(8.r),
+                              child: Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 10.w,
+                                  vertical: 6.h,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: scheme.error.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(8.r),
+                                  border: Border.all(
+                                    color: scheme.error.withValues(alpha: 0.3),
+                                  ),
+                                ),
+                                child: Text(
+                                  'REMOVE',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 11.sp,
+                                    color: scheme.error,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ] else ...[
+                    SizedBox(height: 18.h),
+                    Container(
+                      padding: EdgeInsets.all(14.w),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            scheme.primary.withValues(alpha: 0.08),
+                            scheme.secondaryContainer.withValues(alpha: 0.15),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(14.r),
+                        border: Border.all(
+                          color: scheme.primary.withValues(alpha: 0.2),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: EdgeInsets.all(10.w),
+                            decoration: BoxDecoration(
+                              color: scheme.primary.withValues(alpha: 0.15),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.card_giftcard_rounded,
+                              color: scheme.primary,
+                              size: 24.sp,
+                            ),
+                          ),
+                          SizedBox(width: 12.w),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Have a Scratch Card?',
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: scheme.onSurface,
+                                    fontSize: 13.sp,
+                                  ),
+                                ),
+                                SizedBox(height: 2.h),
+                                Text(
+                                  'Scratch your card to reveal the secret coupon code and enter it above.',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                    fontSize: 11.sp,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  SizedBox(height: 8.h),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -1751,40 +2131,70 @@ class _CouponCard extends StatelessWidget {
       surfaceTintColor: scheme.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
       child: InkWell(
-        onTap: isApplied
-            ? null
-            : () => _showBottomSheet(
-                  context,
-                ),
+        onTap: () => _showBottomSheet(context),
         borderRadius: BorderRadius.circular(12.r),
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-          child: Row(children: [
-            Icon(Icons.local_offer_outlined, color: isApplied ? AppColors.success : scheme.primary, size: 22.sp),
-            SizedBox(width: 12.w),
-            Expanded(
-              child: isApplied
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('${appliedCoupon!.code} applied',
-                            style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: AppColors.successDark)),
-                        Text('Saving ${AppConfig.formatPrice(appliedCoupon!.calculateDiscount(cartTotal))}',
-                            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.success)),
-                      ],
-                    )
-                  : Text('Have a coupon code?', style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
-            ),
-            if (isApplied)
-              IconButton(
-                icon: Icon(Icons.close, size: 18.sp),
-                color: scheme.onSurfaceVariant,
-                onPressed: () => onCouponTap(appliedCoupon!.code),
-                visualDensity: VisualDensity.compact,
-              )
-            else
-              Text('Apply', style: theme.textTheme.labelMedium?.copyWith(color: scheme.primary, fontWeight: FontWeight.w600)),
-          ]),
+          child: Row(
+            children: [
+              Icon(
+                Icons.local_offer_outlined,
+                color: isApplied ? AppColors.success : scheme.primary,
+                size: 22.sp,
+              ),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: isApplied
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${appliedCoupon!.code} applied',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.successDark,
+                            ),
+                          ),
+                          Text(
+                            'Saving ${AppConfig.formatPrice(appliedCoupon!.calculateDiscount(cartTotal))}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.success,
+                            ),
+                          ),
+                        ],
+                      )
+                    : Text(
+                        'Have a coupon code?',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+              ),
+              if (isApplied)
+                TextButton(
+                  onPressed: () => onCouponTap(appliedCoupon!.code),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                  ),
+                  child: Text(
+                    'Remove',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: scheme.error,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                )
+              else
+                Text(
+                  'Apply',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

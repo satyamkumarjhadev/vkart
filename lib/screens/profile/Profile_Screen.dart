@@ -11,6 +11,7 @@ import 'package:sure_wholesaler/models/UserModel.dart';
 import 'package:sure_wholesaler/core/routing/app_routes.dart';
 import 'package:sure_wholesaler/notifiers/favorites_notifier.dart';
 import 'package:sure_wholesaler/notifiers/user_notifier.dart';
+import 'package:sure_wholesaler/screens/navigation/NavigationButton.dart';
 import 'package:sure_wholesaler/widgets/image_builder.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -41,20 +42,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       backgroundColor: scheme.surface,
       body: NestedScrollView(
         headerSliverBuilder: (_, innerScrolled) => [
-          userAsync.when(
-            loading: () => const SliverToBoxAdapter(
-              child: _LoadingState(),
-            ),
-            error: (e, _) => SliverToBoxAdapter(
-              child: _ErrorState(message: e.toString()),
-            ),
+          userAsync.maybeWhen(
             data: (user) {
               if (user == null) {
-                return const SliverToBoxAdapter(
-                  child: Center(
-                    child: Text("No user found"),
-                  ),
-                );
+                return const SliverToBoxAdapter(child: SizedBox.shrink());
               }
 
               return SliverAppBar(
@@ -143,11 +134,30 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               );
             },
+            orElse: () => const SliverToBoxAdapter(child: SizedBox.shrink()),
           ),
         ],
         body: userAsync.when(
           loading: () => const _LoadingState(),
-          error: (e, _) => _ErrorState(message: e.toString()),
+          error: (e, _) => Padding(
+            padding: EdgeInsets.all(40.w),
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.error_outline_rounded, color: Colors.orange, size: 48),
+                  SizedBox(height: 12.h),
+                  const Text("Syncing profile...", style: TextStyle(fontWeight: FontWeight.w600)),
+                  SizedBox(height: 8.h),
+                  TextButton.icon(
+                    onPressed: () => ref.read(userProvider.notifier).refresh(),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text("Retry"),
+                  ),
+                ],
+              ),
+            ),
+          ),
           data: (user) => user == null
               ? const _ErrorState(
                   message: 'User not found',
@@ -566,7 +576,14 @@ void _showLogoutDialog(BuildContext context) {
 
                       AppRouter.clearProfileCache();
 
+                      try {
+                        ProviderScope.containerOf(context, listen: false)
+                            .read(navIndexProvider.notifier)
+                            .state = 0;
+                      } catch (_) {}
+
                       await FirebaseAuth.instance.signOut();
+                      await Future.delayed(const Duration(milliseconds: 100));
 
                       if (context.mounted) {
                         context.go(AppRoutes.login);

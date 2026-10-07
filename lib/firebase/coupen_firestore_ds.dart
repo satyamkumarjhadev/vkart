@@ -34,15 +34,18 @@ class CouponFirestoreDsImpl implements CouponFirestoreDs {
               databaseId: 'vkart-store',
             );
 
-  CollectionReference<Map<String, dynamic>> get _couponCollection =>
-      _firestore.collection(_collection);
+  CollectionReference<Map<String, dynamic>> get _couponCollection => _firestore.collection(_collection);
 
   CouponModel _fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
-    final data = doc.data()!;
-    return CouponModel.fromMap({
+    final data = doc.data() ?? {};
+    final map = <String, dynamic>{
       ...data,
       'id': doc.id,
-    });
+    };
+    if (!map.containsKey('code') || map['code'] == null || map['code'].toString().trim().isEmpty) {
+      map['code'] = doc.id;
+    }
+    return CouponModel.fromMap(map);
   }
 
   /// ✅ REAL-TIME LIST
@@ -56,13 +59,18 @@ class CouponFirestoreDsImpl implements CouponFirestoreDs {
   /// ✅ REAL-TIME SINGLE COUPON
   @override
   Stream<CouponModel?> watchCouponByCode(String code) {
-    return _couponCollection
-        .where('code', isEqualTo: code)
-        .limit(1)
-        .snapshots()
-        .map((snapshot) {
-      if (snapshot.docs.isEmpty) return null;
-      return _fromDoc(snapshot.docs.first);
+    final cleanCode = code.trim().toUpperCase();
+    return _couponCollection.snapshots().map((snapshot) {
+      for (final doc in snapshot.docs) {
+        if (doc.id.trim().toUpperCase() == cleanCode) {
+          return _fromDoc(doc);
+        }
+        final docCode = (doc.data()['code'] ?? '').toString().trim().toUpperCase();
+        if (docCode == cleanCode) {
+          return _fromDoc(doc);
+        }
+      }
+      return null;
     });
   }
 
@@ -100,9 +108,6 @@ class CouponFirestoreDsImpl implements CouponFirestoreDs {
   @override
   Stream<List<CouponModel>> watchCouponsByCode(List<String> codes) {
     if (codes.isEmpty) return Stream.value([]);
-    return _couponCollection
-        .where('code', whereIn: codes)
-        .snapshots()
-        .map((snapshot) => snapshot.docs.map(_fromDoc).toList());
+    return _couponCollection.where('code', whereIn: codes).snapshots().map((snapshot) => snapshot.docs.map(_fromDoc).toList());
   }
 }

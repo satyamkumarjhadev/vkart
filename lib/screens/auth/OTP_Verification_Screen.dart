@@ -320,11 +320,11 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
       if (success) {
         final user = FirebaseAuth.instance.currentUser;
         if (user != null) {
-          await NotificationService.saveUserTokenToFireStore(user.uid);
+          unawaited(NotificationService.saveUserTokenToFireStore(user.uid));
         }
 
         HapticFeedback.mediumImpact();
-        if (mounted) await context.navigateAfterAuth();
+        if (mounted) context.navigateAfterAuth();
       }
     } catch (e) {
       HapticFeedback.vibrate();

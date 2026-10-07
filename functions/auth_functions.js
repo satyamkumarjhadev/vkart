@@ -13,7 +13,10 @@ exports.sendOTP = onCall(
   {
     region: "asia-south1",
     secrets: [MSG91_AUTH_KEY, MSG91_TEMPLATE_ID],
-    enforceAppCheck: false, // 👈 Add this to skip App Check
+    enforceAppCheck: false,
+    minInstances: 0,
+    memory: "256MiB",
+    timeoutSeconds: 15,
   },
   async (request) => {
     const phoneNumber = request.data.phoneNumber;
@@ -61,7 +64,10 @@ exports.verifyOTP = onCall(
   {
     region: "asia-south1",
     secrets: [MSG91_AUTH_KEY],
-    enforceAppCheck: false, // 👈 Add this to skip App Check
+    enforceAppCheck: false,
+    minInstances: 0,
+    memory: "256MiB",
+    timeoutSeconds: 15,
   },
   async (request) => {
     const { phoneNumber, otp } = request.data;

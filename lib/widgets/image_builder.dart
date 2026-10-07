@@ -3,15 +3,15 @@ import 'package:fade_shimmer/fade_shimmer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:sure_wholesaler/utils/image_url_utils.dart';
-import 'package:sure_wholesaler/widgets/app_loader.dart';
 
-/// Drop-in replacement for the old ImageBuilder.
+/// Performance-optimized ImageBuilder widget.
 ///
-/// Pass either [url] (network) or [imageProvider] (asset / memory).
-/// If neither [width] nor [height] is given the widget expands to fill its
-/// parent — the parent must therefore be bounded in both axes.
+/// Features:
+/// - Automatic memory caching caps (memCacheWidth/memCacheHeight) to avoid decoding heavy bitmaps.
+/// - Dynamic URL optimization (for Unsplash, Cloudinary, etc.) via [getOptimizedImageUrl].
+/// - Smooth shimmer placeholders for enhanced visual responsiveness.
 class ImageBuilder extends StatelessWidget {
-  /// Network URL.  Takes priority over [imageProvider].
+  /// Network URL. Takes priority over [imageProvider].
   final String? url;
 
   /// Any non-network ImageProvider (AssetImage, MemoryImage, …).
@@ -28,6 +28,10 @@ class ImageBuilder extends StatelessWidget {
   final Widget? placeholder;
   final Widget? errorWidget;
 
+  /// Explicit memory decode cache override (optional).
+  final int? memCacheWidth;
+  final int? memCacheHeight;
+
   const ImageBuilder({
     super.key,
     this.url,
@@ -39,6 +43,8 @@ class ImageBuilder extends StatelessWidget {
     this.borderRadius = 0,
     this.placeholder,
     this.errorWidget,
+    this.memCacheWidth,
+    this.memCacheHeight,
   });
 
   // ── helpers ────────────────────────────────────────────────────────────────
@@ -46,13 +52,30 @@ class ImageBuilder extends StatelessWidget {
   String? get _resolvedUrl {
     final candidate =
         url ?? (image is NetworkImage ? (image as NetworkImage).url : null);
-    return sanitizeImageUrl(candidate);
+    final targetW = _calculatedMemWidth;
+    return getOptimizedImageUrl(candidate, targetWidth: targetW);
   }
 
   ImageProvider? get _resolvedProvider {
     if (imageProvider != null) return imageProvider;
     final src = image;
     if (src != null && src is! NetworkImage) return src;
+    return null;
+  }
+
+  int? get _calculatedMemWidth {
+    if (memCacheWidth != null) return memCacheWidth;
+    if (width != null && width! > 0 && width!.isFinite) {
+      return (width! * 2).toInt().clamp(100, 1000);
+    }
+    return 500;
+  }
+
+  int? get _calculatedMemHeight {
+    if (memCacheHeight != null) return memCacheHeight;
+    if (height != null && height! > 0 && height!.isFinite) {
+      return (height! * 2).toInt().clamp(100, 1000);
+    }
     return null;
   }
 
@@ -65,6 +88,9 @@ class ImageBuilder extends StatelessWidget {
     final networkUrl = _resolvedUrl;
     final provider = _resolvedProvider;
 
+    final targetMemWidth = _calculatedMemWidth;
+    final targetMemHeight = _calculatedMemHeight;
+
     Widget child;
 
     if (networkUrl != null) {
@@ -74,21 +100,19 @@ class ImageBuilder extends StatelessWidget {
         width: width,
         height: height,
         fit: fit,
-        // Adding a short fade-in for premium feel
-        fadeInDuration: const Duration(milliseconds: 300),
+        memCacheWidth: targetMemWidth,
+        memCacheHeight: targetMemHeight,
+        maxWidthDiskCache: targetMemWidth,
+        maxHeightDiskCache: targetMemHeight,
+        fadeInDuration: const Duration(milliseconds: 200),
         placeholder: (_, __) =>
             placeholder ??
-            Container(
-              width: width,
-              height: height,
-              color: scheme.surfaceContainerHighest.withValues(alpha: 0.3),
-              child: Center(
-                child: AppLoader(
-                  size: 20,
-                  strokeWidth: 2,
-                  color: scheme.primary.withValues(alpha: 0.5),
-                ),
-              ),
+            FadeShimmer(
+              height: height ?? 120.h,
+              width: width ?? 120.w,
+              radius: borderRadius,
+              highlightColor: const Color(0xffF9F9FB),
+              baseColor: const Color(0xffE6E8EB),
             ),
         errorWidget: (_, __, ___) =>
             errorWidget ??
@@ -116,11 +140,11 @@ class ImageBuilder extends StatelessWidget {
           if (progress == null) return child;
           return placeholder ??
               FadeShimmer(
-                height: height!,
-                width: width!,
-                radius: 4,
-                highlightColor: Color(0xffF9F9FB),
-                baseColor: Color(0xffE6E8EB),
+                height: height ?? 120.h,
+                width: width ?? 120.w,
+                radius: borderRadius,
+                highlightColor: const Color(0xffF9F9FB),
+                baseColor: const Color(0xffE6E8EB),
               );
         },
         errorBuilder: (_, __, ___) =>
