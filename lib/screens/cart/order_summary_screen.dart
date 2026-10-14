@@ -437,13 +437,13 @@ class _OrderSummaryScreenState extends ConsumerState<OrderSummaryScreen> {
   ) async {
     final address = widget.orderSummaryArgs.deliveryAddress.address;
 
-    if ((warehouse.id ?? '').isEmpty) {
-      return const _DeliveryCalc(charge: 1700.0, distanceKm: 0, model: 'Distance-based', extraKm: 0);
-    }
+    // Use settings lat/lng if available, otherwise fallback to warehouse lat/lng
+    final storeLat = settings.latitude != 0.0 ? settings.latitude : warehouse.latitude;
+    final storeLng = settings.longitude != 0.0 ? settings.longitude : warehouse.longitude;
 
     final distanceKm = await LocationUtils.distanceInKm(
-      warehouse.latitude,
-      warehouse.longitude,
+      storeLat,
+      storeLng,
       address.latitude,
       address.longitude,
     );
@@ -1117,21 +1117,22 @@ class _BillDetailsCard extends StatelessWidget {
       bool slabFound = false;
       for (var slab in sortedSlabs) {
         if (delivery.distanceKm <= slab.upToKm) {
-          rangeText = "Up to ${slab.upToKm.toStringAsFixed(0)} KM range (₹${slab.charge.toStringAsFixed(0)})";
+          rangeText = "Up to ${slab.upToKm.toStringAsFixed(0)} KM range (${AppConfig.formatPrice(slab.charge, decimals: 0)})";
           slabFound = true;
           break;
         }
       }
       if (!slabFound && sortedSlabs.isNotEmpty) {
-        rangeText = "Above ${sortedSlabs.last.upToKm.toStringAsFixed(0)} KM range (₹${sortedSlabs.last.charge.toStringAsFixed(0)})";
+        rangeText =
+            "Above ${sortedSlabs.last.upToKm.toStringAsFixed(0)} KM range (${AppConfig.formatPrice(sortedSlabs.last.charge, decimals: 0)})";
       } else if (!slabFound) {
         // Fallback display
         if (delivery.distanceKm <= 3.0) {
-          rangeText = "0 - 3 KM range (₹17)";
+          rangeText = "0 - 3 KM range (${AppConfig.formatPrice(1700, decimals: 0)})";
         } else if (delivery.distanceKm <= 6.0) {
-          rangeText = "3 - 6 KM range (₹34)";
+          rangeText = "3 - 6 KM range (${AppConfig.formatPrice(3400, decimals: 0)})";
         } else {
-          rangeText = "6 - 10 KM range (₹51)";
+          rangeText = "6 - 10 KM range (${AppConfig.formatPrice(5100, decimals: 0)})";
         }
       }
     }
@@ -1860,9 +1861,7 @@ class _CouponCard extends StatelessWidget {
                             color: scheme.surfaceContainerLow,
                             borderRadius: BorderRadius.circular(12.r),
                             border: Border.all(
-                              color: couponController.text.isNotEmpty
-                                  ? scheme.primary
-                                  : scheme.outlineVariant.withValues(alpha: 0.6),
+                              color: couponController.text.isNotEmpty ? scheme.primary : scheme.outlineVariant.withValues(alpha: 0.6),
                               width: 1.5,
                             ),
                           ),
