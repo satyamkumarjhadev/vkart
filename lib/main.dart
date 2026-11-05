@@ -33,7 +33,6 @@ Future<void> firebaseBackgroundHandler(RemoteMessage message) async {
 
 void main() {
   runZonedGuarded(_bootstrap, (error, stack) {
-    debugPrint('══ Uncaught error ═══\n$error\n$stack');
   });
 }
 
