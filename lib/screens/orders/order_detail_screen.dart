@@ -17,6 +17,7 @@ import 'package:sure_wholesaler/screens/product/product_review_form.dart';
 import 'package:sure_wholesaler/screens/product/product_review_widget.dart';
 import 'package:sure_wholesaler/widgets/app_loader.dart';
 import 'package:sure_wholesaler/utils/app_notifications.dart';
+import 'package:sure_wholesaler/widgets/order_delivery_timer_widget.dart';
 
 import '../../widgets/image_builder.dart';
 
@@ -819,6 +820,10 @@ class _OrderHeaderCard extends StatelessWidget {
                 ],
               ),
             ),
+            if (order.isOutForDelivery) ...[
+              SizedBox(height: 16.h),
+              OrderDeliveryTimerWidget(order: order),
+            ],
             // if (!order.isDelivered &&
             //     !order.isCancelled &&
             //     order.deliveryType == DeliveryType.quick &&

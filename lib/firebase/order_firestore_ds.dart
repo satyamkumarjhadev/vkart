@@ -221,10 +221,14 @@ class OrderFirestoreDsImpl implements OrderFirestoreDs {
   @override
   Future<bool> updateOrderStatus(String orderId, String status) async {
     try {
-      await _orderCollection.doc(orderId).update({
+      final Map<String, dynamic> updateData = {
         'status': status,
         'updatedAt': FieldValue.serverTimestamp(),
-      });
+      };
+      if (status == OrderStatus.outForDelivery) {
+        updateData['outForDeliveryAt'] = FieldValue.serverTimestamp();
+      }
+      await _orderCollection.doc(orderId).update(updateData);
       return true;
     } catch (e) {
       throw Exception('Failed to update order status: $e');

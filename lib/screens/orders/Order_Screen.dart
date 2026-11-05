@@ -16,6 +16,7 @@ import 'package:sure_wholesaler/models/pack_variant_model.dart';
 import 'package:sure_wholesaler/notifiers/order_notifier.dart';
 import 'package:sure_wholesaler/widgets/app_loader.dart';
 import 'package:sure_wholesaler/widgets/image_builder.dart';
+import 'package:sure_wholesaler/widgets/order_delivery_timer_widget.dart';
 
 final selectedTabProvider = StateProvider.autoDispose.family<int, String>((ref, key) => 0);
 
@@ -390,6 +391,11 @@ class _OrderCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (order.isOutForDelivery) ...[
+            OrderDeliveryTimerWidget(order: order),
+            SizedBox(height: 14.h),
+          ],
+
           /// Date + Total
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

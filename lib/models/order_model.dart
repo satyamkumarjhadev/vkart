@@ -118,6 +118,7 @@ class OrderModel {
 
   final DateTime createdAt;
   final DateTime updatedAt;
+  final DateTime? outForDeliveryAt;
   final String warehouseId;
 
 // time slot to get the order
@@ -155,6 +156,7 @@ class OrderModel {
     this.notes,
     DateTime? createdAt,
     DateTime? updatedAt,
+    this.outForDeliveryAt,
   })  : createdAt = createdAt ?? DateTime.now(),
         updatedAt = updatedAt ?? DateTime.now();
 
@@ -179,6 +181,10 @@ class OrderModel {
       'items': productDetails.values.map((e) => e.toMap()).toList(),
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
+      if (outForDeliveryAt != null)
+        'outForDeliveryAt': outForDeliveryAt!.toIso8601String()
+      else if (status == OrderStatus.outForDelivery)
+        'outForDeliveryAt': (createdAt).toIso8601String(),
       'deliveryType': deliveryType.name,
       'deliveryConfig': deliveryConfig.toMap(),
       'deliveryBoyConfig': deliveryBoyConfig.toMap(),
@@ -205,6 +211,20 @@ class OrderModel {
       } else if (map['updatedAt'] is Timestamp) {
         updatedAt = (map['updatedAt'] as Timestamp).toDate();
       }
+    }
+
+    DateTime? outForDeliveryAt;
+    if (map['outForDeliveryAt'] != null) {
+      if (map['outForDeliveryAt'] is String) {
+        outForDeliveryAt = DateTime.tryParse(map['outForDeliveryAt']);
+      } else if (map['outForDeliveryAt'] is Timestamp) {
+        outForDeliveryAt = (map['outForDeliveryAt'] as Timestamp).toDate();
+      }
+    }
+
+    final currentStatus = map['status'] ?? 'pending';
+    if (outForDeliveryAt == null && (currentStatus == OrderStatus.outForDelivery || currentStatus == 'out_for_delivery')) {
+      outForDeliveryAt = updatedAt;
     }
 
     // Parse items into productDetails
@@ -245,11 +265,12 @@ class OrderModel {
       platformFee: (map['platformFee'] as num? ?? 5.0).toDouble(),
       packingFee: (map['parkingFee'] as num? ?? 5.0).toDouble(),
       extraOrderCharge: (map['extraOrderCharge'] as num? ?? 0.0).toDouble(),
-      status: map['status'] ?? 'pending',
+      status: currentStatus,
       paymentMethod: map['paymentMethod'],
       paymentStatus: map['paymentStatus'],
       createdAt: createdAt,
       updatedAt: updatedAt,
+      outForDeliveryAt: outForDeliveryAt,
       deliveryConfig: map['deliveryConfig'] != null
           ? DeliveryChargeProfile.fromMap(Map<String, dynamic>.from(map['deliveryConfig']))
           : const DeliveryChargeProfile(),
@@ -290,6 +311,7 @@ class OrderModel {
     String? notes,
     DateTime? createdAt,
     DateTime? updatedAt,
+    Object? outForDeliveryAt = _sentinel,
   }) {
     return OrderModel(
       warehouseId: warehouseId ?? this.warehouseId,
@@ -320,6 +342,7 @@ class OrderModel {
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      outForDeliveryAt: outForDeliveryAt == _sentinel ? this.outForDeliveryAt : outForDeliveryAt as DateTime?,
     );
   }
 
@@ -335,6 +358,12 @@ class OrderModel {
   bool get isOutForDelivery => status == OrderStatus.outForDelivery;
   bool get isDelivered => status == OrderStatus.delivered;
   bool get isCancelled => status == OrderStatus.cancelled;
+
+  DateTime? get effectiveOutForDeliveryAt {
+    if (outForDeliveryAt != null) return outForDeliveryAt;
+    if (isOutForDelivery) return updatedAt;
+    return null;
+  }
 
   double get computedTotal {
     final double totalMrp = productDetails.values.fold(0.0, (sum, d) => sum + d.mrpLineTotal);
